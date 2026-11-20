@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>dron-sym · test wejścia</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>dron-sym <span class="muted">· test wejścia</span></h1>
+      <p class="muted"><a href="/">← symulator</a> · Web Serial działa tylko w Chrome/Edge, w bezpiecznym kontekście (localhost / https).</p>
+    </header>
+
+    <main>
+      <section class="card" id="source-card">
+        <h2>Źródło</h2>
+        <div class="row">
+          <label>Wejście
+            <select id="source">
+              <option value="rc">Pilot USB (Web Serial)</option>
+              <option value="gamepad">Gamepad</option>
+              <option value="keyboard">Klawiatura</option>
+            </select>
+          </label>
+          <span id="status" class="badge">—</span>
+        </div>
+
+        <div id="rc-controls">
+          <div class="row">
+            <button id="btn-connect" class="primary">Połącz</button>
+            <button id="btn-reconnect">Połącz ponownie</button>
+            <button id="btn-disconnect">Rozłącz</button>
+          </div>
+          <div class="row">
+            <span>Tryb:</span>
+            <label><input type="radio" name="rc-mode" value="poll" checked /> poll (06/01 co 50 ms)</label>
+            <label><input type="radio" name="rc-mode" value="push" /> push (06/26, surowo)</label>
+          </div>
+          <p id="serial-warning" class="warn" hidden>Web Serial API niedostępne w tej przeglądarce. Użyj Chrome lub Edge.</p>
+          <p class="muted small">Pilot wystawia dwa porty USB – wybierz ten, który odpowiada (dotąd: …NWD13).</p>
+        </div>
+        <p id="gamepad-info" class="muted small" hidden></p>
+        <p id="keyboard-info" class="muted small" hidden>
+          Mode 2: <kbd>W</kbd>/<kbd>S</kbd> throttle, <kbd>A</kbd>/<kbd>D</kbd> yaw, <kbd>↑</kbd>/<kbd>↓</kbd> pitch,
+          <kbd>←</kbd>/<kbd>→</kbd> roll, <kbd>R</kbd>/<kbd>F</kbd> gimbal.
+        </p>
+      </section>
+
+      <section class="card" id="stats-card">
+        <h2>Ramki</h2>
+        <dl class="stats">
+          <dt>Drążki 06/01</dt><dd id="hz-stick">—</dd>
+          <dt>Push 06/26</dt><dd id="hz-push">—</dd>
+          <dt>Status 06/1e</dt><dd id="hz-status">—</dd>
+          <dt>Błędy CRC</dt><dd id="crc-errors">—</dd>
+          <dt>Inne odrzucone</dt><dd id="other-errors">—</dd>
+          <dt>Ramki razem</dt><dd id="frames-total">—</dd>
+        </dl>
+        <div id="types" class="types small"></div>
+      </section>
+
+      <section class="card wide" id="axes-card">
+        <h2>Kanały</h2>
+        <table class="axes">
+          <thead>
+            <tr><th>Kanał</th><th>Surowo</th><th>−1 … 0 … +1</th><th>Norm.</th><th>min / środek / max</th><th>Strefa martwa</th><th>Odwróć</th></tr>
+          </thead>
+          <tbody id="axes-body"></tbody>
+        </table>
+        <div class="row">
+          <button id="btn-calibrate">Kalibruj (10 s)</button>
+          <button id="btn-cal-reset">Przywróć domyślne</button>
+          <progress id="cal-progress" max="1" value="0" hidden></progress>
+          <span id="cal-msg" class="muted small"></span>
+        </div>
+        <p class="muted small">Kalibracja: przez 10 s wychylaj wszystkie drążki i kółko do oporu. Zbierane są tylko min/max, środek zostaje.</p>
+      </section>
+
+      <section class="card" id="state-card">
+        <h2>getState() · Mode 2</h2>
+        <dl class="stats" id="state-list"></dl>
+      </section>
+
+      <section class="card" id="gimbal-card">
+        <h2>Gimbal</h2>
+        <div class="row">
+          <span>Tryb:</span>
+          <label><input type="radio" name="gimbal-mode" value="rate" checked /> prędkość</label>
+          <label><input type="radio" name="gimbal-mode" value="angle" /> kąt</label>
+        </div>
+        <div class="row">
+          <label>Profil <select id="gimbal-profile"></select></label>
+        </div>
+        <p id="gimbal-error" class="warn" hidden></p>
+        <dl class="stats">
+          <dt>gimbalRate</dt><dd id="gimbal-rate">—</dd>
+          <dt>gimbalPitch</dt><dd id="gimbal-pitch">—</dd>
+        </dl>
+        <div class="bar" id="gimbal-bar"><div class="fill"></div><div class="mid"></div></div>
+        <button id="btn-gimbal-zero">Wyzeruj gimbalPitch</button>
+      </section>
+
+      <section class="card wide" id="push-card">
+        <h2>Push 06/26 – surowy podgląd</h2>
+        <p class="muted small">Bez interpretacji, do weryfikacji. Ostatnia ramka:</p>
+        <pre id="push-raw">—</pre>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

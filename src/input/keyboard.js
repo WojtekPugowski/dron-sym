@@ -1,0 +1,66 @@
+// Fallback: klawiatura, Mode 2. Interfejs jak RC: getState() → {roll, pitch, yaw, throttle, gimbal}.
+//   W/S = throttle,  A/D = yaw          (lewy drążek)
+//   ↑/↓ = pitch,     ←/→ = roll         (prawy drążek)
+//   R/F = gimbal w górę / w dół         (odpowiednik kółka CAM, samopowrotne)
+
+export const KEY_MAP = {
+  throttle: ['KeyW', 'KeyS'],
+  yaw: ['KeyD', 'KeyA'],
+  pitch: ['ArrowUp', 'ArrowDown'],
+  roll: ['ArrowRight', 'ArrowLeft'],
+  gimbal: ['KeyR', 'KeyF'],
+};
+
+const HANDLED = new Set(Object.values(KEY_MAP).flat());
+
+export class KeyboardSource {
+  constructor({ target = globalThis } = {}) {
+    this.target = target;
+    this.down = new Set();
+    this._onDown = (e) => {
+      if (!HANDLED.has(e.code) || isTyping(e)) return;
+      this.down.add(e.code);
+      e.preventDefault?.();
+    };
+    this._onUp = (e) => this.down.delete(e.code);
+    this._onBlur = () => this.down.clear();
+    target.addEventListener?.('keydown', this._onDown);
+    target.addEventListener?.('keyup', this._onUp);
+    target.addEventListener?.('blur', this._onBlur);
+  }
+
+  static get supported() {
+    return true;
+  }
+
+  get connected() {
+    return true;
+  }
+
+  axis([pos, neg]) {
+    return (this.down.has(pos) ? 1 : 0) - (this.down.has(neg) ? 1 : 0);
+  }
+
+  getState() {
+    return {
+      roll: this.axis(KEY_MAP.roll),
+      pitch: this.axis(KEY_MAP.pitch),
+      yaw: this.axis(KEY_MAP.yaw),
+      throttle: this.axis(KEY_MAP.throttle),
+      gimbal: this.axis(KEY_MAP.gimbal),
+    };
+  }
+
+  destroy() {
+    this.target.removeEventListener?.('keydown', this._onDown);
+    this.target.removeEventListener?.('keyup', this._onUp);
+    this.target.removeEventListener?.('blur', this._onBlur);
+  }
+}
+
+function isTyping(e) {
+  const el = e.target;
+  if (!el) return false;
+  if (el.tagName === 'INPUT') return !['checkbox', 'radio', 'button', 'range'].includes(el.type);
+  return el.tagName === 'TEXTAREA' || !!el.isContentEditable;
+}

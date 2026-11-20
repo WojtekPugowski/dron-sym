@@ -1,0 +1,88 @@
+// Kamery: (a) z drona przez gimbal, (b) pilot z ziemi przy punkcie startu, (c) pościgowa.
+import * as THREE from 'three';
+import { verticalFovFromDiagonal } from './optics.js';
+
+const DEG = Math.PI / 180;
+export const CAMERA_MODES = ['chase', 'fpv', 'pilot'];
+export const CAMERA_LABELS = { fpv: 'Gimbal (z drona)', pilot: 'Pilot (z ziemi)', chase: 'Pościgowa' };
+
+export class CameraRig {
+  constructor({ aspect = 16 / 9, pilotPos = new THREE.Vector3(0, 1.7, 6) } = {}) {
+    this.aspect = aspect;
+    this.mode = 'chase';
+    this.fovDiag = 82;
+    this.fpv = new THREE.PerspectiveCamera(60, aspect, 0.03, 3000);
+    this.fpv.rotation.order = 'YXZ';
+    this.pilot = new THREE.PerspectiveCamera(50, aspect, 0.1, 3000);
+    this.pilot.position.copy(pilotPos);
+    this.chase = new THREE.PerspectiveCamera(60, aspect, 0.1, 3000);
+    this._chasePos = null;
+    this._tmp = new THREE.Vector3();
+    this._look = new THREE.Vector3();
+  }
+
+  get active() {
+    return this[this.mode];
+  }
+
+  next() {
+    this.mode = CAMERA_MODES[(CAMERA_MODES.indexOf(this.mode) + 1) % CAMERA_MODES.length];
+    return this.mode;
+  }
+
+  /** FOV z profilu (zakładamy przekątną kadru) → pionowy FOV three.js. */
+  setFov(diagDeg) {
+    this.fovDiag = diagDeg;
+    this._applyFov();
+  }
+
+  setAspect(aspect) {
+    this.aspect = aspect;
+    for (const c of [this.fpv, this.pilot, this.chase]) {
+      c.aspect = aspect;
+      c.updateProjectionMatrix();
+    }
+    this._applyFov();
+  }
+
+  _applyFov() {
+    this.fpv.fov = verticalFovFromDiagonal(this.fovDiag, this.aspect);
+    this.fpv.updateProjectionMatrix();
+  }
+
+  snap() {
+    this._chasePos = null;
+  }
+
+  /**
+   * @param model  FlightModel (pos, heading)
+   * @param gimbalPitchDeg  pochylenie gimbala z modułu gimbala (+ w górę)
+   * @param scale  skala wizualna drona
+   * @param offset Vector3 – położenie kamery względem środka drona (osie drona, przed skalą)
+   */
+  update(model, gimbalPitchDeg, scale, offset, dt) {
+    const { pos, heading } = model;
+    const psi = heading * DEG;
+    const fx = Math.sin(psi);
+    const fz = -Math.cos(psi);
+    const dronePos = this._look.set(pos.x, pos.y + 0.035 * scale, pos.z);
+
+    // (a) gimbal: stabilizowany – tylko kurs drona + pochylenie gimbala, bez przechyłów korpusu
+    const o = this._tmp.copy(offset).multiplyScalar(scale).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -psi);
+    this.fpv.position.copy(dronePos).add(o);
+    this.fpv.rotation.set(gimbalPitchDeg * DEG, -psi, 0);
+
+    // (b) pilot: stoi przy H i patrzy na drona
+    this.pilot.lookAt(dronePos);
+
+    // (c) pościgowa: za dronem i nad nim, wygładzona
+    const dist = 3.5 * scale + 1.5;
+    const up = 1.2 * scale + 0.6;
+    const want = new THREE.Vector3(dronePos.x - fx * dist, Math.max(0.4, dronePos.y + up), dronePos.z - fz * dist);
+    if (!this._chasePos) this._chasePos = want.clone();
+    else this._chasePos.lerp(want, 1 - Math.exp(-dt / 0.25));
+    this._chasePos.y = Math.max(0.3, this._chasePos.y);
+    this.chase.position.copy(this._chasePos);
+    this.chase.lookAt(dronePos.x + fx * 2, dronePos.y, dronePos.z + fz * 2);
+  }
+}

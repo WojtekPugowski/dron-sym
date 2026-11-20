@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>dron-sym</title>
+    <link rel="stylesheet" href="/src/sim/sim.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hud"></div>
+
+    <aside id="panel">
+      <button id="panel-toggle" title="Zwiń / rozwiń panel">⟨</button>
+      <div class="panel-body">
+        <h1>dron-sym <span class="muted">v1</span></h1>
+
+        <section>
+          <h2>Wejście</h2>
+          <select id="source">
+            <option value="rc">Pilot USB (Web Serial)</option>
+            <option value="gamepad">Gamepad</option>
+            <option value="keyboard">Klawiatura</option>
+          </select>
+          <div id="rc-controls" class="row">
+            <button id="btn-connect" class="primary">Połącz</button>
+            <button id="btn-reconnect">Ponownie</button>
+            <button id="btn-disconnect">Rozłącz</button>
+          </div>
+          <div class="status" id="input-status">—</div>
+          <p class="muted small" id="input-hint"></p>
+          <p class="muted small"><a href="/input-test.html">Test wejścia i kalibracja →</a></p>
+        </section>
+
+        <section>
+          <h2>Profil</h2>
+          <select id="profile"></select>
+          <label class="check" id="acc-wrap"><input type="checkbox" id="accessories" /> z akcesoriami (wznoszenie/opadanie 6 m/s)</label>
+          <dl class="spec" id="spec"></dl>
+          <p class="note small" id="spec-notes"></p>
+        </section>
+
+        <section>
+          <h2>Tryb lotu <span class="muted small">(1 / 2 / 3)</span></h2>
+          <div class="seg" id="modes">
+            <button data-mode="C">C</button><button data-mode="N">N</button><button data-mode="S">S</button>
+          </div>
+          <p class="muted small">Docelowo przełącznik na pilocie – na razie bez mapowania.</p>
+        </section>
+
+        <section>
+          <h2>Kamera <span class="muted small">(C)</span></h2>
+          <button id="btn-camera" class="wide">—</button>
+        </section>
+
+        <section>
+          <h2>Gimbal</h2>
+          <div class="seg" id="gimbal-modes">
+            <button data-gm="rate">prędkość</button><button data-gm="angle">kąt</button>
+          </div>
+        </section>
+
+        <section>
+          <h2>Parametry ilustracyjne <span class="tag">verified: false</span></h2>
+          <div class="params" id="params"></div>
+          <button id="btn-params-reset" class="small-btn">Przywróć domyślne</button>
+        </section>
+
+        <section>
+          <button id="btn-reset" class="wide">Reset na punkt startu</button>
+        </section>
+      </div>
+    </aside>
+
+    <script type="module" src="/src/sim/app.js"></script>
+  </body>
+</html>

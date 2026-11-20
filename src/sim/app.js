@@ -1,0 +1,335 @@
+// Symulator v1: wejście (bez zmian w src/input/) → model lotu 120 Hz → scena, kamery, HUD.
+import * as THREE from 'three';
+import { RCN1WebSerial } from '../input/rcn1-webserial.js';
+import { GamepadSource } from '../input/gamepad.js';
+import { KeyboardSource } from '../input/keyboard.js';
+import { Calibration } from '../input/calibration.js';
+import { GimbalController } from '../input/gimbal.js';
+import { PROFILES, MODES, SPEC_SOURCE, gimbalProfiles } from '../profiles.js';
+import { FlightModel } from './flightModel.js';
+import { createWorld } from './scene.js';
+import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
+import { Hud } from './hud.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- ustawienia (localStorage, try/catch) ----------
+const KEY = 'dron-sym.sim.v1';
+const settings = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY)) ?? {};
+  } catch {
+    return {};
+  }
+})();
+const save = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(settings));
+  } catch {
+    /* brak storage */
+  }
+};
+settings.params ??= {};
+
+// ---------- wejście ----------
+const calibration = new Calibration(); // ta sama kalibracja co na stronie testu wejścia
+const rc = new RCN1WebSerial({ calibration, mode: 'poll' });
+const sources = { rc, gamepad: new GamepadSource(), keyboard: new KeyboardSource() };
+let sourceName = sources[settings.source] ? settings.source : 'keyboard';
+const SOURCE_LABELS = { rc: 'pilot USB', gamepad: 'gamepad', keyboard: 'klawiatura' };
+
+// ---------- profil, model, gimbal ----------
+let profileId = PROFILES[settings.profile] ? settings.profile : 'mini4pro';
+const model = new FlightModel({
+  profile: PROFILES[profileId],
+  mode: MODES.includes(settings.mode) ? settings.mode : 'N',
+  params: settings.params[profileId],
+  withAccessories: !!settings.accessories,
+});
+const gimbal = new GimbalController({
+  profiles: gimbalProfiles(),
+  profile: profileId,
+  mode: settings.gimbalMode === 'angle' ? 'angle' : 'rate',
+});
+
+// ---------- scena ----------
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const world = createWorld(renderer);
+const rig = new CameraRig();
+if (CAMERA_MODES.includes(settings.camera)) rig.mode = settings.camera;
+rig.setFov(PROFILES[profileId].fovDeg);
+const hud = new Hud($('hud'));
+
+function resize() {
+  const w = innerWidth;
+  const h = innerHeight;
+  renderer.setSize(w, h, false);
+  rig.setAspect(w / h);
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- UI: wejście ----------
+$('source').value = sourceName;
+$('source').addEventListener('change', (e) => {
+  sourceName = e.target.value;
+  settings.source = sourceName;
+  save();
+  renderInput();
+});
+$('btn-connect').addEventListener('click', async () => {
+  try {
+    await rc.requestAndConnect();
+  } catch (e) {
+    if (e?.name !== 'NotFoundError') console.warn(e);
+  }
+  renderInput();
+});
+$('btn-reconnect').addEventListener('click', async () => {
+  try {
+    await rc.reconnect();
+  } catch (e) {
+    rc.error = String(e?.message ?? e);
+  }
+  renderInput();
+});
+$('btn-disconnect').addEventListener('click', () => rc.disconnect().then(renderInput));
+rc.addEventListener('state', renderInput);
+
+const HINTS = {
+  rc: 'Mode 2. Kalibracja i odwracanie osi: strona testu wejścia.',
+  gamepad: 'Mode 2: lewy drążek throttle/yaw, prawy pitch/roll, RT−LT gimbal.',
+  keyboard: 'W/S throttle, A/D yaw, ↑/↓ pitch, ←/→ roll, R/F gimbal w górę / w dół.',
+};
+
+function renderInput() {
+  $('rc-controls').hidden = sourceName !== 'rc';
+  $('input-hint').textContent = HINTS[sourceName];
+  const el = $('input-status');
+  let text;
+  let cls = '';
+  if (sourceName === 'rc') {
+    if (!RCN1WebSerial.supported) {
+      text = 'Web Serial niedostępne (Chrome/Edge)';
+      cls = 'bad';
+    } else {
+      const map = { idle: 'niepołączony', connecting: 'łączenie…', connected: 'połączony', disconnected: 'rozłączony', error: 'błąd' };
+      text = map[rc.state] + (rc.error ? ` – ${rc.error}` : '');
+      cls = rc.connected ? 'ok' : rc.state === 'idle' ? '' : 'bad';
+    }
+    $('btn-connect').disabled = !RCN1WebSerial.supported || rc.state === 'connecting';
+    $('btn-reconnect').disabled = !rc.port || rc.connected || rc.state === 'connecting';
+    $('btn-disconnect').disabled = !rc.connected;
+  } else if (sourceName === 'gamepad') {
+    const g = sources.gamepad;
+    text = g.connected ? g.name : 'brak gamepada – naciśnij przycisk';
+    cls = g.connected ? 'ok' : '';
+  } else {
+    text = 'klawiatura aktywna';
+    cls = 'ok';
+  }
+  el.textContent = text;
+  el.className = `status ${cls}`;
+}
+
+// ---------- UI: profil ----------
+for (const p of Object.values(PROFILES)) {
+  const o = document.createElement('option');
+  o.value = p.id;
+  o.textContent = p.label;
+  $('profile').append(o);
+}
+$('profile').value = profileId;
+$('profile').addEventListener('change', (e) => setProfile(e.target.value));
+$('accessories').checked = model.withAccessories;
+$('accessories').addEventListener('change', (e) => {
+  model.setAccessories(e.target.checked);
+  settings.accessories = e.target.checked;
+  save();
+  renderSpec();
+});
+
+function setProfile(id) {
+  profileId = id;
+  settings.profile = id;
+  save();
+  model.setProfile(PROFILES[id], settings.params[id]);
+  gimbal.setProfile(id);
+  rig.setFov(PROFILES[id].fovDeg);
+  renderSpec();
+  renderParams();
+}
+
+const fmtMode = (t) => MODES.map((m) => `${m}:${t[m] ?? '—'}`).join(' ');
+function renderSpec() {
+  const p = PROFILES[profileId];
+  const L = model.limits;
+  $('acc-wrap').hidden = !p.accessories;
+  const v = (k) => (p.verified[k] ? '' : ' class="unv"');
+  const h = (x) => (x === null ? '—' : typeof x === 'number' ? x : `${x.forward}/${x.backward}/${x.sideways}`);
+  $('spec').innerHTML = `
+    <dt>wznoszenie</dt><dd${v('ascent')}>${fmtMode(p.ascent)} m/s</dd>
+    <dt>opadanie</dt><dd${v('descent')}>${fmtMode(p.descent)} m/s</dd>
+    <dt>poziomo</dt><dd${v('horizontal')}>${MODES.map((m) => `${m}:${h(p.horizontal[m])}`).join(' ')} m/s</dd>
+    <dt>teraz (${model.mode})</dt><dd>${L.forward}/${L.backward}/${L.sideways} ↑${L.up} ↓${L.down} m/s</dd>
+    <dt>max pochylenie</dt><dd${v('maxTiltDeg')}>${p.maxTiltDeg}°</dd>
+    <dt>gimbal</dt><dd${v('gimbalTilt')}>${p.gimbalTilt[0]}…${p.gimbalTilt[1]}°, ${p.gimbalRateDeg}°/s</dd>
+    <dt>FOV</dt><dd${v('fovDeg')}>${p.fovDeg}°</dd>
+    <dt>wiatr</dt><dd${v('maxWind')}>${p.maxWind} m/s</dd>`;
+  const notes = Object.values(p.notes);
+  $('spec-notes').innerHTML =
+    `<span class="muted">Źródło: ${SPEC_SOURCE}. Poziomo: przód/tył/bok. Żółte = verified: false.</span>` +
+    (notes.length ? `<br>${notes.map((n) => `• ${n}`).join('<br>')}` : '');
+}
+
+// ---------- UI: tryb, kamera, gimbal ----------
+function setMode(m) {
+  model.setMode(m);
+  settings.mode = m;
+  save();
+  for (const b of $('modes').children) b.classList.toggle('on', b.dataset.mode === m);
+  renderSpec();
+}
+for (const b of $('modes').children) b.addEventListener('click', () => setMode(b.dataset.mode));
+
+function renderCamera() {
+  $('btn-camera').textContent = `${CAMERA_LABELS[rig.mode]} → następna`;
+}
+function nextCamera() {
+  rig.next();
+  rig.snap();
+  settings.camera = rig.mode;
+  save();
+  renderCamera();
+}
+$('btn-camera').addEventListener('click', nextCamera);
+
+function setGimbalMode(m) {
+  gimbal.setMode(m);
+  settings.gimbalMode = m;
+  save();
+  for (const b of $('gimbal-modes').children) b.classList.toggle('on', b.dataset.gm === m);
+}
+for (const b of $('gimbal-modes').children) b.addEventListener('click', () => setGimbalMode(b.dataset.gm));
+
+// ---------- UI: parametry ilustracyjne ----------
+const PARAM_DEFS = [
+  ['yawRateDeg', 'yawRate [°/s]', 5, 1],
+  ['tauAccel', 'τ rozpędzania [s]', 0.05, 0.01],
+  ['tauBrake', 'τ hamowania [s]', 0.05, 0.01],
+  ['tauYaw', 'τ obrotu [s]', 0.01, 0.01],
+  ['tauTilt', 'τ pochylenia [s]', 0.01, 0.01],
+];
+function renderParams() {
+  const box = $('params');
+  box.innerHTML = '';
+  for (const [k, label, step, min] of PARAM_DEFS) {
+    const l = document.createElement('label');
+    l.textContent = label;
+    const i = document.createElement('input');
+    i.type = 'number';
+    i.step = step;
+    i.min = min;
+    i.value = model.params[k];
+    i.addEventListener('change', () => {
+      const v = Number(i.value);
+      if (!(v >= min)) {
+        i.value = model.params[k];
+        return;
+      }
+      model.setParams({ [k]: v });
+      (settings.params[profileId] ??= {})[k] = v;
+      save();
+    });
+    box.append(l, i);
+  }
+}
+$('btn-params-reset').addEventListener('click', () => {
+  delete settings.params[profileId];
+  save();
+  model.setProfile(PROFILES[profileId]);
+  renderParams();
+});
+
+// ---------- reset, panel, klawisze ----------
+function reset() {
+  model.reset();
+  gimbal.pitch = 0;
+  rig.snap();
+}
+$('btn-reset').addEventListener('click', reset);
+
+$('panel-toggle').addEventListener('click', () => {
+  const c = document.body.classList.toggle('panel-collapsed');
+  $('panel-toggle').textContent = c ? '⟩' : '⟨';
+  settings.panelCollapsed = c;
+  save();
+});
+if (settings.panelCollapsed) {
+  document.body.classList.add('panel-collapsed');
+  $('panel-toggle').textContent = '⟩';
+}
+
+const isTyping = (el) =>
+  !!el && ((el.tagName === 'INPUT' && el.type === 'number') || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+
+// Faza capture na window: klawisze symulatora nie trafiają do KeyboardSource.
+// Reset tymczasowo tylko przyciskiem na ekranie – R zostaje dla gimbala (KeyboardSource: R/F).
+addEventListener(
+  'keydown',
+  (e) => {
+    if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+    const handled = { KeyC: nextCamera, Digit1: () => setMode('C'), Digit2: () => setMode('N'), Digit3: () => setMode('S') }[e.code];
+    if (!handled) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (!e.repeat) handled();
+  },
+  { capture: true },
+);
+// Po zmianie listy (select) oddaj fokus scenie, żeby klawisze sterowały dronem.
+for (const s of document.querySelectorAll('select')) s.addEventListener('change', () => s.blur());
+
+// ---------- pętla ----------
+let last = performance.now();
+let lastUi = 0;
+function frame(t) {
+  const dt = Math.min((t - last) / 1000, 0.25);
+  last = t;
+  const input = sources[sourceName].getState();
+  model.advance(input, dt);
+  gimbal.update(input.gimbal, dt);
+
+  const scale = PROFILES[profileId].visualScale;
+  world.updateDrone(model, scale, dt);
+  rig.update(model, gimbal.pitch, scale, world.drone.cameraOffset, dt);
+  renderer.render(world.scene, rig.active);
+
+  hud.update({
+    telemetry: model.telemetry(),
+    gimbalPitch: gimbal.pitch,
+    gimbalError: gimbal.error,
+    profileLabel: PROFILES[profileId].label,
+    cameraLabel: CAMERA_LABELS[rig.mode],
+    inputLabel: SOURCE_LABELS[sourceName],
+  });
+  if (t - lastUi > 500) {
+    lastUi = t;
+    if (sourceName === 'gamepad') renderInput();
+  }
+  requestAnimationFrame(frame);
+}
+
+setMode(model.mode);
+setGimbalMode(gimbal.mode);
+renderInput();
+renderSpec();
+renderParams();
+renderCamera();
+requestAnimationFrame(frame);
+
+// do debugowania w konsoli
+window.__sim = { model, gimbal, rig, world, sources };
