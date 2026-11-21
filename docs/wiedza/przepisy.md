@@ -10,6 +10,17 @@
 |---|---|---|---|
 | 120 m nad punktem startu – półprzezroczysta płaszczyzna i ostrzeżenie w HUD | `ALT_LIMIT` w `src/sim/scene.js`, `src/sim/hud.js` | do uzupełnienia | do uzupełnienia |
 
+## Wartości producenta związane z przepisami – do zbadania
+
+Nie są wartościami prawnymi; podstawa prawna do ustalenia z tekstu przepisów.
+
+| Wartość producenta | Źródło | Podstawa prawna | Stan prawny na |
+|---|---|---|---|
+| „4T” w UE: pozycja F (T-mode) = tryb niskiej prędkości, maks. 2,8 m/s poziomo | instrukcja Matrice 4, v1.0 2025.01, s. 25 ([tryby-lotu.md](tryby-lotu.md)) | do uzupełnienia | do uzupełnienia |
+| „4T”: klasa UAS **C2**; MTOM 1430 g (deklaracja C2) | instrukcja, s. 101 ([bsp-4t.md](bsp-4t.md)) | do uzupełnienia (wymagania klasy C2) | do uzupełnienia |
+| „4T”: bezpośredni zdalny identyfikator (Direct Remote ID) przez Wi-Fi Beacon; numer rejestracyjny operatora wgrywany w aplikacji | instrukcja, s. 103 | do uzupełnienia | do uzupełnienia |
+| „4T”: dane stref geograficznych UE (UGZ) aktualizowane przez pilota; dron nie obsługuje wysokości AGL ani AMSL – wysokość H od punktu startu jako przybliżenie | instrukcja, s. 103–104 | do uzupełnienia | do uzupełnienia |
+
 ## Kategorie i podkategorie (zakres kursu)
 
 | Kategoria / scenariusz | Wymagania istotne dla symulatora | Podstawa prawna | Stan prawny na |

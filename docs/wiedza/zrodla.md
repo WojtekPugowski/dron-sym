@@ -19,9 +19,11 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 | Źródło | Rodzaj | Do czego | Stan na | Uwagi |
 |---|---|---|---|---|
 | Specyfikacja Mini 4 Pro | producent | [bsp-mini4.md](bsp-mini4.md) | 20.11.2026 | dane podane przez właściciela; link do uzupełnienia |
-| Specyfikacja Matrice 4T | producent | [bsp-4t.md](bsp-4t.md) | 20.11.2026 | dane podane przez właściciela; link do uzupełnienia |
-| Aplikacja DJI Pilot 2 | producent | [bsp-4t.md](bsp-4t.md) – zakres gimbala | | do sprawdzenia (sprzeczne źródła 35° vs 70°) |
-| Instrukcje obsługi „4T” i „Mini4” | producent | [tryby-lotu.md](tryby-lotu.md), [komunikaty.md](komunikaty.md) | | do uzupełnienia |
+| Specyfikacja Matrice 4T | producent | [bsp-4t.md](bsp-4t.md) | 20.11.2026 | dane podane przez właściciela; 21.11.2026 porównane ze stroną danych technicznych (niżej) – zgodne |
+| Aplikacja DJI Pilot 2 | producent | [bsp-4t.md](bsp-4t.md) – zakres gimbala | | do sprawdzenia (strona danych technicznych: zakres sterowalny +70°, limit programowy +35°) |
+| [DJI Matrice 4 Series User Manual, v1.0 2025.01](https://dl.djicdn.com/downloads/DJI_Matrice_4_Series/DJI_Matrice_4_Series_User_Manual-en.pdf) (PDF, 109 s., zmieniony 09.01.2025) | producent | [tryby-lotu.md](tryby-lotu.md), [komunikaty.md](komunikaty.md), [start-ladowanie.md](start-ladowanie.md), [bsp-4t.md](bsp-4t.md) – bateria, czujniki, gimbal, masa, [przepisy.md](przepisy.md) – klasa C2 | 21.11.2026 (odczyt) | nie zawiera danych technicznych – odsyła do strony specyfikacji (s. 93); nazwy modelu kontrolera w tekście brak; kombinacje drążków tylko na rysunkach (s. 22) |
+| [Matrice 4 Series – dane techniczne](https://enterprise.dji.com/matrice-4-series/specs) | producent | [bsp-4t.md](bsp-4t.md) – osiągi, masa, gimbal, kamery, bateria, czujniki, kontroler | 21.11.2026 (odczyt) | wskazana w instrukcji (s. 93); brak prędkości wg trybów; wymienia kontroler DJI RC Plus 2 Enterprise |
+| Instrukcja obsługi „Mini4” | producent | [tryby-lotu.md](tryby-lotu.md), [komunikaty.md](komunikaty.md) | | do uzupełnienia |
 
 ## Źródła wtórne
 
@@ -32,6 +34,17 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 | Katalog wartości kontrolnych CRC (CRC-16/KERMIT, CRC-8/MAXIM) | źródło wtórne | testy CRC | | do uzupełnienia |
 
 Z obu repozytoriów wzięto wyłącznie informacje o protokole i parametry; kod jest własny. Szczegóły licencji: README, sekcja „Licencje źródeł”.
+
+### Zgłoszone, niewykorzystane
+
+Źródła wymienione w opracowaniu o trybie ATTI przekazanym przez właściciela 21.11.2026 (odpowiedź wyszukiwarki). Twierdzenia sprawdzono w instrukcji producenta; poniższych źródeł nie czytano i nie są podstawą żadnej wartości.
+
+| Źródło | Rodzaj | Uwagi |
+|---|---|---|
+| <https://www.youtube.com/watch?v=thKFnN_LlhQ&t=732> | źródło wtórne | film |
+| <https://enterprise.innpro.pl/product-pol-49864-DJI-Matrice-4T.html> | źródło wtórne | sklep |
+| <https://dji-tpi.com.pl/aktualnosci/jakie-sa-kluczowe-funkcje-serii-dji-matrice-4/> | źródło wtórne | dystrybutor |
+| <https://flystore.pl/pl/p/file/8239aadfab1d82c1f173e13f95f7917e/Instrukcja-bezpieczenstwa-DJI-Matrice-4TD.pdf> | producent (kopia u sprzedawcy) | dotyczy **Matrice 4TD** – inny model |
 
 ## Obserwacje własne
 
