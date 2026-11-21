@@ -13,6 +13,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - Wersja wyjściowa 1.0.0. Numeru wersji NIE zmieniaj samodzielnie – tylko na polecenie właściciela.
 - Interfejs bez nazw producenta (profile „Mini4”, „4T”, „pilot USB”). W kodzie i dokumentacji nazwy dozwolone jako opis źródła.
 - Interfejs i dokumentacja po polsku; polski termin pierwszy, obcy w nawiasie. Polskie cudzysłowy „…”, półpauza –, daty DD.MM.RRRR.
+- Polskie treści komunikatów w interfejsie pochodzą wyłącznie z docs/wiedza/komunikaty.md. Tłumaczenia robocze są dozwolone w kodzie, ale muszą być oznaczone w katalogu (komunikaty.md) jako robocze.
 - Nie kopiuj cudzego kodu ani tablic – implementuj samodzielnie, źródło podaj w docs/wiedza/zrodla.md.
 - Repo prywatne; bez publikacji, GitHub Pages i wdrożeń bez polecenia.
 - Przed commitem: npm test musi przechodzić.
@@ -34,6 +35,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - docs/wiedza/bsp-4t.md, bsp-mini4.md – dane modeli
 - docs/wiedza/tryby-lotu.md – tryby A/N/S i czujniki
 - docs/wiedza/komunikaty.md – komunikaty kontrolera
+- docs/wiedza/start-ladowanie.md – start, lądowanie, kombinacje drążków
 - docs/wiedza/przepisy.md – wartości prawne
 - docs/wiedza/pilot-rcn1.md – protokół i kalibracja pilota
 - docs/wiedza/decyzje.md – dziennik decyzji

@@ -18,6 +18,13 @@
 | 21.11.2026 | Komunikaty w interfejsie symulatora po polsku. | Interfejs po polsku; oryginalne brzmienie (EN) tylko w [komunikaty.md](komunikaty.md) jako źródło. | polecenie właściciela, 21.11.2026 |
 | 21.11.2026 | Panel instruktora (wywoływanie awarii) – nowa funkcjonalność systemu. Symulator przyjmuje awarie jako zdarzenia zewnętrzne. | Rozdzielenie symulatora od sterowania scenariuszem szkoleniowym. | polecenie właściciela, 21.11.2026 |
 
+## Otwarte kwestie
+
+| Data | Kwestia | Gdzie | Stan |
+|---|---|---|---|
+| 21.11.2026 | Kombinacje drążków (uruchomienie i zatrzymanie silników): opis na podstawie rysunków w instrukcji (s. 22), nie tekstu – do weryfikacji na zestawie 4T. | [start-ladowanie.md](start-ladowanie.md) | otwarte |
+| 21.11.2026 | Polskie treści komunikatów: tłumaczenia robocze (Claude Code) do zatwierdzenia przez właściciela. | [komunikaty.md](komunikaty.md) | otwarte |
+
 ## Źródła
 
 - [CHANGELOG.md](../../CHANGELOG.md), [README.md](../../README.md), [CLAUDE.md](../../CLAUDE.md)

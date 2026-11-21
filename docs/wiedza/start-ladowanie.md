@@ -17,6 +17,8 @@ Kierunki drążków podano dla **Mode 2** (domyślny tryb kontrolera, s. 23): le
 
 ## Uruchomienie silników
 
+> **Opis na podstawie rysunków w instrukcji (s. 22), nie tekstu – do weryfikacji na zestawie 4T.**
+
 | Pole | Treść | Źródło |
 |---|---|---|
 | Sposób | jedna z dwóch kombinacji drążków (CSC, Combination Stick Command) | s. 22 |
@@ -28,6 +30,8 @@ Kierunki drążków podano dla **Mode 2** (domyślny tryb kontrolera, s. 23): le
 Sam start (wznoszenie po uruchomieniu silników) – instrukcja nie opisuje osobno; drążek gazu w górę = wznoszenie (s. 23). Czas pracy silników na biegu jałowym przed samoczynnym wyłączeniem – **brak w instrukcji**.
 
 ## Zatrzymanie silników po wylądowaniu
+
+> **Opis na podstawie rysunków w instrukcji (s. 22), nie tekstu – do weryfikacji na zestawie 4T.**
 
 | Sposób | Treść | Źródło |
 |---|---|---|
