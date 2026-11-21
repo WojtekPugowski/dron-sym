@@ -1,6 +1,6 @@
 # Przepisy – wartości prawne w symulatorze
 
-**Cel pliku:** każda wartość prawna używana w symulatorze z podstawą prawną (akt, artykuł/punkt) i datą stanu prawnego. Zakres szkoleniowy: A1, A2, A3, STS-01, STS-02.
+**Cel pliku:** każda wartość prawna używana w symulatorze z podstawą prawną (akt, artykuł/punkt) i datą stanu prawnego. Zakres szkoleniowy symulatora: A1, A2, A3, STS-01 (STS-02 – przyszły moduł, decyzja z 21.11.2026).
 
 **Stan na 21.11.2026.** Szkielet – wyłącznie odwołania; wartości i podstawy do uzupełnienia z tekstu przepisów (nie z pamięci).
 
@@ -31,6 +31,12 @@ Odwołania przekazane przez właściciela 21.11.2026 – brzmienia nie wpisano (
 | System zakończenia lotu (FTS) – klasa C6 | 2019/945, załącznik, część 17, pkt 5 | do potwierdzenia w EUR-Lex |
 | Wymagania klasy C5 | 2019/945, załącznik, część 16 | do sprawdzenia w EUR-Lex |
 
+Profil „4T + zestaw C5” – w symulatorze dostępny tylko w kategorii szczególnej (decyzja z 21.11.2026) – **do potwierdzenia** w tekście przepisów.
+
+Strefy geograficzne: PAŻP nie publikuje stref do pobrania (ED-269) – dane z dronemap.pansa.pl nie są pobierane automatycznie; strefy w symulatorze to „dane szkoleniowe, nie do planowania lotów” (uzupełniane ręcznie przez właściciela).
+
+Zakres symulatora: A1, A2, A3, STS-01; STS-02 – przyszły moduł.
+
 Zasada symulatora (decyzja z 21.11.2026): dron **nie wymusza przepisów**; kategoria lotu (otwarta / szczególna) wybierana przy rozpoczęciu ćwiczenia służy tylko do doboru sytuacji awaryjnych i nie jest widoczna w telemetrii.
 
 ## Kategorie i podkategorie (zakres kursu)
@@ -41,7 +47,7 @@ Zasada symulatora (decyzja z 21.11.2026): dron **nie wymusza przepisów**; kateg
 | A2 | do uzupełnienia | do uzupełnienia | |
 | A3 | do uzupełnienia | do uzupełnienia | |
 | STS-01 | do uzupełnienia | do uzupełnienia | |
-| STS-02 | do uzupełnienia | do uzupełnienia | |
+| STS-02 | poza zakresem (przyszły moduł) | | |
 
 ## Akty prawne do przeanalizowania
 

@@ -2,14 +2,15 @@
 
 **Cel pliku:** projekt architektury etapu „fizyka 4T” – warstwy kroku symulacji, typy danych, zdarzenia, polecenia instruktora, katalog sytuacji awaryjnych z bramkami dostępności, profile z akcesoriami, wejście, panel instruktora, mapa i teren, parametry i plan wdrożenia. **Dokument – bez implementacji.**
 
-**Stan na 21.11.2026.** Wersja kodu: 1.0.0 (bez zmian). Uwzględnia decyzje właściciela z 21.11.2026 ([decyzje.md](wiedza/decyzje.md)).
+**Stan na 21.11.2026.** Wersja kodu: 1.0.0 (bez zmian). Uwzględnia wszystkie decyzje właściciela z 21.11.2026 ([decyzje.md](wiedza/decyzje.md)).
 
 Podstawa: `CLAUDE.md`, [docs/wiedza/](wiedza/) – zwłaszcza [decyzje.md](wiedza/decyzje.md), [tryby-lotu.md](wiedza/tryby-lotu.md), [bsp-4t.md](wiedza/bsp-4t.md), [start-ladowanie.md](wiedza/start-ladowanie.md), [komunikaty.md](wiedza/komunikaty.md), [przepisy.md](wiedza/przepisy.md). Odwołania do instrukcji producenta: „instr. s. N” (DJI Matrice 4 Series User Manual v1.0 2025.01); do strony danych technicznych: „spec.”.
 
 Zasady obowiązujące w całym dokumencie:
 - Wartość liczbowa ma źródło (plik docs/wiedza + strona instrukcji) albo jest oznaczona **ILUSTRACYJNE** (w kodzie: `ilustracyjne`). Pełna lista – sekcja 8.
 - Zachowanie BSP bez źródła jest oznaczone „do uzupełnienia” albo jest **decyzją projektową** (z datą w decyzje.md); implementacja oznacza je `ilustracyjne` i pokazuje w omówieniu po locie.
-- **Dron nie wymusza przepisów** – limity prawne zna pilot; symulator odwzorowuje wyłącznie zachowanie BSP i ustawienia aplikacji.
+- **Dron nie wymusza przepisów** – limity prawne zna pilot; symulator odwzorowuje wyłącznie zachowanie BSP i ustawienia aplikacji. Symulator **zawsze odwzorowuje lot w UE**.
+- Zakres: A1, A2, A3, STS-01. **STS-02** (planowanie trasy, obszar operacji, geo-caging) – osobny przyszły moduł, poza tym dokumentem. To, czy lot zamieni się w sytuację A3, zależy od decyzji kursanta – symulator tego nie blokuje.
 - Typy zapisano w notacji TypeScript wyłącznie dla czytelności; kod pozostaje w JavaScript (JSDoc).
 
 ---
@@ -52,7 +53,7 @@ Uwagi do kolejności:
 | 4 | Czujniki | wizja (przód/tył/boki/dół), podczerwień 3D, GNSS, kompas, IMU, łącze kontrolera; stan sprawności | [bsp-4t.md](wiedza/bsp-4t.md); instr. s. 45–47 |
 | 5 | Źródło pozycji | GNSS → wizja → ATTI; zakłócony kompas bez wizji → ATTI (decyzja projektowa) | instr. s. 25, 37, 41, 46; [decyzje.md](wiedza/decyzje.md) |
 | 6 | Maszyna stanów | stany drona, zadania automatyczne, limity wysokości/odległości z ustawień i ze słabego GNSS | [tryby-lotu.md](wiedza/tryby-lotu.md), [start-ladowanie.md](wiedza/start-ladowanie.md) |
-| 7 | Regulator trybu | N, S, T (= tryb niskiej prędkości), A (ATTI – bez utrzymania pozycji); w „Mini4” A jako dodatek symulatora zamiast C | instr. s. 25–26; [decyzje.md](wiedza/decyzje.md) |
+| 7 | Regulator trybu | N, S, T (= tryb niskiej prędkości, zawsze UE: 2,8 m/s), A (ATTI – bez utrzymania pozycji); w „Mini4” A jako dodatek symulatora całkowicie zastępuje C (prędkości = górny limit N, ILUSTRACYJNE) | instr. s. 25–26; [decyzje.md](wiedza/decyzje.md) |
 | 8 | Dynamika | filtr I rzędu (τ), siła wiatru, efekt przypowierzchniowy; masa z profilu (z akcesoriami) | τ – ILUSTRACYJNE; efekt przypowierzchniowy – brak źródła |
 | 9 | Ziemia i kolizje | teren i przeszkody z danych obszaru ćwiczeń (sekcja 7), przyziemienie, ochrona przy lądowaniu, twarde lądowanie, rozbicie | [start-ladowanie.md](wiedza/start-ladowanie.md); progi – brak źródła |
 | 10 | Bateria | stan naładowania, napięcie, temperatura, czas lotu; „wymiana baterii” | [bsp-4t.md](wiedza/bsp-4t.md); instr. s. 31–32, 39 |
@@ -209,7 +210,7 @@ interface FlightLog {
 
 | Grupa | Zdarzenia |
 |---|---|
-| Sesja | `sesja.start`, `sesja.koniec`, `sesja.pauza`, `sesja.wznowienie`, `sesja.reset` |
+| Sesja | `sesja.start`, `sesja.koniec`, `sesja.pauza`, `sesja.wznowienie`, `sesja.reset`, `strefy.sprawdzone` |
 | Polecenia | `polecenie.przyjete`, `polecenie.odrzucone` (z przyczyną, w tym bramka dostępności), `polecenie.wykonane` |
 | Ustawienia | `ustawienia.zmiana` (klucz, stara, nowa) |
 | Silniki | `silniki.start`, `silniki.stop`, `silniki.stop_w_locie`, `start.zablokowany` (przyczyna) |
@@ -251,13 +252,16 @@ interface DroneProfile {
   accessories: Accessory[];
   // wynik złożenia modelu i akcesoriów:
   massG: number; uasClass: string; equipment: Equipment[];
-  modes: Array<'F'|'N'|'S'> | Array<'A'|'N'|'S'>;  // 4T: F/N/S; Mini4: A (dodatek symulatora)/N/S
+  modes: Array<'F'|'N'|'S'> | Array<'A'|'N'|'S'>;  // 4T: F/N/S; Mini4: A (dodatek symulatora, zastępuje C)/N/S
+  allowedCategories: FlightCategory[];  // „4T + zestaw C5”: ['szczegolna'] – do potwierdzenia w przepisy.md
 }
 
 type FlightCategory = 'otwarta' | 'szczegolna';
 interface ExerciseSession {
-  flightCategory: FlightCategory;     // wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii
-  subcategory?: 'A1'|'A2'|'A3'|'STS-01'|'STS-02';  // patrz wątpliwości w odpowiedzi
+  flightCategory: FlightCategory;     // tylko grupa; wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii
+  profileId: string;                  // profil musi mieć flightCategory w allowedCategories
+  areaId: string;                     // obszar ćwiczeń (sekcja 7)
+  zonesChecked: boolean;              // krok „sprawdzenie stref przed lotem” (sekcja 7.1)
   selfStudy: boolean;                 // „Samokształcenie” włączone przed startem
   seed: number;
   maxConcurrentEmergencies: number;   // interfejs: domyślnie 1; silnik: dowolnie
@@ -273,7 +277,7 @@ interface ControllerMapping {        // wynik kreatora mapowania (pad; ewentualn
 }
 ```
 
-Dostępność sytuacji awaryjnej (sekcja 4.2) liczy się z `ExerciseSession.flightCategory` i `DroneProfile.equipment`.
+Dostępność sytuacji awaryjnej (sekcja 4.2) liczy się z `ExerciseSession.flightCategory` i `DroneProfile.equipment`; dostępność profilu – z `DroneProfile.allowedCategories`.
 
 ---
 
@@ -333,7 +337,7 @@ interface Emergency {
   id: string;                         // stały między wersjami (np. 'AW-ATTI-01')
   namePl: string;
   description: string;
-  categories: Array<'A1'|'A2'|'A3'|'STS-01'|'STS-02'>;  // przypisuje właściciel (dydaktycznie), później weryfikacja z przepisy.md
+  categories: Array<'A1'|'A2'|'A3'|'STS-01'>;  // przypisuje właściciel (dydaktycznie), później weryfikacja z przepisy.md; bramka używa tylko grupy
   difficulty: number | null;          // decyzja właściciela w etapie 6 – do tego czasu null
   assessment: string[] | null;        // kryteria oceny – etap 6, do tego czasu null
   weight: number;                     // waga losowania (≥ 0; 0 = tylko instruktor)
@@ -355,7 +359,7 @@ Przykłady (szkice; kategorie, trudność i kryteria – do uzupełnienia przez 
 | `AW-BAT-01` | Niska bateria w dużej odległości | – | `bateria.ustaw {socPct}` | potwierdzić RTH albo lądować; nie podnosić ciągle gazu przy autolądowaniu | bsp-4t.md; instr. s. 32, 39 | szkic |
 | `AW-KOMPAS-01` | Zakłócenia kompasu bez wizji | – | `otoczenie.kompas {interference: true}` + słabe światło | jak ATTI | instr. s. 17, 25 | szkic |
 | `AW-SILNIKI-01` | Błąd krytyczny – wyłączenie silników w locie | – | `sterownik.blad_krytyczny` | do uzupełnienia (instrukcja opisuje tylko CSC przy błędzie krytycznym i skutek – upadek) | start-ladowanie.md; instr. s. 23, 27 | szkic |
-| `AW-FTS-01` | Wyzwolenie spadochronu | FTS | do uzupełnienia (dokumentacja producenta spadochronu) | do uzupełnienia | bsp-4t.md (zestaw C5 – źródło wtórne) | szkic, ILUSTRACYJNE |
+| `AW-FTS-01` | Wyzwolenie spadochronu (tylko kategoria szczególna – profil z zestawem C5) | FTS | do uzupełnienia (dokumentacja producenta spadochronu) | do uzupełnienia | bsp-4t.md (zestaw C5 – źródło wtórne) | szkic, ILUSTRACYJNE |
 
 ### 4.2. Bramki dostępności i wyzwalanie
 
@@ -363,8 +367,10 @@ Dwie **twarde bramki** – obowiązują przy losowaniu i u instruktora:
 
 | Bramka | Warunek dostępności | Źródło danych |
 |---|---|---|
-| (a) Kategoria lotu | `ExerciseSession.flightCategory` zgodna z `Emergency.categories` (otwarta = A1/A2/A3, szczególna = STS-01/STS-02) | wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii |
+| (a) Kategoria lotu – **tylko grupa** | grupa `ExerciseSession.flightCategory` występuje w `Emergency.categories` (otwarta = dowolna z A1/A2/A3, szczególna = STS-01) | wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii |
 | (b) Wyposażenie | każdy element `Emergency.requiredEquipment` jest w `DroneProfile.equipment` | profil = model + akcesoria |
+
+Ta sama bramka (a) obowiązuje przy wyborze profilu: „4T + zestaw C5” – tylko kategoria szczególna (do potwierdzenia w przepisy.md); niedostępny profil wyszarzony z przyczyną.
 
 Niedostępna sytuacja: w panelu instruktora **wyszarzona z przyczyną** (np. „wymaga FTS”, „tylko kategoria szczególna”) i nie da się jej włączyć; w losowaniu pomijana. Warunki wstępne (`preconditions`) są osobne od bramek – niespełnione → sytuacja chwilowo niedostępna (np. dron na ziemi).
 
@@ -424,8 +430,8 @@ type TransportMsg =
 
 - Scena **georeferencyjna**: punkt zaczepienia obszaru podany w PUWG 1992 (EPSG:2180) i w szer./dł. geograficznej (WGS 84); w symulacji **układ lokalny w metrach** (x – wschód, z – południe lub północ wg konwencji sceny, y – w górę). Przeliczenie EPSG:2180 ↔ szer./dł. – z definicji układu ze źródła (nie z pamięci; [zrodla.md](wiedza/zrodla.md)).
 - Źródło terenu: **Geoportal GUGiK** – ortofotomapa (tekstura) i NMT (wysokości terenu); przeszkody z **NMPT − NMT** (dostępność NMPT do sprawdzenia).
-- Obszary ćwiczeń pobierane **raz** i serwowane statycznie z aplikacji (warunki zapisu i udostępniania danych GUGiK – do sprawdzenia). Wybór obszarów – decyzja właściciela.
-- Dotychczasowa scena 1×1 km z przeszkodami (1.0.0) zostaje jako obszar testowy bez georeferencji.
+- Obszar ćwiczeń: **Kraków i okolice** (decyzja z 21.11.2026). Fragmenty pobierane **raz** i serwowane statycznie z aplikacji – wg stron Geoportalu (21.11.2026) dane są bezpłatne i „możliwe do dowolnego wykorzystania”; NMPT dostępny; wymóg podania źródła i aktualność NMPT – do sprawdzenia ([zrodla.md](wiedza/zrodla.md)). Narzędzie WCS w Geoportalu: maks. 7 km² naraz – większy obszar z kilku fragmentów.
+- Scena 1×1 km z przeszkodami (1.0.0) zostaje jako **obszar testowy bez georeferencji**.
 
 ```ts
 interface GeoAnchor {
@@ -459,6 +465,29 @@ interface ExerciseArea {
 }
 ```
 
+Układ wysokościowy danych (PL-EVRF2007-NH albo PL-KRON86-NH) zapisywany w `RasterLayer.source`; NMT i NMPT z tego samego układu.
+
+### 7.1. Strefy szkoleniowe
+
+PAŻP nie publikuje stref do pobrania (ED-269) – **żadnego automatycznego pobierania** z dronemap.pansa.pl. Strefy w symulatorze to dane szkoleniowe wpisywane ręcznie przez właściciela; treść – do uzupełnienia.
+
+```ts
+interface TrainingZone {
+  id: string;
+  namePl: string;
+  zoneType: string;                    // typ strefy – słownik do uzupełnienia przez właściciela
+  boundary: Array<{ lat: number; lon: number }>;   // granice (WGS 84); przeliczane do układu lokalnego
+  lowerM: number | null; upperM: number | null;    // wysokości; odniesienie (AGL / AMSL) w polu niżej
+  altitudeRef: 'AGL' | 'AMSL' | null;
+  conditions: string;                  // warunki (np. zgoda, godziny) – tekst
+  validAsOf: string;                   // „stan na” DD.MM.RRRR
+  disclaimer: 'dane szkoleniowe, nie do planowania lotów';  // stałe oznaczenie, pokazywane zawsze
+  areaId: string;                      // obszar ćwiczeń
+}
+```
+
+Krok **„sprawdzenie stref przed lotem”**: w przebiegu ćwiczenia przed startem kursant ogląda strefy szkoleniowe obszaru (mapa + lista z oznaczeniem „dane szkoleniowe, nie do planowania lotów”) i potwierdza sprawdzenie (`ExerciseSession.zonesChecked`, zdarzenie `strefy.sprawdzone`). Symulator **nie blokuje** lotu w strefie i nie wymusza ograniczeń (dron nie wymusza przepisów); przebieg i ewentualne ostrzeżenia – do decyzji właściciela.
+
 Warstwa 9 pyta teren o wysokość (`heightAt(x, z)` z NMT) i przeszkody; warstwa 4 (wizja, podczerwień 3D) korzysta z tych samych danych do wykrywania przeszkód.
 
 ---
@@ -476,7 +505,8 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 | Maks. prędkość wznoszenia / opadania | 10 / 8 | m/s | bsp-4t.md (spec.) |
 | Wznoszenie / opadanie z akcesoriami | 6 / 6 | m/s | bsp-4t.md (spec.) |
 | Prędkości w trybie N | do uzupełnienia | m/s | bsp-4t.md |
-| Tryb T (= tryb niskiej prędkości) – maks. pozioma | 2,8 | m/s | tryby-lotu.md; instr. s. 25 (w UE); do sprawdzenia w aplikacji |
+| Tryb T (= tryb niskiej prędkości; symulator zawsze w UE) – maks. pozioma | 2,8 | m/s | tryby-lotu.md; instr. s. 25 |
+| „Mini4” – ATTI: limity prędkości | = górny limit N (5 / 5 / 12) | m/s | ILUSTRACYJNE (bsp-mini4.md; dane C nieużywane) |
 | Tryb T – pion | bez limitu (wg N) | – | tryby-lotu.md; instr. s. 25 |
 | Maks. pochylenie | 35 | ° | bsp-4t.md (spec.) |
 | Pochylenie w trybie A – maks. | do uzupełnienia (35° = założenie) | ° | – |
@@ -489,6 +519,7 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 | Zestaw C5 – masa dodatkowa | +185 | g | bsp-4t.md – źródło wtórne |
 | Zestaw C5 – klasa UAS | C5 | – | bsp-4t.md – źródło wtórne; przepisy.md – do sprawdzenia |
 | Zestaw C5 – wyzwalanie, min. wysokość, prędkość opadania, MTOM | do uzupełnienia | m, m/s, g | dokumentacja producenta spadochronu |
+| Zestaw C5 – dostępność | tylko kategoria szczególna | – | decyzje.md; do potwierdzenia w przepisy.md |
 
 ### 8.2. Otoczenie i czujniki
 
@@ -547,6 +578,9 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 | Efekt przypowierzchniowy – zasięg, siła | ILUSTRACYJNE | m, – | start-ladowanie.md – brak w instrukcji |
 | Kolizja z przeszkodą – próg rozbicia | ILUSTRACYJNE | m/s | – |
 | Samokształcenie – okno losowania momentu sytuacji | ILUSTRACYJNE | s | decyzje.md |
+| Pobieranie WCS (Geoportal) – maks. obszar naraz | 7 | km² | zrodla.md (strony Geoportalu, 21.11.2026) |
+| NMT – siatka podstawowa | 1 × 1 | m | zrodla.md |
+| NMPT – siatka (miasta / pozostałe) | 0,5 / 1 | m | zrodla.md |
 
 ### 8.4. Bateria
 
@@ -572,7 +606,7 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 - **P2** – Makieta interfejsu: układ ekranu telemetrii 4T, przycisków ekranowych, wyboru ćwiczenia (kategoria, profil, obszar, samokształcenie) i panelu instruktora – bez logiki, do akceptacji właściciela.
 - **P3** – Profile = model + akcesoria („4T”, „4T + zestaw C5”) oraz ustawienia i tryby F/N/S (T/A, domyślnie A) zamiast C/N/S; w „Mini4” A zamiast C.
 - **P4** – Kontrolery: wspólna warstwa wejścia z osią zoomu, kreator mapowania pada, RC-N1 tylko drążki i gimbal, rozpoznanie sposobu podłączenia RC Plus 2.
-- **P5** – Mapa i teren: obszar ćwiczeń z punktem zaczepienia EPSG:2180/WGS 84, NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie.
+- **P5** – Mapa i teren: obszar ćwiczeń Kraków i okolice z punktem zaczepienia EPSG:2180/WGS 84, NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie; scena 1×1 km jako obszar testowy.
 - **P6** – Otoczenie: wiatr stały z podmuchami, światło, GNSS (poziom 0–5), łącze, temperatura, kompas, widoczność.
 - **P7** – Czujniki ze stanem sprawności i nadpisaniem zewnętrznym oraz wybór źródła pozycji GNSS → wizja → ATTI.
 - **P8** – Regulator trybów A/N/S/T i dynamika z wiatrem i masą z profilu (dryf w ATTI, tryb niskiej prędkości w T).
@@ -581,8 +615,11 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 - **P11** – Maszyna stanów i zadania automatyczne: RTH, autolądowanie, lądowanie wymuszone, pauza lotu, akcje po utracie sygnału (RTH/zawis/lądowanie), limity, unikanie przeszkód w N, stan FTS dla profilu z akcesorium.
 - **P12** – Reguły komunikatów z komunikaty.md (PL, ze statusem) i ekran telemetrii 4T wg makiety z P2.
 - **P13** – Transport (BroadcastChannel za interfejsem) i panel instruktora z poleceniami pojedynczymi.
-- **P14** – Katalog sytuacji awaryjnych z bramkami dostępności (kategoria lotu, wyposażenie), „Samokształcenie” z ukrytym momentem i ziarnem oraz omówienie po locie.
+- **P14** – Katalog sytuacji awaryjnych z bramkami dostępności (grupa kategorii lotu, wyposażenie; także dla profili), „Samokształcenie” z ukrytym momentem i ziarnem oraz omówienie po locie.
 - **P15** – Grafika: model 3D drona, tekstury terenu z ortofotomapy, przeszkody, oświetlenie i pora dnia zgodne z otoczeniem.
+- **P16** – Strefy szkoleniowe (ręcznie wpisane przez właściciela) i krok „sprawdzenie stref przed lotem” w przebiegu ćwiczenia.
+
+Poza planem: moduł STS-02 (planowanie trasy, obszar operacji, geo-caging); `WebSocketTransport`.
 
 ---
 
@@ -593,7 +630,6 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 3. **LiDAR** – instrukcja (s. 43) wspomina przedni LiDAR przy RTH, strona spec. go nie wymienia. Model czujników nie zawiera LiDAR do czasu wyjaśnienia.
 4. **Wiatr 12 m/s** – według spec. dotyczy startu i lądowania; brak danych o wpływie wiatru w locie i o podmuchach.
 5. **Gimbal 4T** – zakres sterowalny +70° vs limit programowy +35° (bsp-4t.md); kod używa +70°, `verified: false`.
-6. **Tryb T poza UE** – instrukcja wiąże 2,8 m/s z lotem w UE; poza UE prędkość T bez liczby. Decyzja: T = tryb niskiej prędkości zawsze; do sprawdzenia w aplikacji.
 
 ## 11. Pytania do właściciela
 

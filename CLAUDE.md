@@ -1,6 +1,6 @@
 # dron-sym – symulator lotu BSP
 
-Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta: A1, A2, A3, STS-01, STS-02. Wprowadzany etapami. Najpierw model 4T, potem Mini4 jako wersja uproszczona.
+Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta: A1, A2, A3, STS-01. STS-02 – osobny przyszły moduł (planowanie trasy, obszar operacji, geo-caging), teraz nieplanowany. Wprowadzany etapami. Najpierw model 4T, potem Mini4 jako wersja uproszczona.
 
 ## Zasady merytoryczne (obowiązkowe)
 - Nie wymyślaj liczb, progów, przepisów ani zachowań BSP. Każda wartość ma źródło w docs/wiedza/ albo jest oznaczona w kodzie jako `ilustracyjne` lub `do uzupełnienia`.
@@ -20,10 +20,13 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 
 ## Tryby lotu i kontrolery
 - Tryby „4T”: F / N / S. Pozycja F = T (tryb niskiej prędkości) albo A (ATTI), domyślnie A. ATTI jest w „4T” wbudowane (wybierane w F lub włączane automatycznie).
-- „Mini4”: ATTI to dodatek symulatora w miejsce trybu C – wyłącznie w profilu „Mini4”.
+- „Mini4”: ATTI to dodatek symulatora, który całkowicie zastępuje tryb C – wyłącznie w profilu „Mini4” (dane C zostają w bsp-mini4.md jako źródło, symulator ich nie używa).
 - Kontrolery: pilot USB RC-N1 (Web Serial – tylko drążki i gimbal); pad zgodny z Nintendo Switch 2 przez USB-C (Gamepad API, kreator mapowania, bez osi wpisanych na stałe); DJI RC Plus 2 (sposób podłączenia do sprawdzenia: HID / port szeregowy / tylko pliki); klawiatura – awaryjnie.
 - Zoom to oś wejścia: ekran, spusty pada, pokrętło DJI RC Plus 2 (do sprawdzenia na sprzęcie). RC-N1 nie steruje zoomem.
-- Dron w symulatorze nie wymusza przepisów – pilot sam zna kategorię lotu i limity prawne.
+- Dron w symulatorze nie wymusza przepisów – pilot sam zna kategorię lotu i limity prawne. Symulator zawsze odwzorowuje lot w UE.
+- Kategoria lotu ćwiczenia: otwarta / szczególna (tylko grupa), wybierana na starcie, niewidoczna w telemetrii; bramka dla sytuacji awaryjnych i profili. Przejście lotu w sytuację A3 zależy od decyzji kursanta – symulator tego nie blokuje.
+- Mapa: Kraków i okolice (dane GUGiK, docs/wiedza/zrodla.md); scena 1×1 km z 1.0.0 – obszar testowy.
+- Strefy geograficzne: nie pobieraj danych z dronemap.pansa.pl automatycznie. Strefy w symulatorze to „dane szkoleniowe, nie do planowania lotów”, uzupełniane ręcznie przez właściciela.
 - Architektura fizyki i plan etapów: docs/architektura-fizyki.md.
 
 ## Architektura

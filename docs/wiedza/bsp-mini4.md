@@ -18,6 +18,8 @@
 
 Wiersze „Maks. pochylenie” i „Maks. prędkość wiatru” nie zależą od trybu (jedna wartość).
 
+**Decyzja z 21.11.2026:** w symulatorze tryb ATTI całkowicie zastępuje C. Kolumna C zostaje jako dane źródłowe – symulator jej nie używa. Prędkości ATTI w „Mini4” = górny limit z trybu N (wznoszenie 5, opadanie 5, poziomo 12 m/s) – **ILUSTRACYJNE** (ATTI to dodatek symulatora, nie funkcja opisana w źródle).
+
 ## Gimbal
 
 | Parametr | Wartość | Źródło | `verified` | Stan na |

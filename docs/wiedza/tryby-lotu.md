@@ -14,7 +14,7 @@ Przełącznik trybów lotu na kontrolerze ma trzy pozycje: **F** (tryb funkcyjny
 - Przed przełączeniem z N na inny tryb trzeba włączyć w DJI Pilot 2 opcję „Multiple Flight Modes”. [s. 25–26]
 - Przed lotem przełącznik ustawić w N (lista kontrolna przed lotem). [s. 21]
 - Ustawienie domyślne pozycji F w dronie – **brak w instrukcji**. W symulatorze domyślnie A (decyzja właściciela).
-- W symulatorze tryb T = tryb niskiej prędkości (bez osobnego ustawienia „UE”) – decyzja z 21.11.2026, do sprawdzenia w aplikacji.
+- W symulatorze tryb T = tryb niskiej prędkości (bez osobnego ustawienia „UE”); symulator zawsze odwzorowuje lot w UE – 2,8 m/s (decyzje z 21.11.2026; do sprawdzenia w aplikacji).
 - Dokładna ścieżka w menu DJI Pilot 2 – **brak w instrukcji** (tylko „w DJI Pilot 2”).
 - Kontroler: strona danych technicznych wymienia DJI RC Plus 2 Enterprise ([bsp-4t.md](bsp-4t.md)); instrukcja nazwy w tekście nie podaje.
 
@@ -200,7 +200,7 @@ Opis implementacji, nie zachowania BSP (README, `src/sim/flightModel.js`):
 
 ## „Mini4”
 
-Decyzja z 21.11.2026: w profilu „Mini4” tryb ATTI jest **dodatkiem symulatora** w miejsce trybu C (nie odwzorowuje funkcji drona). Pozostałe tryby – do uzupełnienia (instrukcja producenta).
+Decyzja z 21.11.2026: w profilu „Mini4” tryb ATTI jest **dodatkiem symulatora**, który całkowicie zastępuje tryb C (nie odwzorowuje funkcji drona). Prędkości ATTI = górny limit z trybu N – ILUSTRACYJNE ([bsp-mini4.md](bsp-mini4.md)). Pozostałe tryby – do uzupełnienia (instrukcja producenta).
 
 ## Źródła
 
