@@ -14,6 +14,7 @@ Przełącznik trybów lotu na kontrolerze ma trzy pozycje: **F** (tryb funkcyjny
 - Przed przełączeniem z N na inny tryb trzeba włączyć w DJI Pilot 2 opcję „Multiple Flight Modes”. [s. 25–26]
 - Przed lotem przełącznik ustawić w N (lista kontrolna przed lotem). [s. 21]
 - Ustawienie domyślne pozycji F w dronie – **brak w instrukcji**. W symulatorze domyślnie A (decyzja właściciela).
+- W symulatorze tryb T = tryb niskiej prędkości (bez osobnego ustawienia „UE”) – decyzja z 21.11.2026, do sprawdzenia w aplikacji.
 - Dokładna ścieżka w menu DJI Pilot 2 – **brak w instrukcji** (tylko „w DJI Pilot 2”).
 - Kontroler: strona danych technicznych wymienia DJI RC Plus 2 Enterprise ([bsp-4t.md](bsp-4t.md)); instrukcja nazwy w tekście nie podaje.
 
@@ -154,7 +155,7 @@ Ochrona przy lądowaniu i lądowanie precyzyjne – [start-ladowanie.md](start-l
 | Nieprawidłowe pozycjonowanie | może przejść w ATTI i wylądować automatycznie | s. 37 |
 | Transmisja wideo przerwana, działa 4G | trasa RTH oparta na poprzedniej trasie lotu | s. 38–39 |
 
-- Inne opcje akcji po utracie sygnału (np. zawis, lądowanie) – **brak w instrukcji** (instrukcja pisze tylko „jeśli ustawiono RTH”). Opcje zawis / lądowanie w symulatorze – decyzja właściciela z 21.11.2026, zachowanie do uzupełnienia ze źródła.
+- Inne opcje akcji po utracie sygnału (np. zawis, lądowanie) – **brak w instrukcji** (instrukcja pisze tylko „jeśli ustawiono RTH”). W symulatorze (decyzja z 21.11.2026, ILUSTRACYJNE): „zawis” – w miejscu do powrotu sygnału, przy niskiej baterii akcja niskiej baterii; „lądowanie” – zniżanie i lądowanie w miejscu z ochroną przy lądowaniu.
 - Czas od utraty sygnału do reakcji – **brak w instrukcji**.
 - Sygnalizacja: kontrolka drona miga szybko na żółto, dioda kontrolera świeci na czerwono, ostrzeżenie w aplikacji. [s. 27, 53, 103]
 
@@ -199,7 +200,7 @@ Opis implementacji, nie zachowania BSP (README, `src/sim/flightModel.js`):
 
 ## „Mini4”
 
-Do uzupełnienia (instrukcja producenta).
+Decyzja z 21.11.2026: w profilu „Mini4” tryb ATTI jest **dodatkiem symulatora** w miejsce trybu C (nie odwzorowuje funkcji drona). Pozostałe tryby – do uzupełnienia (instrukcja producenta).
 
 ## Źródła
 

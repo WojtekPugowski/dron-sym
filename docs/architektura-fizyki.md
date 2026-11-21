@@ -1,14 +1,15 @@
 # Architektura fizyki „4T”
 
-**Cel pliku:** projekt architektury etapu „fizyka 4T” (P0) – warstwy kroku symulacji, typy danych, zdarzenia, polecenia instruktora, katalog sytuacji awaryjnych, wejście, panel instruktora, parametry i plan wdrożenia. **Dokument – bez implementacji.**
+**Cel pliku:** projekt architektury etapu „fizyka 4T” – warstwy kroku symulacji, typy danych, zdarzenia, polecenia instruktora, katalog sytuacji awaryjnych z bramkami dostępności, profile z akcesoriami, wejście, panel instruktora, mapa i teren, parametry i plan wdrożenia. **Dokument – bez implementacji.**
 
-**Stan na 21.11.2026.** Wersja kodu: 1.0.0 (bez zmian).
+**Stan na 21.11.2026.** Wersja kodu: 1.0.0 (bez zmian). Uwzględnia decyzje właściciela z 21.11.2026 ([decyzje.md](wiedza/decyzje.md)).
 
-Podstawa: `CLAUDE.md`, [docs/wiedza/](wiedza/) – zwłaszcza [decyzje.md](wiedza/decyzje.md) (zakres etapu z 21.11.2026), [tryby-lotu.md](wiedza/tryby-lotu.md), [bsp-4t.md](wiedza/bsp-4t.md), [start-ladowanie.md](wiedza/start-ladowanie.md), [komunikaty.md](wiedza/komunikaty.md). Odwołania do instrukcji producenta: „instr. s. N” (DJI Matrice 4 Series User Manual v1.0 2025.01); do strony danych technicznych: „spec.”.
+Podstawa: `CLAUDE.md`, [docs/wiedza/](wiedza/) – zwłaszcza [decyzje.md](wiedza/decyzje.md), [tryby-lotu.md](wiedza/tryby-lotu.md), [bsp-4t.md](wiedza/bsp-4t.md), [start-ladowanie.md](wiedza/start-ladowanie.md), [komunikaty.md](wiedza/komunikaty.md), [przepisy.md](wiedza/przepisy.md). Odwołania do instrukcji producenta: „instr. s. N” (DJI Matrice 4 Series User Manual v1.0 2025.01); do strony danych technicznych: „spec.”.
 
 Zasady obowiązujące w całym dokumencie:
-- Wartość liczbowa ma źródło (plik docs/wiedza + strona instrukcji) albo jest oznaczona **ILUSTRACYJNE** (w kodzie: `ilustracyjne`). Pełna lista – sekcja 7.
-- Zachowanie BSP, którego nie opisuje żadne źródło, jest oznaczone „do uzupełnienia” – implementacja ma wtedy zachowanie zastępcze oznaczone `ilustracyjne` i widoczne w omówieniu po locie.
+- Wartość liczbowa ma źródło (plik docs/wiedza + strona instrukcji) albo jest oznaczona **ILUSTRACYJNE** (w kodzie: `ilustracyjne`). Pełna lista – sekcja 8.
+- Zachowanie BSP bez źródła jest oznaczone „do uzupełnienia” albo jest **decyzją projektową** (z datą w decyzje.md); implementacja oznacza je `ilustracyjne` i pokazuje w omówieniu po locie.
+- **Dron nie wymusza przepisów** – limity prawne zna pilot; symulator odwzorowuje wyłącznie zachowanie BSP i ustawienia aplikacji.
 - Typy zapisano w notacji TypeScript wyłącznie dla czytelności; kod pozostaje w JavaScript (JSDoc).
 
 ---
@@ -20,15 +21,15 @@ Krok stały `DT = 1/120 s` z akumulatorem i limitem nadrabiania (jak w wersji 1.
 ```
  ┌─ polecenia z kolejki (instruktor / scenariusz / samokształcenie) – stosowane na początku kroku
  │
- 1  Wejście            InputFrame        drążki, gimbal, zoom, przyciski ekranowe
- 2  Ustawienia         Settings          tryb F (T/A), limity, progi baterii, akcja po utracie sygnału …
+ 1  Wejście            InputFrame        drążki, gimbal, zoom (oś), przyciski ekranowe
+ 2  Ustawienia         Settings          profil (model + akcesoria), tryb F (T/A), limity, progi baterii …
  3  Otoczenie          Environment       wiatr stały + podmuchy, światło, GNSS, sygnał, temperatura, kompas
  4  Czujniki           SensorSet         stan sprawności każdego czujnika + przyczyna + nadpisanie zewnętrzne
  5  Źródło pozycji     PositionSource    GNSS → wizja → ATTI
  6  Maszyna stanów     DroneState        stan drona + zadania automatyczne z priorytetami
  7  Regulator trybu    ControlTarget     A / N / S / T → wartości zadane (prędkość lub pochylenie)
  8  Dynamika           Kinematics        τ, wiatr, efekt przypowierzchniowy
- 9  Ziemia i kolizje   ContactState      przyziemienie, twarde lądowanie, rozbicie, zderzenie
+ 9  Ziemia i kolizje   ContactState      teren (NMT), przeszkody (NMPT − NMT), przyziemienie, rozbicie
 10  Bateria            BatteryState      zużycie, temperatura, progi
 11  Komunikaty         ActiveMessages    reguły z komunikaty.md (PL), priorytety, wygaszanie
 12  Szyna zdarzeń      SimEvent[]        zebranie zdarzeń kroku, kolejność deterministyczna
@@ -36,27 +37,27 @@ Krok stały `DT = 1/120 s` z akumulatorem i limitem nadrabiania (jak w wersji 1.
 ```
 
 Uwagi do kolejności:
-- **Bateria po dynamice** – zużycie liczone z mocy bieżącego kroku; skutki (RTH z niskiej baterii, autolądowanie) widzi maszyna stanów w **następnym** kroku (opóźnienie 1/120 s – akceptowalne, deterministyczne).
+- **Bateria po dynamice** – zużycie liczone z mocy bieżącego kroku; skutki (RTH z niskiej baterii, autolądowanie) widzi maszyna stanów w **następnym** kroku (opóźnienie 1/120 s – deterministyczne).
 - **Kolizje po dynamice** – wynik (rozbicie) przełącza maszynę stanów w następnym kroku; w bieżącym kroku pozycja jest korygowana do granicy przeszkody/ziemi.
-- **Polecenia instruktora** nie omijają warstw: zmieniają wyłącznie otoczenie, nadpisania czujników, stan baterii lub łącza (sekcja 3) – zachowanie drona wynika z logiki warstw 4–10, jak w prawdziwym BSP.
-- Renderowanie (scena, HUD, ekran telemetrii 4T) czyta migawkę stanu po kroku – nie jest warstwą fizyki.
+- **Polecenia instruktora** nie omijają warstw: zmieniają wyłącznie otoczenie, nadpisania czujników, stan baterii, łącza lub akcesoriów (sekcja 3) – zachowanie drona wynika z logiki warstw 4–10.
+- Renderowanie (scena, HUD, ekran telemetrii 4T) czyta migawkę stanu po kroku – nie jest warstwą fizyki. Kategoria lotu ćwiczenia **nie** trafia do telemetrii.
 
 ### 1.1. Warstwy – zakres i źródła zachowań
 
 | # | Warstwa | Zakres | Źródło zachowań |
 |---|---|---|---|
-| 1 | Wejście | normalizacja osi (istniejący `src/input/`), zoom i przyciski ekranowe (F/N/S, RTH, pauza, nagrywanie, migawka) | [decyzje.md](wiedza/decyzje.md), [pilot-rcn1.md](wiedza/pilot-rcn1.md) |
-| 2 | Ustawienia | tryb pozycji F, maks. wysokość i odległość, wysokość RTH, rodzaj RTH (Optymalny/Zadany), „Direct Landing”, akcja unikania przeszkód (Avoid/Brake/wył.), akcja po utracie sygnału, progi baterii, „Multiple Flight Modes” | [tryby-lotu.md](wiedza/tryby-lotu.md); instr. s. 25–26, 37, 42–43, 45 |
-| 3 | Otoczenie | wiatr stały + podmuchy; natężenie światła; jakość GNSS; jakość łącza; temperatura; zakłócenia kompasu | modele ILUSTRACYJNE; progi światła instr. s. 46, 49 |
-| 4 | Czujniki | wizja (przód/tył/boki/dół), podczerwień 3D, GNSS, kompas, IMU, łącze kontrolera; stan sprawności | [bsp-4t.md](wiedza/bsp-4t.md) (czujniki); instr. s. 45–47 |
-| 5 | Źródło pozycji | wybór GNSS / wizja / ATTI; przejście w ATTI | instr. s. 25, 37, 41, 46 |
-| 6 | Maszyna stanów | stany drona, zadania automatyczne (RTH, autolądowanie, lądowanie wymuszone, zawis/pauza), limity wysokości/odległości | [tryby-lotu.md](wiedza/tryby-lotu.md), [start-ladowanie.md](wiedza/start-ladowanie.md) |
-| 7 | Regulator trybu | N, S, T (z trybem niskiej prędkości UE), A (ATTI – bez utrzymania pozycji) | instr. s. 25–26 |
-| 8 | Dynamika | filtr I rzędu (τ), siła wiatru, efekt przypowierzchniowy | τ – ILUSTRACYJNE ([bsp-4t.md](wiedza/bsp-4t.md)); efekt przypowierzchniowy – brak źródła |
-| 9 | Ziemia i kolizje | przyziemienie, wyłączenie silników, ochrona przy lądowaniu, twarde lądowanie, rozbicie, zderzenie z przeszkodą | [start-ladowanie.md](wiedza/start-ladowanie.md); progi – brak źródła |
-| 10 | Bateria | stan naładowania, napięcie, temperatura, czas lotu; „wymiana baterii” | [bsp-4t.md](wiedza/bsp-4t.md) (bateria); instr. s. 31–32, 39 |
+| 1 | Wejście | normalizacja osi z kontrolerów (sekcja 5), oś zoomu, przyciski ekranowe (F/N/S, RTH, pauza, nagrywanie, migawka) | [decyzje.md](wiedza/decyzje.md), [pilot-rcn1.md](wiedza/pilot-rcn1.md) |
+| 2 | Ustawienia | profil drona, tryb pozycji F, maks. wysokość i odległość, wysokość RTH, rodzaj RTH, „Direct Landing”, akcja unikania przeszkód, akcja po utracie sygnału, progi baterii, „Multiple Flight Modes” | [tryby-lotu.md](wiedza/tryby-lotu.md); instr. s. 25–26, 37, 42–43, 45 |
+| 3 | Otoczenie | wiatr stały + podmuchy; natężenie światła; jakość GNSS (0–5); jakość łącza; temperatura; zakłócenia kompasu; widoczność | modele ILUSTRACYJNE; progi światła instr. s. 46, 49 |
+| 4 | Czujniki | wizja (przód/tył/boki/dół), podczerwień 3D, GNSS, kompas, IMU, łącze kontrolera; stan sprawności | [bsp-4t.md](wiedza/bsp-4t.md); instr. s. 45–47 |
+| 5 | Źródło pozycji | GNSS → wizja → ATTI; zakłócony kompas bez wizji → ATTI (decyzja projektowa) | instr. s. 25, 37, 41, 46; [decyzje.md](wiedza/decyzje.md) |
+| 6 | Maszyna stanów | stany drona, zadania automatyczne, limity wysokości/odległości z ustawień i ze słabego GNSS | [tryby-lotu.md](wiedza/tryby-lotu.md), [start-ladowanie.md](wiedza/start-ladowanie.md) |
+| 7 | Regulator trybu | N, S, T (= tryb niskiej prędkości), A (ATTI – bez utrzymania pozycji); w „Mini4” A jako dodatek symulatora zamiast C | instr. s. 25–26; [decyzje.md](wiedza/decyzje.md) |
+| 8 | Dynamika | filtr I rzędu (τ), siła wiatru, efekt przypowierzchniowy; masa z profilu (z akcesoriami) | τ – ILUSTRACYJNE; efekt przypowierzchniowy – brak źródła |
+| 9 | Ziemia i kolizje | teren i przeszkody z danych obszaru ćwiczeń (sekcja 7), przyziemienie, ochrona przy lądowaniu, twarde lądowanie, rozbicie | [start-ladowanie.md](wiedza/start-ladowanie.md); progi – brak źródła |
+| 10 | Bateria | stan naładowania, napięcie, temperatura, czas lotu; „wymiana baterii” | [bsp-4t.md](wiedza/bsp-4t.md); instr. s. 31–32, 39 |
 | 11 | Komunikaty | reguły wyzwalania i teksty PL wyłącznie z [komunikaty.md](wiedza/komunikaty.md) | `CLAUDE.md` |
-| 12–13 | Zdarzenia, dziennik, transport | szyna zdarzeń, dziennik lotu, panel instruktora | [decyzje.md](wiedza/decyzje.md) (panel instruktora) |
+| 12–13 | Zdarzenia, dziennik, transport | szyna zdarzeń, dziennik lotu, panel instruktora | [decyzje.md](wiedza/decyzje.md) |
 
 ### 1.2. Maszyna stanów drona (warstwa 6)
 
@@ -66,27 +67,29 @@ Stany podstawowe:
 WYŁĄCZONY ─(włączenie)→ GOTOWY ─(CSC)→ SILNIKI_ON ─(gaz w górę)→ LOT
 LOT ─(przyziemienie)→ NA_ZIEMI ─(gaz w dół / CSC)→ GOTOWY
 LOT ─(kolizja / wyłączenie silników w locie / bateria 0%)→ UPADEK → ROZBITY
+LOT ─(wyzwolenie FTS – tylko profil z akcesorium)→ OPADANIE_FTS → NA_ZIEMI | ROZBITY   (do uzupełnienia)
 NA_ZIEMI ─(twarde lądowanie)→ ROZBITY
 ```
 
-- CSC (kombinacja drążków) – dwa warianty, zatrzymanie silników po wylądowaniu: gaz w dół albo CSC ([start-ladowanie.md](wiedza/start-ladowanie.md), instr. s. 22; opis z rysunków – do weryfikacji na zestawie 4T).
-- Zatrzymanie silników w locie CSC – tylko gdy sterownik lotu zgłasza błąd krytyczny (instr. s. 23); czy w symulatorze błąd krytyczny jest awarią z katalogu – pytanie (sekcja 10).
-- Start zablokowany: strefa GEO (instr. s. 13–14), niska bateria (instr. s. 27), drążki niewyśrodkowane – sygnalizacja (instr. s. 54).
+- CSC – dwa warianty; zatrzymanie silników po wylądowaniu: gaz w dół albo CSC ([start-ladowanie.md](wiedza/start-ladowanie.md), instr. s. 22; opis z rysunków – do weryfikacji na zestawie 4T).
+- Zatrzymanie silników w locie CSC – tylko przy błędzie krytycznym sterownika (instr. s. 23); błąd krytyczny jest pozycją katalogu sytuacji (szkic), komunikat wyłącznie ze źródła.
+- Start zablokowany: strefa GEO (instr. s. 13–14), niska bateria (instr. s. 27); drążki niewyśrodkowane – sygnalizacja (instr. s. 54).
+- Stan OPADANIE_FTS i jego przebieg (wyzwolenie, silniki, prędkość opadania) – do uzupełnienia z dokumentacji producenta spadochronu; do tego czasu ILUSTRACYJNE.
 
 Zadania automatyczne (stos z priorytetami; wyższe wypiera niższe, niższe wraca po zakończeniu wyższego, jeśli warunki nadal obowiązują):
 
 | Priorytet | Zadanie | Wyzwolenie | Pilot może | Źródło |
 |---|---|---|---|---|
 | 1 (najwyższy) | UPADEK | rozbicie, bateria 0%, wyłączenie silników w locie | nic | instr. s. 23, 39 |
-| 2 | LĄDOWANIE_WYMUSZONE | Failsafe RTH przy nieprawidłowym pozycjonowaniu (ATTI + lądowanie, instr. s. 37); półautomatyczne opadanie w strefie GEO (instr. s. 14) | GEO: wszystkie drążki poza gazem + RTH; Failsafe/ATTI: do uzupełnienia | instr. s. 14, 37 |
+| 2 | LĄDOWANIE_WYMUSZONE | Failsafe RTH przy nieprawidłowym pozycjonowaniu (ATTI + lądowanie, instr. s. 37); półautomatyczne opadanie w strefie GEO (instr. s. 14); utrata sygnału z akcją „lądowanie” (decyzja projektowa, ILUSTRACYJNE – zniżanie w miejscu z ochroną przy lądowaniu) | GEO: wszystkie drążki poza gazem + RTH; pozostałe: do uzupełnienia | instr. s. 14, 37; [decyzje.md](wiedza/decyzje.md) |
 | 3 | AUTOLĄDOWANIE | niska bateria po anulowaniu RTH (energii tylko na zejście) | drążki poziomo, gaz zmienia prędkość opadania; nie da się anulować | instr. s. 32, 39 |
 | 4 | RTH | przycisk RTH, niska bateria, utrata sygnału (akcja = RTH) | przerwać (RTH/pauza, przy dobrym sygnale), drążek pochylenia – prędkość; pełne pociągnięcie = hamowanie i wyjście | instr. s. 38–40 |
-| 5 | ZAWIS_AUTO | pauza lotu (tylko z GNSS lub wizją); utrata sygnału z akcją „zawis” (do uzupełnienia); APAS przy słabnącym świetle | wznowienie po wyśrodkowaniu drążków (APAS) / po 3 s (pauza z APAS) | instr. s. 10, 48–49 |
+| 5 | ZAWIS_AUTO | pauza lotu (tylko z GNSS lub wizją); utrata sygnału z akcją „zawis” (decyzja projektowa, ILUSTRACYJNE – w miejscu do powrotu sygnału; przy niskiej baterii przejście do akcji niskiej baterii); APAS przy słabnącym świetle | wznowienie po wyśrodkowaniu drążków (APAS) / po 3 s (pauza z APAS) | instr. s. 10, 48–49; [decyzje.md](wiedza/decyzje.md) |
 | 6 | LOT_RĘCZNY | brak zadań | pełne sterowanie | – |
 
-Fazy RTH (podstan zadania RTH): `HAMOWANIE → (WZNOSZENIE do wys. RTH) → PRZELOT → NAD_PUNKTEM → LĄDOWANIE (ochrona przy lądowaniu, lądowanie precyzyjne)`; warianty Optymalny / Zadany / Po trasie przelotu i progi 5 m / 50 m – [tryby-lotu.md](wiedza/tryby-lotu.md), instr. s. 40–44. Planowanie trasy „Optymalny” (omijanie, dobór wysokości) – w symulatorze uproszczone, ILUSTRACYJNE.
+Fazy RTH: `HAMOWANIE → (WZNOSZENIE do wys. RTH) → PRZELOT → NAD_PUNKTEM → LĄDOWANIE` (ochrona przy lądowaniu, lądowanie precyzyjne); warianty Optymalny / Zadany / Po trasie przelotu i progi 5 m / 50 m – [tryby-lotu.md](wiedza/tryby-lotu.md), instr. s. 40–44. Planowanie trasy „Optymalny” – w symulatorze uproszczone, ILUSTRACYJNE.
 
-Limity (sprawdzane w warstwie 6, egzekwowane w 7): maks. wysokość i odległość z ustawień; przy słabym GNSS 60 m / 3 m / 60 m zależnie od światła i podczerwieni 3D; zdjęcie limitu po GNSS ≥ 2 (instr. s. 16–17).
+Limity: maks. wysokość i odległość z ustawień (wartości domyślne ILUSTRACYJNE); przy słabym GNSS 60 m / 3 m / 60 m zależnie od światła i podczerwieni 3D; zdjęcie limitu po GNSS ≥ 2 w skali 0–5 (instr. s. 16–17; skala ILUSTRACYJNE).
 
 ---
 
@@ -95,41 +98,40 @@ Limity (sprawdzane w warstwie 6, egzekwowane w 7): maks. wysokość i odległoś
 ### 2.1. Typy warstw
 
 ```ts
-type Vec3 = { x: number; y: number; z: number };   // m; y = w górę (jak w scenie three.js)
+type Vec3 = { x: number; y: number; z: number };   // m, układ lokalny sceny (y = w górę), sekcja 7
 type SensorHealth = 'SPRAWNY' | 'ZDEGRADOWANY' | 'NIEDOSTĘPNY' | 'AWARIA';
 
 // 1. Wejście
 interface InputFrame {
   roll: number; pitch: number; yaw: number; throttle: number;  // −1…1, Mode 2 (istniejący getState())
   gimbal: number;                                              // −1…1 (tryb „prędkość”/„kąt”)
-  zoom: number;                                                // −1…1 (pad: spusty) lub kroki z ekranu
-  buttons: Partial<Record<'modeF'|'modeN'|'modeS'|'rth'|'pause'|'record'|'shutter', boolean>>;  // ekran
-  source: 'rcn1' | 'gamepad' | 'keyboard' | 'ekran';
+  zoom: number;                                                // oś −1…1: ekran, spusty pada, pokrętło RC Plus 2
+  buttons: Partial<Record<'modeF'|'modeN'|'modeS'|'rth'|'pause'|'record'|'shutter', boolean>>;
+  source: ControllerKind | 'ekran';
 }
 
 // 2. Ustawienia
 interface Settings {
+  profileId: string;                          // profil = model + akcesoria (sekcja 2.3)
   modeSwitch: 'F' | 'N' | 'S';
-  fPosition: 'T' | 'A';                       // domyślnie 'A' (decyzja 21.11.2026)
+  fPosition: 'T' | 'A';                       // domyślnie 'A'; T = tryb niskiej prędkości (bez osobnego ustawienia)
   multipleFlightModes: boolean;               // instr. s. 25–26
-  euLowSpeed: boolean;                        // tryb niskiej prędkości UE w T (instr. s. 25)
-  maxAltitude: number; maxDistance: number;   // m – domyślne: do uzupełnienia
+  maxAltitude: number; maxDistance: number;   // m – domyślne ILUSTRACYJNE, do sprawdzenia w aplikacji
   rthAltitude: number;                        // m – domyślnie 100 (instr. s. 37)
   rthMode: 'Optymalny' | 'Zadany'; directLanding: boolean;
   obstacleAction: 'Avoid' | 'Brake' | 'Wyłączone';
-  signalLostAction: 'RTH' | 'Zawis' | 'Lądowanie';  // tylko RTH ma źródło (instr. s. 40)
+  signalLostAction: 'RTH' | 'Zawis' | 'Lądowanie';  // RTH – instr. s. 40; Zawis/Lądowanie – decyzja projektowa
   batteryLowPct: number; batteryCriticalPct: number; // ustawialne; domyślne ILUSTRACYJNE
-  withAccessories: boolean;                   // spec.: 6 m/s wznoszenie/opadanie
 }
 
 // 3. Otoczenie
 interface Environment {
   windMean: { speed: number; dirDeg: number };          // m/s, skąd wieje
-  gust: { amplitude: number; period: number; seed: number }; // ILUSTRACYJNE
+  gust: { amplitude: number; period: number };          // ILUSTRACYJNE
   windAt: Vec3;                                         // wiatr w bieżącym kroku (stały + podmuch)
-  lightLux: number;                                     // natężenie światła
-  gnss: { quality: number; satellites: number };        // skala jakości – do ustalenia (pytanie)
-  link: { quality: number; lost: boolean };             // 0…1, utrata łącza
+  lightLux: number;
+  gnss: { satellites: number; level: 0|1|2|3|4|5 };     // level z liczby satelitów – ILUSTRACYJNE
+  link: { quality: number; lost: boolean };             // 0…1
   temperatureC: number;
   compassInterference: boolean;
   visibilityM: number;                                  // instr. s. 47: nie latać < 100 m
@@ -149,7 +151,7 @@ type SensorSet = Record<SensorId, SensorStatus>;      // health = override ?? wy
 interface PositionSource { kind: 'GNSS' | 'WIZJA' | 'ATTI'; since: number; reason: string }
 
 // 6. Maszyna stanów
-type DroneMode = 'WYŁĄCZONY'|'GOTOWY'|'SILNIKI_ON'|'LOT'|'NA_ZIEMI'|'UPADEK'|'ROZBITY';
+type DroneMode = 'WYŁĄCZONY'|'GOTOWY'|'SILNIKI_ON'|'LOT'|'NA_ZIEMI'|'UPADEK'|'OPADANIE_FTS'|'ROZBITY';
 type AutoTaskKind = 'UPADEK'|'LĄDOWANIE_WYMUSZONE'|'AUTOLĄDOWANIE'|'RTH'|'ZAWIS_AUTO';
 interface AutoTask { kind: AutoTaskKind; priority: number; phase?: string; cause: string; since: number }
 interface DroneState {
@@ -168,39 +170,38 @@ interface ControlTarget {
 }
 
 // 8. Dynamika
-interface Kinematics { pos: Vec3; vel: Vec3; headingDeg: number; tiltDeg: { pitch: number; roll: number }; airspeed: Vec3 }
+interface Kinematics { pos: Vec3; vel: Vec3; headingDeg: number; tiltDeg: { pitch: number; roll: number }; airspeed: Vec3; massG: number }
 
 // 9. Ziemia i kolizje
 interface ContactState {
-  onGround: boolean; heightAgl: number;
+  onGround: boolean; heightAgl: number;          // nad NMT
   touchdown?: { vVert: number; vHoriz: number; hard: boolean };
-  collision?: { with: string; speed: number };
+  collision?: { with: 'teren' | 'przeszkoda' | 'obiekt'; speed: number };
 }
 
 // 10. Bateria
 interface BatteryState {
   socPct: number; voltage: number; temperatureC: number;
-  remainingFlightS: number | null;     // do wskaźnika (instr. s. 59)
-  rthReserve: boolean;                 // energii tylko na powrót
-  landReserve: boolean;                // energii tylko na zejście
-  depleted: boolean;
+  remainingFlightS: number | null;     // instr. s. 59
+  rthReserve: boolean; landReserve: boolean; depleted: boolean;
 }
 
 // 11. Komunikaty
 interface ActiveMessage {
   ruleId: string;                      // id wiersza w komunikaty.md
   textPl: string;                      // wyłącznie z komunikaty.md
-  status: 'robocze' | 'zatwierdzone';  // status PL z katalogu
+  status: 'robocze' | 'zatwierdzone';
   level: 'info' | 'ostrzezenie' | 'krytyczny'; since: number;
 }
 
 // 12–13. Zdarzenia i dziennik
 interface SimEvent { t: number; seq: number; type: EventType; data: object }
 interface FlightLog {
-  meta: { simVersion: string; profile: 'm4t'; seed: number; startedAt: string; source: 'instruktor'|'samoksztalcenie'|'wolny' };
-  events: SimEvent[];                  // pełne
+  meta: { simVersion: string; profileId: string; areaId: string; seed: number; startedAt: string;
+          exercise: ExerciseSession };
+  events: SimEvent[];
   samples: Array<{ t: number; pos: Vec3; vel: Vec3; socPct: number; mode: string }>; // co N kroków
-  commands: Command[];                 // wszystkie wykonane polecenia
+  commands: Command[];
 }
 ```
 
@@ -209,24 +210,70 @@ interface FlightLog {
 | Grupa | Zdarzenia |
 |---|---|
 | Sesja | `sesja.start`, `sesja.koniec`, `sesja.pauza`, `sesja.wznowienie`, `sesja.reset` |
-| Polecenia | `polecenie.przyjete`, `polecenie.odrzucone` (z przyczyną), `polecenie.wykonane` |
+| Polecenia | `polecenie.przyjete`, `polecenie.odrzucone` (z przyczyną, w tym bramka dostępności), `polecenie.wykonane` |
 | Ustawienia | `ustawienia.zmiana` (klucz, stara, nowa) |
 | Silniki | `silniki.start`, `silniki.stop`, `silniki.stop_w_locie`, `start.zablokowany` (przyczyna) |
-| Lot | `lot.start` (oderwanie), `lot.przyziemienie`, `lot.twarde_ladowanie`, `lot.rozbicie`, `lot.kolizja` |
+| Lot | `lot.start`, `lot.przyziemienie`, `lot.twarde_ladowanie`, `lot.rozbicie`, `lot.kolizja` |
 | Tryby | `tryb.zmiana` (z/do, ręczna/automatyczna), `tryb.atti_wejscie`, `tryb.atti_wyjscie` |
 | Pozycja | `pozycja.zrodlo` (GNSS/WIZJA/ATTI), `punkt_startu.zapisany`, `punkt_startu.uniewazniony` |
 | Czujniki | `czujnik.stan` (id, z, do, przyczyna), `czujnik.nadpisanie`, `czujnik.nadpisanie_koniec` |
 | Otoczenie | `otoczenie.zmiana` (parametr, wartość) |
 | Łącze | `lacze.utrata`, `lacze.przywrocenie`, `lacze.slabe` |
 | Limity | `limit.wysokosc`, `limit.odleglosc` |
-| Zadania | `zadanie.start` (rodzaj, przyczyna), `zadanie.faza`, `zadanie.koniec`, `zadanie.przerwane` (przez pilota/wyższe zadanie) |
+| Zadania | `zadanie.start` (rodzaj, przyczyna), `zadanie.faza`, `zadanie.koniec`, `zadanie.przerwane` |
 | Przeszkody | `przeszkoda.ostrzezenie`, `przeszkoda.hamowanie`, `przeszkoda.omijanie` |
 | Lądowanie | `ladowanie.ochrona_podloze_ok`, `ladowanie.ochrona_zawis`, `ladowanie.precyzyjne`, `ladowanie.precyzyjne_rezygnacja` |
 | Bateria | `bateria.niska`, `bateria.krytyczna`, `bateria.rezerwa_rth`, `bateria.rezerwa_ladowania`, `bateria.wyczerpana`, `bateria.wymiana` |
-| Komunikaty | `komunikat.pokaz`, `komunikat.ukryj`, `komunikat.potwierdzony` (np. „Potwierdź” przy 0,5 m) |
-| Sytuacje awaryjne | `awaria.start` (id katalogu), `awaria.krok`, `awaria.koniec`, `reakcja.pilota` (rozpoznana akcja: RTH, pauza, lądowanie, zmiana trybu) |
+| Akcesoria | `akcesorium.wyzwolenie` (np. FTS), `akcesorium.usterka` – przebieg do uzupełnienia |
+| Komunikaty | `komunikat.pokaz`, `komunikat.ukryj`, `komunikat.potwierdzony` |
+| Sytuacje awaryjne | `awaria.zaplanowana` (ukryta przed pilotem), `awaria.start` (id katalogu), `awaria.krok`, `awaria.koniec`, `reakcja.pilota` (RTH, pauza, lądowanie, zmiana trybu) |
 
-Kolejność deterministyczna: `(t, seq)`, `seq` rośnie w obrębie sesji.
+Kolejność deterministyczna: `(t, seq)`, `seq` rośnie w obrębie sesji. `awaria.zaplanowana` trafia do dziennika i panelu instruktora, nie do interfejsu pilota.
+
+### 2.3. Profil, ćwiczenie, kontroler
+
+```ts
+type Equipment = 'FTS' | string;                       // wyposażenie z akcesoriów; lista otwarta
+interface Accessory {
+  id: string;                         // np. 'zestaw-c5'
+  namePl: string;
+  massDeltaG: number;                 // zestaw C5: +185 g (źródło wtórne)
+  uasClass?: string;                  // zmienia klasę, np. 'C5' (źródło wtórne)
+  equipment: Equipment[];             // np. ['FTS']
+  emergencies: string[];              // id własnych sytuacji z katalogu (szkic, ILUSTRACYJNE)
+  params: Record<string, number | null>;  // wyzwalanie, min. wysokość, prędkość opadania… – do uzupełnienia
+  source: string; verified: boolean;
+}
+interface DroneProfile {
+  id: string;                         // np. 'm4t', 'm4t+c5'
+  label: string;                      // UI bez nazw producenta: „4T”, „4T + zestaw C5”
+  model: 'm4t' | 'mini4pro';
+  accessories: Accessory[];
+  // wynik złożenia modelu i akcesoriów:
+  massG: number; uasClass: string; equipment: Equipment[];
+  modes: Array<'F'|'N'|'S'> | Array<'A'|'N'|'S'>;  // 4T: F/N/S; Mini4: A (dodatek symulatora)/N/S
+}
+
+type FlightCategory = 'otwarta' | 'szczegolna';
+interface ExerciseSession {
+  flightCategory: FlightCategory;     // wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii
+  subcategory?: 'A1'|'A2'|'A3'|'STS-01'|'STS-02';  // patrz wątpliwości w odpowiedzi
+  selfStudy: boolean;                 // „Samokształcenie” włączone przed startem
+  seed: number;
+  maxConcurrentEmergencies: number;   // interfejs: domyślnie 1; silnik: dowolnie
+}
+
+type ControllerKind = 'rcn1' | 'pad' | 'rcplus2' | 'keyboard';
+interface ControllerMapping {        // wynik kreatora mapowania (pad; ewentualnie RC Plus 2)
+  kind: ControllerKind; deviceId: string;            // z Gamepad API (id urządzenia)
+  axes: Partial<Record<'roll'|'pitch'|'yaw'|'throttle'|'gimbal'|'zoom',
+         { index: number; invert: boolean; min: number; center: number; max: number }>>;
+  buttons: Partial<Record<'modeF'|'modeN'|'modeS'|'rth'|'pause'|'record'|'shutter', number>>;
+  createdAt: string;
+}
+```
+
+Dostępność sytuacji awaryjnej (sekcja 4.2) liczy się z `ExerciseSession.flightCategory` i `DroneProfile.equipment`.
 
 ---
 
@@ -237,27 +284,27 @@ Jeden format dla panelu instruktora, scenariuszy i przebiegu sytuacji awaryjnych
 ```ts
 type CommandSource = 'instruktor' | 'scenariusz' | 'samoksztalcenie' | 'system';
 interface Command {
-  v: 1;                          // wersja formatu
+  v: 1;
   id: string;                    // unikalny w sesji
   source: CommandSource;
   emergencyId?: string;          // gdy polecenie jest krokiem sytuacji z katalogu
   at?: number;                   // czas symulacji [s] – bezwzględny
-  after?: number;                // [s] od początku przebiegu sytuacji (względny)
-  when?: Condition;              // opcjonalny warunek wykonania (np. wysokość > 20 m)
+  after?: number;                // [s] od początku przebiegu sytuacji
+  when?: Condition;              // opcjonalny warunek wykonania
   cmd: CommandName;
   args: object;
 }
-interface Condition { field: string; op: '<'|'<='|'>'|'>='|'=='; value: number | string }
+interface Condition { field: string; op: '<'|'<='|'>'|'>='|'=='|'in'; value: number | string | string[] }
 ```
 
-Polecenia (`CommandName`) – wyłącznie wpływ na świat, nie bezpośrednio na zachowanie drona:
+Polecenia – wyłącznie wpływ na świat, nie bezpośrednio na zachowanie drona:
 
 | Polecenie | Argumenty | Warstwa |
 |---|---|---|
 | `otoczenie.wiatr` | `{ speed, dirDeg }` | 3 |
 | `otoczenie.podmuchy` | `{ amplitude, period }` | 3 |
 | `otoczenie.swiatlo` | `{ lux }` | 3 |
-| `otoczenie.gnss` | `{ quality, satellites }` | 3 |
+| `otoczenie.gnss` | `{ satellites }` (poziom 0–5 wyliczany) | 3 |
 | `otoczenie.lacze` | `{ quality }` / `{ lost: true }` | 3 |
 | `otoczenie.temperatura` | `{ celsius }` | 3 |
 | `otoczenie.kompas` | `{ interference: boolean }` | 3 |
@@ -265,12 +312,13 @@ Polecenia (`CommandName`) – wyłącznie wpływ na świat, nie bezpośrednio na
 | `czujnik.nadpisz` | `{ sensor: SensorId, health, reason, durationS? }` | 4 |
 | `czujnik.zwolnij` | `{ sensor }` | 4 |
 | `bateria.ustaw` | `{ socPct?, temperatureC? }` | 10 |
-| `bateria.usterka` | `{ kind }` – rodzaje: do uzupełnienia (brak źródła) | 10 |
-| `sterownik.blad_krytyczny` | `{}` – patrz pytania (sekcja 10) | 6 |
+| `bateria.usterka` | `{ kind }` – rodzaje: do uzupełnienia | 10 |
+| `sterownik.blad_krytyczny` | `{}` – sytuacja katalogu „szkic” | 6 |
+| `akcesorium.usterka` | `{ accessory, kind }` – tylko gdy profil ma akcesorium; do uzupełnienia | 6 |
 | `sesja.pauza` / `sesja.wznow` / `sesja.koniec` | `{}` | – |
 | `komunikat.instruktora` | `{ text }` – tekst instruktora, nie komunikat drona | 11 |
 
-Walidacja: polecenie z nieznaną nazwą, złymi argumentami albo niespełnionymi warunkami wstępnymi → `polecenie.odrzucone`. Polecenia trafiają do kolejki i są stosowane na początku kroku (deterministycznie).
+Walidacja: nieznana nazwa, złe argumenty, niespełnione warunki wstępne albo **bramka dostępności** (sekcja 4.2) → `polecenie.odrzucone` z przyczyną. Polecenia trafiają do kolejki i są stosowane na początku kroku.
 
 ---
 
@@ -282,13 +330,15 @@ Plik danych (np. `src/sim/emergencies/catalog.json`) – jedno źródło dla sam
 
 ```ts
 interface Emergency {
-  id: string;                         // stały, nie zmienia się między wersjami (np. 'AW-ATTI-01')
+  id: string;                         // stały między wersjami (np. 'AW-ATTI-01')
   namePl: string;
   description: string;
-  categories: Array<'A1'|'A2'|'A3'|'STS-01'|'STS-02'>;
-  difficulty: 1 | 2 | 3;              // skala – ILUSTRACYJNE (do ustalenia)
+  categories: Array<'A1'|'A2'|'A3'|'STS-01'|'STS-02'>;  // przypisuje właściciel (dydaktycznie), później weryfikacja z przepisy.md
+  difficulty: number | null;          // decyzja właściciela w etapie 6 – do tego czasu null
+  assessment: string[] | null;        // kryteria oceny – etap 6, do tego czasu null
   weight: number;                     // waga losowania (≥ 0; 0 = tylko instruktor)
-  preconditions: Condition[];         // np. LOT, wysokość > 10 m, źródło pozycji = GNSS
+  requiredEquipment: Equipment[];     // bramka (b), np. ['FTS']
+  preconditions: Condition[];         // np. stan LOT, wysokość > 10 m, źródło pozycji = GNSS
   steps: Command[];                   // przebieg – polecenia z 'after'
   expectedReaction: string[];         // oczekiwana reakcja pilota (ze źródłem)
   source: string;                     // plik docs/wiedza + strona instrukcji
@@ -296,42 +346,52 @@ interface Emergency {
 }
 ```
 
-Przykłady (szkice – kategorie i trudność do ustalenia; reakcja wyłącznie ze źródeł):
+Przykłady (szkice; kategorie, trudność i kryteria – do uzupełnienia przez właściciela; reakcja wyłącznie ze źródeł):
 
-| id | Nazwa PL | Przebieg (skrót) | Oczekiwana reakcja | Źródło | Status |
-|---|---|---|---|---|---|
-| `AW-ATTI-01` | Utrata GNSS i wizji – ATTI | `otoczenie.gnss {quality: słaby}` + `czujnik.nadpisz wizja.dol NIEDOSTĘPNY` | korygować dryf drążkami, jak najszybciej wylądować | [tryby-lotu.md](wiedza/tryby-lotu.md); instr. s. 25 | szkic |
-| `AW-LACZE-01` | Utrata sygnału kontrolera | `otoczenie.lacze {lost: true}`, po N s `{lost: false}` | obserwować Failsafe RTH; dron pozostaje w RTH po odzyskaniu sygnału; przerwać przyciskiem RTH/pauzy, jeśli trzeba | [tryby-lotu.md](wiedza/tryby-lotu.md); instr. s. 39–40 | szkic |
-| `AW-BAT-01` | Niska bateria w dużej odległości | `bateria.ustaw {socPct}` | potwierdzić RTH albo lądować; nie podnosić ciągle gazu przy autolądowaniu | [bsp-4t.md](wiedza/bsp-4t.md); instr. s. 32, 39 | szkic |
-| `AW-KOMPAS-01` | Zakłócenia kompasu bez wizji | `otoczenie.kompas {interference: true}` + słabe światło | jak ATTI | instr. s. 17, 25 | szkic |
+| id | Nazwa PL | Wyposażenie | Przebieg (skrót) | Oczekiwana reakcja | Źródło | Status |
+|---|---|---|---|---|---|---|
+| `AW-ATTI-01` | Utrata GNSS i wizji – ATTI | – | `otoczenie.gnss` (mało satelitów) + `czujnik.nadpisz wizja.dol NIEDOSTĘPNY` | korygować dryf drążkami, jak najszybciej wylądować | tryby-lotu.md; instr. s. 25 | szkic |
+| `AW-LACZE-01` | Utrata sygnału kontrolera | – | `otoczenie.lacze {lost: true}`, po N s `{lost: false}` | obserwować akcję po utracie sygnału; przy RTH dron pozostaje w RTH po odzyskaniu sygnału; w razie potrzeby przerwać przyciskiem RTH/pauzy | tryby-lotu.md; instr. s. 39–40 | szkic |
+| `AW-BAT-01` | Niska bateria w dużej odległości | – | `bateria.ustaw {socPct}` | potwierdzić RTH albo lądować; nie podnosić ciągle gazu przy autolądowaniu | bsp-4t.md; instr. s. 32, 39 | szkic |
+| `AW-KOMPAS-01` | Zakłócenia kompasu bez wizji | – | `otoczenie.kompas {interference: true}` + słabe światło | jak ATTI | instr. s. 17, 25 | szkic |
+| `AW-SILNIKI-01` | Błąd krytyczny – wyłączenie silników w locie | – | `sterownik.blad_krytyczny` | do uzupełnienia (instrukcja opisuje tylko CSC przy błędzie krytycznym i skutek – upadek) | start-ladowanie.md; instr. s. 23, 27 | szkic |
+| `AW-FTS-01` | Wyzwolenie spadochronu | FTS | do uzupełnienia (dokumentacja producenta spadochronu) | do uzupełnienia | bsp-4t.md (zestaw C5 – źródło wtórne) | szkic, ILUSTRACYJNE |
 
-### 4.2. Wyzwalanie
+### 4.2. Bramki dostępności i wyzwalanie
 
-| Źródło | Kiedy | Wybór | Uwagi |
-|---|---|---|---|
-| Przycisk „Samokształcenie” | przed lotem albo w locie (decyzja – pytanie) | losowanie ważone (`weight`) wśród pozycji spełniających `preconditions` i filtr kategorii; generator z ziarnem; moment startu losowany w zadanym oknie | ziarno zapisane w dzienniku → lot powtarzalny |
-| Instruktor | w dowolnym momencie lotu | dowolna pozycja z katalogu albo pojedyncze polecenia | warunki wstępne sprawdzane; instruktor może je pominąć (flaga, zapis w dzienniku) |
+Dwie **twarde bramki** – obowiązują przy losowaniu i u instruktora:
 
-Jednocześnie aktywna: jedna sytuacja z katalogu na raz (czy dopuścić więcej – pytanie). Polecenia pojedyncze instruktora dozwolone równolegle.
+| Bramka | Warunek dostępności | Źródło danych |
+|---|---|---|
+| (a) Kategoria lotu | `ExerciseSession.flightCategory` zgodna z `Emergency.categories` (otwarta = A1/A2/A3, szczególna = STS-01/STS-02) | wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii |
+| (b) Wyposażenie | każdy element `Emergency.requiredEquipment` jest w `DroneProfile.equipment` | profil = model + akcesoria |
+
+Niedostępna sytuacja: w panelu instruktora **wyszarzona z przyczyną** (np. „wymaga FTS”, „tylko kategoria szczególna”) i nie da się jej włączyć; w losowaniu pomijana. Warunki wstępne (`preconditions`) są osobne od bramek – niespełnione → sytuacja chwilowo niedostępna (np. dron na ziemi).
+
+| Źródło wyzwolenia | Kiedy | Wybór |
+|---|---|---|
+| „Samokształcenie” | przycisk **przed startem** włącza tryb; sytuacja pojawia się w locie w wylosowanym, **ukrytym** momencie | losowanie ważone (`weight`) wśród dostępnych pozycji; generator z ziarnem (ziarno w dzienniku → lot powtarzalny); moment – z okna czasu, ILUSTRACYJNE |
+| Instruktor | dowolny moment lotu | dowolna dostępna pozycja z katalogu albo pojedyncze polecenia |
+
+Kilka sytuacji naraz: silnik obsługuje dowolną liczbę; interfejs domyślnie dopuszcza 1 (`maxConcurrentEmergencies`).
 
 ### 4.3. Omówienie po locie
 
-Na podstawie `FlightLog`: oś czasu (zdarzenia, polecenia, komunikaty), ślad lotu (wysokość, prędkość, bateria), dla każdej sytuacji – czas od `awaria.start` do pierwszej `reakcja.pilota` i porównanie z `expectedReaction`. Kryteria oceny (np. limity czasu reakcji) – brak źródła, **do ustalenia przez właściciela**; do tego czasu omówienie pokazuje fakty bez oceny. Lista zachowań zastępczych `ilustracyjne`, które wystąpiły w locie – na końcu omówienia.
+Na podstawie `FlightLog`: oś czasu (zdarzenia, polecenia, komunikaty, moment zaplanowanej sytuacji), ślad lotu (wysokość, prędkość, bateria), dla każdej sytuacji – czas od `awaria.start` do pierwszej `reakcja.pilota` i porównanie z `expectedReaction`. Kryteria oceny – decyzja właściciela w etapie 6; do tego czasu omówienie pokazuje fakty bez oceny. Na końcu – lista zachowań `ilustracyjne`, które wystąpiły w locie.
 
 ---
 
-## 5. Wejście
+## 5. Wejście i kontrolery
 
-| Urządzenie | Funkcje | Uwagi |
-|---|---|---|
-| Pilot USB (RC-N1) | **tylko** drążki (Mode 2) i gimbal (kółko CAM) | istniejący `src/input/` bez zmian protokołu; przełącznika trybów i przycisków nie odczytujemy ([pilot-rcn1.md](wiedza/pilot-rcn1.md)) |
-| Ekran | zoom, przełącznik F/N/S, RTH (przytrzymanie / anulowanie), pauza lotu, nagrywanie, migawka, ustawienia, potwierdzenia komunikatów | funkcjonalnie wg kontrolera 4T (instr. s. 10–11), własny wygląd, bez nazw i grafiki producenta |
-| Pad GameSir Nova 2 Lite | drążki, gimbal, zoom (**spusty analogowe → zoom**), opcjonalnie przyciski | przez **kreator mapowania**: użytkownik porusza każdą osią/przyciskiem, kreator zapisuje indeks osi, kierunek i zakres (localStorage, try/catch). Żadnych indeksów osi wpisanych na stałe – danych pada nie ma w docs/wiedza |
-| Klawiatura | jak w 1.0.0 | bez zmian |
+| Kontroler | Połączenie | Funkcje | Uwagi |
+|---|---|---|---|
+| RC-N1 | Web Serial (DUML) | **tylko** drążki (Mode 2) i gimbal (kółko CAM) | istniejący `src/input/` bez zmian protokołu ([pilot-rcn1.md](wiedza/pilot-rcn1.md)); RC-N1 nie steruje zoomem |
+| Pad zgodny z Nintendo Switch 2 (USB-C) | Gamepad API | drążki, gimbal, **zoom ze spustów analogowych**, opcjonalnie przyciski | wyłącznie przez **kreator mapowania** (`ControllerMapping`): użytkownik porusza każdą osią/przyciskiem, kreator zapisuje indeks, kierunek i zakres (localStorage, try/catch). Brak osi wpisanych na stałe |
+| DJI RC Plus 2 | do sprawdzenia: HID / port szeregowy / tylko pliki | docelowo drążki, gimbal, pokrętło zoomu | brak danych w docs/wiedza; jeśli HID – przez kreator; jeśli tylko pliki – bez sterowania na żywo |
+| Klawiatura | – | jak w 1.0.0 | awaryjnie |
+| Ekran | – | zoom, F/N/S, RTH, pauza, nagrywanie, migawka, ustawienia, potwierdzenia | funkcjonalnie wg kontrolera 4T (instr. s. 10–11), własny wygląd, bez nazw i grafiki producenta |
 
-Interfejs wejścia rozszerzony o `zoom` i `buttons` (sekcja 2.1); `getState()` dla istniejących źródeł bez zmian (zoom = 0).
-
-Zoom: zakresy kamer – [bsp-4t.md](wiedza/bsp-4t.md) (FOV 82° / 35° / 15°, zoom cyfrowy 16×, hybrydowy 112×, termowizja 28×). Sposób przełączania kamer i krok zoomu – do ustalenia.
+**Zoom to oś wejścia** (`InputFrame.zoom`), niezależna od urządzenia: ekran, spusty pada, pokrętło RC Plus 2 (do sprawdzenia na sprzęcie). Zakresy kamer – [bsp-4t.md](wiedza/bsp-4t.md) (FOV 82° / 35° / 15°, zoom cyfrowy 16×, hybrydowy 112×, termowizja 28×). Przełączanie kamer i przebieg zoomu – do ustalenia.
 
 ---
 
@@ -350,49 +410,94 @@ type TransportMsg =
   | { kind: 'polecenie'; command: Command }                 // panel → symulator
   | { kind: 'stan'; t: number; snapshot: object }           // symulator → panel (ograniczona częstotliwość)
   | { kind: 'zdarzenie'; event: SimEvent }                  // symulator → panel
-  | { kind: 'katalog'; emergencies: Emergency[] }           // symulator → panel (przy połączeniu)
+  | { kind: 'katalog'; emergencies: Array<Emergency & { available: boolean; reason?: string }> }
   | { kind: 'hello'; role: 'symulator' | 'panel'; sessionId: string };
 ```
 
-- Implementacja 1: `BroadcastChannelTransport` (kanał nazwany identyfikatorem sesji). Implementacja docelowa: `WebSocketTransport` – miejsce przewidziane, poza zakresem P1–P12.
-- Częstotliwość migawek stanu do panelu – ILUSTRACYJNE (np. kilka Hz); zdarzenia – natychmiast.
-- Panel pokazuje: stan drona, czujniki, baterię, komunikaty, katalog sytuacji (z filtrami kategorii), pojedyncze polecenia, dziennik; po locie – omówienie.
+- Implementacja 1: `BroadcastChannelTransport` (kanał nazwany identyfikatorem sesji). Miejsce na `WebSocketTransport` – poza zakresem planu.
+- Częstotliwość migawek stanu do panelu – ILUSTRACYJNE; zdarzenia – natychmiast.
+- Panel pokazuje: kategorię lotu i profil ćwiczenia, stan drona, czujniki, baterię, komunikaty, katalog sytuacji z filtrami (niedostępne wyszarzone z przyczyną), pojedyncze polecenia, dziennik; po locie – omówienie.
 
 ---
 
-## 7. Parametry
+## 7. Mapa i teren
 
-Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo **ILUSTRACYJNE** (wartość do dobrania, do zastąpienia danymi). „do uzupełnienia” – brak wartości; implementacja wymaga decyzji albo źródła.
+- Scena **georeferencyjna**: punkt zaczepienia obszaru podany w PUWG 1992 (EPSG:2180) i w szer./dł. geograficznej (WGS 84); w symulacji **układ lokalny w metrach** (x – wschód, z – południe lub północ wg konwencji sceny, y – w górę). Przeliczenie EPSG:2180 ↔ szer./dł. – z definicji układu ze źródła (nie z pamięci; [zrodla.md](wiedza/zrodla.md)).
+- Źródło terenu: **Geoportal GUGiK** – ortofotomapa (tekstura) i NMT (wysokości terenu); przeszkody z **NMPT − NMT** (dostępność NMPT do sprawdzenia).
+- Obszary ćwiczeń pobierane **raz** i serwowane statycznie z aplikacji (warunki zapisu i udostępniania danych GUGiK – do sprawdzenia). Wybór obszarów – decyzja właściciela.
+- Dotychczasowa scena 1×1 km z przeszkodami (1.0.0) zostaje jako obszar testowy bez georeferencji.
 
-### 7.1. Osiągi i tryby
+```ts
+interface GeoAnchor {
+  epsg2180: { x: number; y: number };          // m, PUWG 1992 (oznaczenia osi wg definicji układu)
+  wgs84: { lat: number; lon: number };         // °
+  heightAmsl: number | null;                    // m – z NMT w punkcie zaczepienia
+}
+interface RasterLayer {                         // ortofotomapa / NMT / NMPT
+  kind: 'ortofoto' | 'nmt' | 'nmpt';
+  file: string;                                 // ścieżka w zasobach statycznych
+  resolutionM: number;                          // rozmiar piksela – z metadanych źródła
+  bounds: { minX: number; minZ: number; maxX: number; maxZ: number };  // m, układ lokalny
+  source: string; downloadedAt: string;         // stan danych (DD.MM.RRRR)
+  license: string | null;                       // do sprawdzenia
+}
+interface Obstacle {                            // z NMPT − NMT (lub ręcznie)
+  id: string; kind: 'budynek' | 'drzewa' | 'linia' | 'inne';
+  footprint: Array<{ x: number; z: number }>;   // m, układ lokalny
+  heightM: number;                               // nad terenem
+  origin: 'nmpt-nmt' | 'reczny';
+}
+interface ExerciseArea {
+  id: string; namePl: string;
+  anchor: GeoAnchor;
+  sizeM: { x: number; z: number };
+  layers: RasterLayer[];
+  obstacles: Obstacle[];
+  takeoffPoints: Array<{ id: string; pos: { x: number; z: number }; namePl: string }>;
+  notes: string;                                 // np. ograniczenia, przeznaczenie dydaktyczne
+  status: 'szkic' | 'zweryfikowany';
+}
+```
+
+Warstwa 9 pyta teren o wysokość (`heightAt(x, z)` z NMT) i przeszkody; warstwa 4 (wizja, podczerwień 3D) korzysta z tych samych danych do wykrywania przeszkód.
+
+---
+
+## 8. Parametry
+
+Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo **ILUSTRACYJNE**. „do uzupełnienia” – brak wartości; implementacja wymaga decyzji albo źródła.
+
+### 8.1. Osiągi, tryby, profil
 
 | Nazwa | Wartość | Jednostka | Źródło |
 |---|---|---|---|
-| Krok fizyki | 120 | Hz | `src/sim/flightModel.js` (decyzja projektowa, nie dana BSP) |
-| Maks. prędkość pozioma przód / tył / bok | 21 / 18 / 19 | m/s | bsp-4t.md (spec.) – bez przypisania do trybu; w kodzie jako S |
+| Krok fizyki | 120 | Hz | `src/sim/flightModel.js` (decyzja projektowa) |
+| Maks. prędkość pozioma przód / tył / bok | 21 / 18 / 19 | m/s | bsp-4t.md (spec.) – bez przypisania do trybu |
 | Maks. prędkość wznoszenia / opadania | 10 / 8 | m/s | bsp-4t.md (spec.) |
 | Wznoszenie / opadanie z akcesoriami | 6 / 6 | m/s | bsp-4t.md (spec.) |
 | Prędkości w trybie N | do uzupełnienia | m/s | bsp-4t.md |
-| Prędkości w trybie T (poza UE) | do uzupełnienia | m/s | tryby-lotu.md (instr. s. 25 – „ograniczona”, bez liczby) |
-| Tryb niskiej prędkości UE (T) – maks. pozioma | 2,8 | m/s | tryby-lotu.md; instr. s. 25 |
-| Tryb niskiej prędkości UE – pion | bez limitu (wg N) | – | tryby-lotu.md; instr. s. 25 |
+| Tryb T (= tryb niskiej prędkości) – maks. pozioma | 2,8 | m/s | tryby-lotu.md; instr. s. 25 (w UE); do sprawdzenia w aplikacji |
+| Tryb T – pion | bez limitu (wg N) | – | tryby-lotu.md; instr. s. 25 |
 | Maks. pochylenie | 35 | ° | bsp-4t.md (spec.) |
-| Pochylenie w trybie A (ATTI) – maks. | do uzupełnienia (przyjęcie 35° = założenie) | ° | – |
+| Pochylenie w trybie A – maks. | do uzupełnienia (35° = założenie) | ° | – |
 | Prędkość obrotu (yaw) przy pełnym wychyleniu | 90 | °/s | ILUSTRACYJNE (bsp-4t.md) |
 | `tauAccel` / `tauBrake` / `tauYaw` / `tauTilt` | 0,8 / 0,5 / 0,15 / 0,12 | s | ILUSTRACYJNE (bsp-4t.md) |
 | Droga hamowania rośnie z wysokością | jakościowo | – | bsp-4t.md; instr. s. 18 – współczynnik ILUSTRACYJNE |
-| Masa startowa | 1219 (1229 śmigła cichsze) | g | bsp-4t.md (spec.) |
-| MTOM | 1420 / 1430 | g | bsp-4t.md (spec.; instr. s. 101) |
+| Masa startowa „4T” | 1219 (1229 śmigła cichsze) | g | bsp-4t.md (spec.) |
+| MTOM „4T” | 1420 / 1430 | g | bsp-4t.md (spec.; instr. s. 101) |
+| Klasa UAS „4T” | C2 | – | bsp-4t.md; instr. s. 101 |
+| Zestaw C5 – masa dodatkowa | +185 | g | bsp-4t.md – źródło wtórne |
+| Zestaw C5 – klasa UAS | C5 | – | bsp-4t.md – źródło wtórne; przepisy.md – do sprawdzenia |
+| Zestaw C5 – wyzwalanie, min. wysokość, prędkość opadania, MTOM | do uzupełnienia | m, m/s, g | dokumentacja producenta spadochronu |
 
-### 7.2. Otoczenie i czujniki
+### 8.2. Otoczenie i czujniki
 
 | Nazwa | Wartość | Jednostka | Źródło |
 |---|---|---|---|
 | Maks. prędkość wiatru (start i lądowanie) | 12 | m/s | bsp-4t.md (spec., przypis) |
 | Wiatr stały – zakres w symulatorze | ILUSTRACYJNE | m/s | – |
-| Podmuchy – amplituda, okres, widmo | ILUSTRACYJNE | m/s, s | – |
+| Podmuchy – amplituda, okres | ILUSTRACYJNE | m/s, s | – |
 | Siła wiatru na drona (opór) | ILUSTRACYJNE | – | brak danych aerodynamicznych |
-| Dryf w ATTI | wynik modelu wiatru | – | tryby-lotu.md; instr. s. 25 (jakościowo) |
 | Wizja – nie działa poniżej / powyżej | 0,5 / 40 000 | lx | bsp-4t.md; instr. s. 46 |
 | APAS – ostrożność poniżej / powyżej | 300 / 10 000 | lx | tryby-lotu.md; instr. s. 49 |
 | Wizja dolna – pozycjonowanie bez GNSS, najlepiej | 0,5 … 30 | m nad ziemią | bsp-4t.md; instr. s. 46 |
@@ -405,43 +510,45 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 | Odległość ostrzegania / hamowania przed przeszkodą | do uzupełnienia (ustawialne) | m | tryby-lotu.md; instr. s. 60 |
 | Widoczność minimalna | 100 | m | bsp-4t.md; instr. s. 47 |
 | Dokładność zawisu: wizja / GNSS / RTK | ±0,1 / ±0,5 / ±0,1 | m | bsp-4t.md (spec.) |
-| Próg „silny GNSS” (zdjęcie limitu wysokości) | siła ≥ 2 (skala nieznana) | – | tryby-lotu.md; instr. s. 17 |
-| Progi stanów SPRAWNY/ZDEGRADOWANY/NIEDOSTĘPNY z otoczenia | ILUSTRACYJNE (poza progami światła wyżej) | – | – |
+| GNSS – skala jakości 0–5 z liczby satelitów | ILUSTRACYJNE (przeliczenie) | – | decyzje.md |
+| GNSS – próg „silny” (zdjęcie limitu wysokości) | ≥ 2 | poziom | tryby-lotu.md; instr. s. 17 |
+| Progi stanów czujników z otoczenia | ILUSTRACYJNE (poza progami światła wyżej) | – | – |
 | Zasięg łącza (CE) | 12 | km | bsp-4t.md (spec.) – model jakości łącza ILUSTRACYJNE |
-| Czas od utraty łącza do reakcji drona | do uzupełnienia | s | tryby-lotu.md |
+| Czas od utraty łącza do reakcji drona | ILUSTRACYJNE | s | tryby-lotu.md – brak w instrukcji |
 | Temperatura pracy | −10 … 40 | °C | bsp-4t.md (spec.; instr. s. 3) |
 
-### 7.3. Limity, RTH, lądowanie
+### 8.3. Limity, RTH, lądowanie
 
 | Nazwa | Wartość | Jednostka | Źródło |
 |---|---|---|---|
-| Maks. wysokość / odległość (domyślne) | do uzupełnienia (ustawialne) | m | tryby-lotu.md; instr. s. 16 |
+| Maks. wysokość / odległość (domyślne, ustawialne) | ILUSTRACYJNE, do sprawdzenia w aplikacji | m | decyzje.md; instr. s. 16 |
 | Limit wysokości, słaby GNSS, dobre światło | 60 | m od startu | tryby-lotu.md; instr. s. 17 |
 | Limit wysokości, słaby GNSS, słabe światło, podczerwień 3D działa | 3 | m nad ziemią | tryby-lotu.md; instr. s. 17 |
 | Limit wysokości, słaby GNSS, słabe światło, podczerwień 3D nie działa | 60 | m od startu | tryby-lotu.md; instr. s. 17 |
-| Bez GNSS – nie latać wyżej niż | 30 | m nad ziemią | tryby-lotu.md; instr. s. 37 |
-| Ostrzeżenie HUD – wysokość | 120 | m nad startem | komunikaty.md; podstawa prawna do uzupełnienia (przepisy.md) |
+| Bez GNSS – nie latać wyżej niż (zalecenie) | 30 | m nad ziemią | tryby-lotu.md; instr. s. 37 |
+| Ostrzeżenie HUD – wysokość (bez wymuszania) | 120 | m nad startem | komunikaty.md; podstawa prawna – przepisy.md (do uzupełnienia) |
 | Wysokość RTH domyślna | 100 | m | tryby-lotu.md; instr. s. 37 |
 | Zakres wysokości RTH | do uzupełnienia | m | tryby-lotu.md |
 | Progi odległości RTH | 5 / 50 | m | tryby-lotu.md; instr. s. 40–41, 43 |
 | Cofanie po trasie przelotu (utrata sygnału, złe warunki) | 50 | m | tryby-lotu.md; instr. s. 40 |
-| Prędkość przelotu RTH | do uzupełnienia → ILUSTRACYJNE | m/s | – |
+| Prędkość przelotu RTH | ILUSTRACYJNE | m/s | – |
 | „Low Battery RTH” niewyświetlany bliżej niż | 5 | m (poziomo) | komunikaty.md; instr. s. 102 |
 | Lądowanie precyzyjne – pionowe wznoszenie po starcie | ≥ 7 | m | start-ladowanie.md; instr. s. 44 |
 | Ochrona przy lądowaniu (ręcznie) – gaz w dół | ≥ 5 | s | start-ladowanie.md; instr. s. 49 |
 | Ochrona przy lądowaniu (RTH, nie działa) – komunikat na wysokości | 0,5 | m | start-ladowanie.md; instr. s. 44 |
 | … potwierdzenie gazem w dół | 1 | s | start-ladowanie.md; instr. s. 44 |
-| Wysokość zawisu ochrony przy lądowaniu | do uzupełnienia | m | start-ladowanie.md |
+| Wysokość zawisu ochrony przy lądowaniu | ILUSTRACYJNE | m | start-ladowanie.md – brak w instrukcji |
 | Pauza lotu z APAS – zawis | 3 | s | tryby-lotu.md; instr. s. 48 |
 | Odliczanie w strefie GEO | 100 | s | tryby-lotu.md; instr. s. 13–14 |
 | Próg wysokości przyziemienia | 0,3 | m | ILUSTRACYJNE (`LAND_ALT` w 1.0.0) |
 | Próg gazu: start / lądowanie | 0,5 / −0,5 | – | ILUSTRACYJNE (1.0.0) |
-| Czas przytrzymania gazu do zatrzymania silników | do uzupełnienia → ILUSTRACYJNE | s | start-ladowanie.md |
-| Twarde lądowanie / rozbicie – prędkość przyziemienia | do uzupełnienia → ILUSTRACYJNE | m/s | start-ladowanie.md |
-| Efekt przypowierzchniowy – zasięg, siła | do uzupełnienia → ILUSTRACYJNE | m, – | start-ladowanie.md |
+| Czas przytrzymania gazu do zatrzymania silników | ILUSTRACYJNE | s | start-ladowanie.md – brak w instrukcji |
+| Twarde lądowanie / rozbicie – prędkość przyziemienia | ILUSTRACYJNE | m/s | start-ladowanie.md – brak w instrukcji |
+| Efekt przypowierzchniowy – zasięg, siła | ILUSTRACYJNE | m, – | start-ladowanie.md – brak w instrukcji |
 | Kolizja z przeszkodą – próg rozbicia | ILUSTRACYJNE | m/s | – |
+| Samokształcenie – okno losowania momentu sytuacji | ILUSTRACYJNE | s | decyzje.md |
 
-### 7.4. Bateria
+### 8.4. Bateria
 
 | Nazwa | Wartość | Jednostka | Źródło |
 |---|---|---|---|
@@ -449,58 +556,45 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 | Napięcie nominalne / maks. | 14,76 / 17,0 | V | bsp-4t.md (spec.) |
 | Ogniwa | Li-ion 4S | – | bsp-4t.md (spec.) |
 | Maks. czas lotu / zawisu (bez wiatru) | 49 / 42 | min | bsp-4t.md (spec.) – do kalibracji modelu zużycia |
-| Model zużycia (moc w funkcji prędkości, wiatru, wznoszenia) | ILUSTRACYJNE (kalibrowany do 49/42 min) | W | – |
+| Model zużycia (moc od prędkości, wiatru, wznoszenia, masy) | ILUSTRACYJNE (kalibrowany do 49/42 min) | W | – |
 | Krzywa napięcie(SOC) | ILUSTRACYJNE | V | – |
-| Próg niski / krytyczny (domyślny) | ILUSTRACYJNE (ustawialne) | % | bsp-4t.md – brak w źródłach |
+| Próg niski / krytyczny (domyślny, ustawialny) | ILUSTRACYJNE, do sprawdzenia w aplikacji | % | decyzje.md; bsp-4t.md – brak w źródłach |
 | Rezerwa na powrót / na zejście | wyliczana z modelu zużycia | % | tryby-lotu.md; instr. s. 39 (zasada) |
 | Bateria nie działa poniżej | −10 | °C | bsp-4t.md; instr. s. 31 |
 | Spadek pojemności w niskiej temperaturze | ILUSTRACYJNE (jakościowo: instr. s. 31–32) | %/°C | bsp-4t.md |
 | Nagrzewanie baterii w locie / zawisie | ILUSTRACYJNE (jakościowo: instr. s. 31) | °C/s | bsp-4t.md |
-| Hibernacja (bezczynność) | < 10 | % | bsp-4t.md; instr. s. 32 – poza lotem, bez znaczenia dla fizyki |
 
 ---
 
-## 8. Plan implementacji (kolejność zależności)
+## 9. Plan implementacji (kolejność zależności)
 
 - **P1** – Szkielet potoku: typy danych, szyna zdarzeń, dziennik, generator z ziarnem i kolejka poleceń, bez zmiany obecnego zachowania lotu.
-- **P2** – Ustawienia i tryby F/N/S (T/A, domyślnie A) zamiast C/N/S, z przełącznikiem trybów na ekranie.
-- **P3** – Wejście: RC-N1 tylko drążki i gimbal, zoom i przyciski na ekranie, kreator mapowania pada (spusty → zoom).
-- **P4** – Otoczenie: wiatr stały z podmuchami, światło, GNSS, łącze, temperatura, kompas, widoczność.
-- **P5** – Czujniki ze stanem sprawności i nadpisaniem zewnętrznym oraz wybór źródła pozycji GNSS → wizja → ATTI.
-- **P6** – Regulator trybów A/N/S/T i dynamika z wiatrem (dryf w ATTI, tryb niskiej prędkości UE).
-- **P7** – Ziemia i kolizje: CSC, start i lądowanie, ochrona przy lądowaniu, efekt przypowierzchniowy, twarde lądowanie i rozbicie, zderzenia z przeszkodami.
-- **P8** – Bateria: zużycie, temperatura, progi ustawialne, rezerwy na powrót i zejście, przycisk „wymiana baterii” po wylądowaniu z rozładowaną baterią.
-- **P9** – Maszyna stanów i zadania automatyczne: RTH, autolądowanie, lądowanie wymuszone, pauza lotu, akcje po utracie sygnału, limity wysokości i odległości, unikanie przeszkód w N.
-- **P10** – Reguły komunikatów z komunikaty.md (PL, ze statusem) i ekran telemetrii 4T.
-- **P11** – Transport (BroadcastChannel za interfejsem) i panel instruktora z poleceniami pojedynczymi.
-- **P12** – Katalog sytuacji awaryjnych, „Samokształcenie” z ziarnem i omówienie po locie.
+- **P2** – Makieta interfejsu: układ ekranu telemetrii 4T, przycisków ekranowych, wyboru ćwiczenia (kategoria, profil, obszar, samokształcenie) i panelu instruktora – bez logiki, do akceptacji właściciela.
+- **P3** – Profile = model + akcesoria („4T”, „4T + zestaw C5”) oraz ustawienia i tryby F/N/S (T/A, domyślnie A) zamiast C/N/S; w „Mini4” A zamiast C.
+- **P4** – Kontrolery: wspólna warstwa wejścia z osią zoomu, kreator mapowania pada, RC-N1 tylko drążki i gimbal, rozpoznanie sposobu podłączenia RC Plus 2.
+- **P5** – Mapa i teren: obszar ćwiczeń z punktem zaczepienia EPSG:2180/WGS 84, NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie.
+- **P6** – Otoczenie: wiatr stały z podmuchami, światło, GNSS (poziom 0–5), łącze, temperatura, kompas, widoczność.
+- **P7** – Czujniki ze stanem sprawności i nadpisaniem zewnętrznym oraz wybór źródła pozycji GNSS → wizja → ATTI.
+- **P8** – Regulator trybów A/N/S/T i dynamika z wiatrem i masą z profilu (dryf w ATTI, tryb niskiej prędkości w T).
+- **P9** – Ziemia i kolizje na terenie z P5: CSC, start i lądowanie, ochrona przy lądowaniu, efekt przypowierzchniowy, twarde lądowanie i rozbicie, zderzenia z przeszkodami.
+- **P10** – Bateria: zużycie, temperatura, progi ustawialne, rezerwy na powrót i zejście, przycisk „wymiana baterii” po wylądowaniu z rozładowaną baterią.
+- **P11** – Maszyna stanów i zadania automatyczne: RTH, autolądowanie, lądowanie wymuszone, pauza lotu, akcje po utracie sygnału (RTH/zawis/lądowanie), limity, unikanie przeszkód w N, stan FTS dla profilu z akcesorium.
+- **P12** – Reguły komunikatów z komunikaty.md (PL, ze statusem) i ekran telemetrii 4T wg makiety z P2.
+- **P13** – Transport (BroadcastChannel za interfejsem) i panel instruktora z poleceniami pojedynczymi.
+- **P14** – Katalog sytuacji awaryjnych z bramkami dostępności (kategoria lotu, wyposażenie), „Samokształcenie” z ukrytym momentem i ziarnem oraz omówienie po locie.
+- **P15** – Grafika: model 3D drona, tekstury terenu z ortofotomapy, przeszkody, oświetlenie i pora dnia zgodne z otoczeniem.
 
 ---
 
-## 9. Rozbieżności z docs/wiedza
+## 10. Rozbieżności z docs/wiedza
 
-1. **Tryby w kodzie** – kod 1.0.0 ma C/N/S; decyzja z 21.11.2026: F/N/S (T/A). `CLAUDE.md` opisuje tryby-lotu.md jako „tryby A/N/S” – nieaktualne wobec decyzji (powinno być F/N/S z T/A). Nie zmieniałem `CLAUDE.md`.
-2. **Zoom** – decyzja w decyzje.md (21.11.2026, wpis 1): pilot USB obsługuje drążki, gimbal **i zoom** (sposób do ustalenia). Polecenie P0: RC-N1 tylko drążki i gimbal, zoom na ekranie. Dokument przyjmuje wersję z P0; decyzje.md do aktualizacji po Twoim potwierdzeniu.
-3. **Akcja po utracie sygnału „zawis / lądowanie”** – w decyzjach jest, w instrukcji tylko RTH (tryby-lotu.md). Zachowania zawis/lądowanie po utracie sygnału bez źródła.
-4. **Kolejność źródeł pozycji GNSS → wizja** – instrukcja nie podaje priorytetu; dokładność zawisu z wizją (±0,1 m) jest lepsza niż z GNSS (±0,5 m), a wizja „pozycjonuje, gdy GNSS jest niedostępny lub słaby” (instr. s. 45). Kolejność z P0 przyjęta jako decyzja projektowa.
-5. **Warunek ATTI** – instrukcja: wizja niedostępna **oraz** (GNSS słaby **lub** zakłócenia kompasu). Zakłócenia kompasu przy silnym GNSS i braku wizji też dają ATTI – źródło pozycji „GNSS” nie wystarcza, gdy kompas jest zakłócony. Uwzględnione w warstwie 5.
-6. **„Lądowanie wymuszone”** – w źródłach są trzy różne mechanizmy: autolądowanie (niska bateria), półautomatyczne opadanie (GEO), lądowanie w ATTI przy Failsafe RTH. Dokument grupuje dwa ostatnie jako LĄDOWANIE_WYMUSZONE; sterowanie przez pilota w Failsafe/ATTI – do uzupełnienia.
-7. **APAS w „Normal i Cine”** (instr. s. 48) – 4T nie ma trybu Cine; dokument przyjmuje APAS tylko w N (tryby-lotu.md).
-8. **LiDAR** – instrukcja (s. 43) wspomina przedni LiDAR przy RTH, strona spec. go nie wymienia (bsp-4t.md). Model czujników nie zawiera LiDAR do czasu wyjaśnienia.
-9. **Wiatr 12 m/s** – według spec. dotyczy startu i lądowania; brak danych o wpływie wiatru w locie i o odporności na podmuchy.
-10. **Kategorie A1/A2/A3/STS** w katalogu awarii – [przepisy.md](wiedza/przepisy.md) ma tylko szkielet; przypisanie kategorii do sytuacji nie ma podstawy prawnej w bazie.
-11. **Pad GameSir Nova 2 Lite** – brak w docs/wiedza (ani w zrodla.md); stąd wyłącznie kreator mapowania, bez wartości wpisanych na stałe.
-12. **Gimbal 4T** – zakres sterowalny +70° vs limit programowy +35° (bsp-4t.md); kod używa +70°, `verified: false`.
+1. **„Lądowanie wymuszone”** – w źródłach to różne mechanizmy: półautomatyczne opadanie (GEO, instr. s. 14), lądowanie w ATTI przy Failsafe RTH (instr. s. 37), plus decyzja projektowa „lądowanie” po utracie sygnału. Sterowanie przez pilota w Failsafe/ATTI – do uzupełnienia.
+2. **APAS w „Normal i Cine”** (instr. s. 48) – 4T nie ma trybu Cine; dokument przyjmuje APAS tylko w N.
+3. **LiDAR** – instrukcja (s. 43) wspomina przedni LiDAR przy RTH, strona spec. go nie wymienia. Model czujników nie zawiera LiDAR do czasu wyjaśnienia.
+4. **Wiatr 12 m/s** – według spec. dotyczy startu i lądowania; brak danych o wpływie wiatru w locie i o podmuchach.
+5. **Gimbal 4T** – zakres sterowalny +70° vs limit programowy +35° (bsp-4t.md); kod używa +70°, `verified: false`.
+6. **Tryb T poza UE** – instrukcja wiąże 2,8 m/s z lotem w UE; poza UE prędkość T bez liczby. Decyzja: T = tryb niskiej prędkości zawsze; do sprawdzenia w aplikacji.
 
-## 10. Pytania do właściciela
+## 11. Pytania do właściciela
 
-1. Zoom: potwierdzasz, że RC-N1 nie steruje zoomem (tylko ekran i pad)? Mam zaktualizować wpis 1 w decyzje.md i dopisać decyzje z P0 (pad przez kreator, BroadcastChannel, wspólny katalog awarii)?
-2. Skala jakości GNSS: instrukcja mówi o „sile ≥ 2” – jaką skalę przyjąć w symulatorze (np. 0–5 jak wskaźnik w aplikacji)? Masz źródło skali?
-3. Domyślne progi baterii (niski / krytyczny) i domyślne maks. wysokość / odległość – podasz wartości ze źródła (aplikacja), czy przyjąć ILUSTRACYJNE?
-4. Akcja po utracie sygnału „Zawis” i „Lądowanie”: jak ma się zachować dron (czas do reakcji, czy wraca do RTH)? Bez źródła będzie `ilustracyjne`.
-5. Błąd krytyczny sterownika (CSC w locie, kontrolka „Solid red”) – ma być pozycją katalogu awarii?
-6. Samokształcenie: losowanie przed startem (sytuacja w nieznanym momencie lotu) czy przycisk w locie (natychmiast lub z losowym opóźnieniem)?
-7. Czy dopuścić kilka sytuacji z katalogu jednocześnie?
-8. Skala trudności (1–3?) i kryteria oceny w omówieniu (np. czas reakcji) – Twoja decyzja czy źródło szkoleniowe?
-9. Kategorie A1/A2/A3/STS-01/STS-02 dla sytuacji: przypisujesz Ty, czy najpierw uzupełniamy przepisy.md z tekstu rozporządzeń?
-10. Tryb niskiej prędkości UE w T: zawsze włączony (symulujemy lot w UE), czy jako ustawienie?
+Brak otwartych – odpowiedzi z 21.11.2026 wpisane do [decyzje.md](wiedza/decyzje.md). Kwestie do sprawdzenia (sprzęt, aplikacja, EUR-Lex, GUGiK) – sekcja „Otwarte kwestie” w decyzje.md.

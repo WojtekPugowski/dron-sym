@@ -137,6 +137,16 @@ Uwaga: dwie wartości zasięgu na kierunek (np. 0,4–22,5 m i 0,4–200 m) – 
 
 Strona spec. wymienia kontroler **DJI RC Plus 2 Enterprise** (model TKPL 2) dla 4T/4E: ekran 7,02″, 1920 × 1200; zasięg transmisji 12 km (CE), 25 km (FCC). Instrukcja nazwy modelu w tekście nie podaje. Elementy kontrolera (instr. s. 10–11): przełącznik trybów F/N/S, przycisk RTH (przytrzymanie = start, ponowne naciśnięcie = anulowanie), przycisk pauzy lotu, kółko gimbala, kółko zoomu, przycisk nagrywania, przycisk ostrości / migawki, przyciski konfigurowalne C1–C4, L1–L3, R1–R3.
 
+## Akcesoria – „4T + zestaw C5”
+
+Profil drona = model + akcesoria (decyzja z 21.11.2026). Zestaw C5: spadochron Flying Eye, +185 g, klasa C5 – **źródło wtórne** (oferta megadron.pl, przekazana przez właściciela 21.11.2026; strony nie czytano).
+
+| Parametr | Wartość | Źródło |
+|---|---|---|
+| Masa dodatkowa | +185 g | źródło wtórne |
+| Klasa UAS z zestawem | C5 | źródło wtórne; wymagania – [przepisy.md](przepisy.md) |
+| Wyzwalanie, niezależne łącze, minimalna wysokość, prędkość opadania na spadochronie, silniki po wyzwoleniu, komunikaty, MTOM | do uzupełnienia | dokumentacja producenta spadochronu |
+
 ## Parametry ilustracyjne w symulatorze (`verified: false`)
 
 Nie pochodzą ze specyfikacji; edytowalne w panelu symulatora.

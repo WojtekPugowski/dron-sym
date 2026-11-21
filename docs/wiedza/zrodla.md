@@ -45,6 +45,16 @@ Z obu repozytoriów wzięto wyłącznie informacje o protokole i parametry; kod 
 | <https://enterprise.innpro.pl/product-pol-49864-DJI-Matrice-4T.html> | źródło wtórne | sklep |
 | <https://dji-tpi.com.pl/aktualnosci/jakie-sa-kluczowe-funkcje-serii-dji-matrice-4/> | źródło wtórne | dystrybutor |
 | <https://flystore.pl/pl/p/file/8239aadfab1d82c1f173e13f95f7917e/Instrukcja-bezpieczenstwa-DJI-Matrice-4TD.pdf> | producent (kopia u sprzedawcy) | dotyczy **Matrice 4TD** – inny model |
+| Oferta megadron.pl – zestaw C5 do Matrice 4 (spadochron Flying Eye, +185 g, klasa C5) | źródło wtórne | dane przekazane przez właściciela 21.11.2026; strony nie czytano; link do uzupełnienia; potrzebna dokumentacja producenta spadochronu |
+
+## Dane przestrzenne
+
+| Źródło | Rodzaj | Do czego | Stan na | Uwagi |
+|---|---|---|---|---|
+| Geoportal GUGiK – ortofotomapa | dane urzędowe | tekstura terenu ([../architektura-fizyki.md](../architektura-fizyki.md)) | | adres usługi, licencja i warunki zapisu – do sprawdzenia |
+| Geoportal GUGiK – NMT (numeryczny model terenu) | dane urzędowe | wysokości terenu | | jw. |
+| Geoportal GUGiK – NMPT (numeryczny model pokrycia terenu) | dane urzędowe | przeszkody = NMPT − NMT | | dostępność dla obszarów ćwiczeń – do sprawdzenia |
+| Układ PUWG 1992 (EPSG:2180) | definicja układu | georeferencja sceny | | parametry odwzorowania – ze źródła, nie z pamięci |
 
 ## Obserwacje własne
 

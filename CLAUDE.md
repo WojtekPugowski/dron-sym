@@ -18,6 +18,14 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - Repo prywatne; bez publikacji, GitHub Pages i wdrożeń bez polecenia.
 - Przed commitem: npm test musi przechodzić.
 
+## Tryby lotu i kontrolery
+- Tryby „4T”: F / N / S. Pozycja F = T (tryb niskiej prędkości) albo A (ATTI), domyślnie A. ATTI jest w „4T” wbudowane (wybierane w F lub włączane automatycznie).
+- „Mini4”: ATTI to dodatek symulatora w miejsce trybu C – wyłącznie w profilu „Mini4”.
+- Kontrolery: pilot USB RC-N1 (Web Serial – tylko drążki i gimbal); pad zgodny z Nintendo Switch 2 przez USB-C (Gamepad API, kreator mapowania, bez osi wpisanych na stałe); DJI RC Plus 2 (sposób podłączenia do sprawdzenia: HID / port szeregowy / tylko pliki); klawiatura – awaryjnie.
+- Zoom to oś wejścia: ekran, spusty pada, pokrętło DJI RC Plus 2 (do sprawdzenia na sprzęcie). RC-N1 nie steruje zoomem.
+- Dron w symulatorze nie wymusza przepisów – pilot sam zna kategorię lotu i limity prawne.
+- Architektura fizyki i plan etapów: docs/architektura-fizyki.md.
+
 ## Architektura
 - src/input/ – wejście: pilot USB (Web Serial, protokół DUML), gamepad, klawiatura; kalibracja; gimbal. Wspólny interfejs getState() → {roll, pitch, yaw, throttle, gimbal}, Mode 2.
 - src/sim/ – model lotu (stały krok 120 Hz), scena three.js, kamery, HUD, app.js.
@@ -33,7 +41,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 
 ## Baza wiedzy – czytaj przed zmianą danego obszaru
 - docs/wiedza/bsp-4t.md, bsp-mini4.md – dane modeli
-- docs/wiedza/tryby-lotu.md – tryby A/N/S i czujniki
+- docs/wiedza/tryby-lotu.md – tryby F/N/S (T/A), RTH, utrata sygnału, unikanie przeszkód
 - docs/wiedza/komunikaty.md – komunikaty kontrolera
 - docs/wiedza/start-ladowanie.md – start, lądowanie, kombinacje drążków
 - docs/wiedza/przepisy.md – wartości prawne

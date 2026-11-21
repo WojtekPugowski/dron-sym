@@ -18,8 +18,20 @@ Nie są wartościami prawnymi; podstawa prawna do ustalenia z tekstu przepisów.
 |---|---|---|---|
 | „4T” w UE: pozycja F (T-mode) = tryb niskiej prędkości, maks. 2,8 m/s poziomo | instrukcja Matrice 4, v1.0 2025.01, s. 25 ([tryby-lotu.md](tryby-lotu.md)) | do uzupełnienia | do uzupełnienia |
 | „4T”: klasa UAS **C2**; MTOM 1430 g (deklaracja C2) | instrukcja, s. 101 ([bsp-4t.md](bsp-4t.md)) | do uzupełnienia (wymagania klasy C2) | do uzupełnienia |
+| „4T + zestaw C5”: spadochron (FTS), +185 g, klasa C5 | źródło wtórne: oferta megadron.pl, przekazana przez właściciela 21.11.2026 ([bsp-4t.md](bsp-4t.md)) | C5 – rozporządzenie delegowane (UE) 2019/945, część 16 – **do sprawdzenia w EUR-Lex** | do uzupełnienia |
 | „4T”: bezpośredni zdalny identyfikator (Direct Remote ID) przez Wi-Fi Beacon; numer rejestracyjny operatora wgrywany w aplikacji | instrukcja, s. 103 | do uzupełnienia | do uzupełnienia |
 | „4T”: dane stref geograficznych UE (UGZ) aktualizowane przez pilota; dron nie obsługuje wysokości AGL ani AMSL – wysokość H od punktu startu jako przybliżenie | instrukcja, s. 103–104 | do uzupełnienia | do uzupełnienia |
+
+## Do potwierdzenia w tekście przepisów
+
+Odwołania przekazane przez właściciela 21.11.2026 – brzmienia nie wpisano (nie z pamięci); do potwierdzenia w EUR-Lex.
+
+| Temat | Odwołanie | Stan |
+|---|---|---|
+| System zakończenia lotu (FTS) – klasa C6 | 2019/945, załącznik, część 17, pkt 5 | do potwierdzenia w EUR-Lex |
+| Wymagania klasy C5 | 2019/945, załącznik, część 16 | do sprawdzenia w EUR-Lex |
+
+Zasada symulatora (decyzja z 21.11.2026): dron **nie wymusza przepisów**; kategoria lotu (otwarta / szczególna) wybierana przy rozpoczęciu ćwiczenia służy tylko do doboru sytuacji awaryjnych i nie jest widoczna w telemetrii.
 
 ## Kategorie i podkategorie (zakres kursu)
 
