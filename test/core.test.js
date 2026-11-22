@@ -7,7 +7,7 @@ import { createRng } from '../src/sim/core/rng.js';
 import { EventBus, EVENT_TYPES } from '../src/sim/core/events.js';
 import { validateCommand } from '../src/sim/core/commands.js';
 import { FixedStepClock } from '../src/sim/core/clock.js';
-import { stateHash } from '../src/sim/core/hash.js';
+import { stateHash, fnv1a32, FNV_OFFSET } from '../src/sim/core/hash.js';
 import { exportLog, importLog, LOG_FORMAT } from '../src/sim/core/flightLog.js';
 import { SimLoop, replay, normalizeFrame } from '../src/sim/core/loop.js';
 import { createMemoryTransportPair, bridgeLoop } from '../src/sim/core/transport.js';
@@ -53,9 +53,12 @@ describe('generator z ziarnem (xorshift32)', () => {
     expect(Array.from({ length: 50 }, () => c.next())).not.toEqual(sa);
     expect(sa.every((x) => x >= 0 && x < 1)).toBe(true);
   });
-  it('ziarno 0 działa, ziarno niecałkowite – błąd', () => {
-    expect(createRng(0).nextUint()).not.toBe(0);
+  it('ziarno 0 (także 2^32) – odrzucone z przyczyną; ziarno niecałkowite – błąd', () => {
+    expect(() => createRng(0)).toThrow(/Ziarno 0 jest niedozwolone/);
+    expect(() => createRng(2 ** 32)).toThrow(/Ziarno 0/);
+    expect(() => new SimLoop({ ...base, seed: 0 })).toThrow(/Ziarno 0/);
     expect(() => createRng(1.5)).toThrow(/całkowitą/);
+    expect(createRng(4294967295).nextUint()).not.toBe(0);
   });
   it('wartość kontrolna xorshift32(13,17,5) dla stanu 1 = 270369', () => {
     // 1 ^ (1<<13) = 8193; ^ (8193>>>17) = 8193; ^ (8193<<5) = 8193 ^ 262176 = 270369
@@ -227,6 +230,27 @@ describe('pętla – determinizm i odtwarzanie', () => {
     loop.finish();
     expect(loop.log.end.hash).toBe(plain.log.end.hash);
     expect(received.filter((m) => m.kind === 'zdarzenie').length).toBe(loop.log.events.length - 1); // bez sesja.start (przed podłączeniem)
+  });
+
+  it('FNV-1a 32: puste wejście = 2166136261 (0x811c9dc5), „a” = 0xe40c292c, mnożenie bez utraty bitów', () => {
+    expect(fnv1a32([])).toBe(2166136261);
+    expect(FNV_OFFSET).toBe(0x811c9dc5);
+    expect(fnv1a32([0x61])).toBe(0xe40c292c);
+    // ręcznie: (0x811c9dc5 ^ 0x61) · 16777619 mod 2^32 liczone na BigInt
+    const ref = Number(((0x811c9dc5n ^ 0x61n) * 16777619n) % 2n ** 32n);
+    expect(fnv1a32([0x61])).toBe(ref);
+  });
+
+  it('decyzja 8: gimbal i zoom w strumieniu inputs; odtwarzanie daje te same ramki', () => {
+    const loop = new SimLoop({ ...base, seed: 4 });
+    for (let t = 1; t <= 240; t++) loop.stepTick({ throttle: t < 60 ? 1 : 0, gimbal: Math.sin(t / 20) * 0.5, zoom: t > 120 ? 0.7 : 0 });
+    loop.finish();
+    const frames = loop.log.inputs.map((e) => e.frame);
+    expect(frames.some((f) => f.gimbal !== 0)).toBe(true);
+    expect(frames.some((f) => f.zoom === 0.7)).toBe(true);
+    const back = replay(importLog(exportLog(loop.log)), { profiles: PROFILES });
+    expect(back.loop.log.inputs).toEqual(loop.log.inputs);
+    expect(back.finalHash).toBe(loop.log.end.hash);
   });
 
   it('skrót stanu: ta sama wartość niezależnie od kolejności kluczy, różny dla −0 i 0', () => {

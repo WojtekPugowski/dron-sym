@@ -635,14 +635,15 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 
 ## 9. Plan implementacji (kolejność zależności)
 
-- **P1** – Szkielet potoku: typy danych, szyna zdarzeń, dziennik, generator z ziarnem i kolejka poleceń, bez zmiany obecnego zachowania lotu. **Zrobione 22.11.2026** (`src/sim/core/`, testy `test/core.test.js`); `app.js` jeszcze nie korzysta z pętli. Ustalenia implementacji (do akceptacji właściciela – [decyzje.md](wiedza/decyzje.md)):
+- **P1** – Szkielet potoku: typy danych, szyna zdarzeń, dziennik, generator z ziarnem i kolejka poleceń, bez zmiany obecnego zachowania lotu. **Zrobione 22.11.2026** (`src/sim/core/`, testy `test/core.test.js`); `app.js` jeszcze nie korzysta z pętli (podłączenie – P3). Ustalenia implementacji (zaakceptowane 22.11.2026 – [decyzje.md](wiedza/decyzje.md)):
   - `SimEvent.t` = numer kroku (tick), nie sekundy; czas [s] = tick / 120.
   - `FlightLog` ma dodatkowe strumienie potrzebne do odtwarzania: `inputs` (ramki wejścia – tylko zmiany), `settings` (tryb, parametry, akcesoria), `end` (krok i skrót końcowy); `meta`: `format`, `appVersion`, `seed`, `hz`, `sampleEvery`, `exercise` (`profileId`, `flightCategory`, `areaId`), `init`, `savedAt` (metadana zapisu, podaje wywołujący); `samples` co 120 kroków (ILUSTRACYJNE) z polem `hash`, `socPct: null` do P10.
   - Wejście sterowania nie jest zdarzeniem szyny (strumień `inputs`); zmiana trybu – `tryb.zmiana`, pozostałe ustawienia – `ustawienia.zmiana`.
   - Polecenia bez zarejestrowanej obsługi → `polecenie.odrzucone` („nieobsługiwane w tej wersji”); `after` i `when` – odrzucane do P14.
-  - Generator: xorshift32 (13, 17, 5); skrót stanu: FNV-1a 32 po kanonicznej serializacji (liczby jako Float64).
+  - Generator: xorshift32 (13, 17, 5), ziarno 1…4294967295 (0 odrzucane); skrót stanu: FNV-1a 32 po kanonicznej serializacji (liczby jako Float64).
+  - Wejścia gimbala i zoomu są w strumieniu `inputs` – odtwarzanie może odtworzyć widok kamery.
 - **P2** – Makieta interfejsu: układ ekranu telemetrii 4T, przycisków ekranowych, wyboru ćwiczenia (kategoria, profil, obszar, samokształcenie) i panelu instruktora – bez logiki, do akceptacji właściciela.
-- **P3** – Profile = model + akcesoria („4T”, „4T + zestaw C5”) oraz ustawienia i tryby F/N/S (T/A, domyślnie A) zamiast C/N/S; w „Mini4” A zamiast C.
+- **P3** – Profile = model + akcesoria („4T”, „4T + zestaw C5”) oraz ustawienia i tryby F/N/S (T/A, domyślnie A) zamiast C/N/S; w „Mini4” A zamiast C. **Na początku P3** (po akceptacji makiety P2) – podłączenie pętli `SimLoop` z P1 do `app.js`, razem ze zmianą trybów C/N/S → F/N/S (decyzja z 22.11.2026). Gimbal w `app.js` całkowany dziś z czasem klatki – przy podłączeniu przenieść na krok symulacji, żeby widok kamery dał się odtworzyć z `inputs`.
 - **P4** – Kontrolery: wspólna warstwa wejścia z osią zoomu, kreator mapowania pada, RC-N1 tylko drążki i gimbal, rozpoznanie sposobu podłączenia RC Plus 2.
 - **P5** – Mapa i teren: obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 obliczany wewnętrznie), NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR”; scena 1×1 km jako obszar testowy.
 - **P6** – Otoczenie: wiatr stały z podmuchami, światło, GNSS (poziom 0–5), łącze, temperatura, kompas, widoczność.

@@ -80,8 +80,8 @@ Wnioski dla symulatora:
 
 | Algorytm | Źródło opisu | Do czego | Stan na |
 |---|---|---|---|
-| xorshift32, trójka (13, 17, 5) | G. Marsaglia, „Xorshift RNGs”, Journal of Statistical Software 8(14), 2003 (z pamięci – tekstu nie odczytano w tej sesji; do sprawdzenia) | `src/sim/core/rng.js` – generator z ziarnem | 22.11.2026 |
-| FNV-1a 32-bit (offset 0x811c9dc5, mnożnik 0x01000193) | opis algorytmu Fowler–Noll–Vo (z pamięci; do sprawdzenia) | `src/sim/core/hash.js` – skrót stanu | 22.11.2026 |
+| xorshift32, trójka (13, 17, 5) | G. Marsaglia, „Xorshift RNGs”, Journal of Statistical Software 8(14), 2003, DOI [10.18637/jss.v008.i14](https://econpapers.repec.org/RePEc:jss:jstsof:v:008:i14) – algorytm „xor” z s. 4; trójka (13, 17, 5) wg [Wikipedia: Xorshift](https://en.wikipedia.org/wiki/Xorshift) (źródło wtórne). Ograniczenia jakości: S. Vigna, [arXiv:1402.6246](https://arxiv.org/pdf/1402.6246.pdf) – wystarcza do symulacji, nie do kryptografii. Wartość kontrolna 270369 dla stanu 1 – przeliczenie w teście i niezależne przeliczenie w czacie projektu. | `src/sim/core/rng.js` – generator z ziarnem | odczyt w czacie projektu 22.11.2026 (Claude w claude.ai, nie w sesji Claude Code), wyniki wyszukiwania |
+| FNV-1a 32-bit (offset basis 2166136261 = 0x811c9dc5, prime 16777619 = 0x01000193) | specyfikacja [draft-eastlake-fnv](https://datatracker.ietf.org/doc/draft-eastlake-fnv/32/), opublikowana jako RFC 9923 | `src/sim/core/hash.js` – skrót stanu; test: puste wejście = 2166136261 | odczyt w czacie projektu 22.11.2026 (Claude w claude.ai, nie w sesji Claude Code), wyniki wyszukiwania |
 
 ## Obserwacje własne
 
