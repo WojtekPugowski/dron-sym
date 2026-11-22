@@ -10,7 +10,10 @@
 //   rozpędzaniu, tauBrake przy zwalnianiu. Puszczone drążki → cel 0 → hamowanie do zawisu.
 // - Prędkość pozioma przycinana kierunkowo (elipsa: przód/tył × bok), także po obrocie drona.
 // - Pochylenie wizualne ~ atan(a/g) z przyspieszenia, przycięte do maxTilt.
-// - Ziemia (y = 0) to twarde ograniczenie; lądowanie: throttle w dół na wysokości < 0,3 m.
+// - Ziemia (y = 0) to twarde ograniczenie: kontakt zeruje prędkość pionową w jednym kroku (bez zwalniania
+//   przy ziemi – P9). Silniki stają (landed) przy kontakcie z ziemią i throttle < −0,5. Próg 0,3 m
+//   (LAND_ALT) nie zatrzymuje silników – przy throttle < −0,5 zeruje tylko cel prędkości poziomej.
+//   Model nie ma osobnego stanu silników (wymaganie P9).
 // - Stały krok 120 Hz, niezależny od klatek (akumulator w advance()).
 
 export const PHYS_HZ = 120;

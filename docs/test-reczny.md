@@ -60,7 +60,7 @@ Wartości dla profilu „Mini4” (`src/profiles.js:27–32`, specyfikacja produ
 | 4 | Powtórz z **↓**, **→**, **←**. | W każdym kierunku do ok. 12,0 m/s, po puszczeniu hamowanie do zawisu. |
 | 5 | Tryb S (**3**), **↑** ok. 6 s. Potem tryb C (**1**), **↑** i **W**. | S: H.SPD do ok. 16,0 m/s. C: poziomo ok. 12,0 m/s, wznoszenie ok. +3,0 m/s. TRYB w HUD zmienia się od razu. Wróć do N (**2**). |
 | 6 | **C** aż KAMERA = „Gimbal (z drona)”; **R** i **F**. | GIMBAL w HUD zmienia się w zakresie −90…+60°; widok kamery pochyla się. |
-| 7 | Przytrzymaj **S** do ziemi, puść. | V.SPD ok. −5,0 m/s; przy ziemi dron siada, STAN „na ziemi”, prędkości 0. |
+| 7 | Przytrzymaj **S** do ziemi, puść. | V.SPD ok. −5,0 m/s; dron dochodzi do ziemi z pełną prędkością opadania (ok. 5 m/s) i od razu staje – brak zwalniania przy ziemi (P9). STAN „na ziemi”, prędkości 0. |
 | 8 | Kliknij **„Reset na punkt startu”**. Opcjonalnie: profil „4T”, tryb N. | Dron wraca na punkt H. „4T” w N: HUD pokazuje „Brak danych trybu N (…) – użyto wartości S (max)”. |
 
 Opcjonalnie: wznoszenie powyżej 120 m nad startem – ostrzeżenie „WYSOKOŚĆ > 120 m NAD STARTEM” (`src/sim/hud.js:12, 48`). To wysokość nad punktem startu, nie limit z przepisów (rozbieżność – [architektura-fizyki.md](architektura-fizyki.md) §10, pkt 6).
@@ -71,6 +71,8 @@ RTH – **nie działa** w tej wersji (brak funkcji; plan: P11).
 
 - Tryby **C / N / S** zamiast F / N / S (T/A) – zmiana w P3.
 - **Rdzeń P1** (`src/sim/core/`: pętla z ziarnem, dziennik, odtwarzanie) **nie jest podłączony do interfejsu** – w przeglądarce nie da się go sprawdzić; sprawdzają go testy automatyczne (`npm test`, `test/core.test.js`). Podłączenie – początek P3.
+- **Lądowanie bez zwalniania przy ziemi** (zgłoszenie z 22.11.2026): dron uderza w ziemię z pełną prędkością opadania (Mini4, N: ok. 4,8 m/s) i staje w jednym kroku; brak twardego lądowania i rozbicia. Poprawa w P9.
+- Model nie ma stanu silników – „na ziemi” oznacza zatrzymane silniki (stan silników osobno – P9).
 - Brak RTH, pauzy, zoomu, CSC, baterii, wiatru, czujników, komunikatów 4T.
 - Teren: scena testowa 1×1 km bez georeferencji (obszar 1 Przybysławice – P5).
 - Stałe czasowe, prędkość obrotu i progi startu/lądowania – **ilustracyjne**.

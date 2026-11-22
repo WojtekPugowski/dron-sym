@@ -650,6 +650,8 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 - **P7** – Czujniki ze stanem sprawności i nadpisaniem zewnętrznym oraz wybór źródła pozycji GNSS → wizja → ATTI.
 - **P8** – Regulator trybów A/N/S/T i dynamika z wiatrem i masą z profilu (dryf w ATTI, tryb niskiej prędkości w T).
 - **P9** – Ziemia i kolizje na terenie z P5: CSC, start i lądowanie, ochrona przy lądowaniu, efekt przypowierzchniowy, twarde lądowanie i rozbicie, zderzenia z przeszkodami.
+  - Wymaganie: **stan silników osobno od `landed`** (model 1.0.0 nie ma stanu silników – „wylądowany” oznacza zatrzymane silniki).
+  - Przypadek testowy ze zgłoszenia z 22.11.2026 (test ręczny): zawis na 10 m, gaz −1 do końca. Model 1.0.0 (Mini4, N): prędkość przy kontakcie ok. 4,8 m/s (−4,84 m/s w ostatnim kroku przed kontaktem), zatrzymanie w jednym kroku, bez zwalniania (`src/sim/flightModel.js:192–209`). Po P9: zwalnianie przy ziemi, gdy wizja dostępna (instr. 4T s. 45 – bez wizji dron nie zwalnia samoczynnie; [start-ladowanie.md](wiedza/start-ladowanie.md)), albo twarde lądowanie / rozbicie wg kryteriów P9. Progi (wysokość i prędkość zwalniania, prędkość twardego lądowania i rozbicia) – do ustalenia: źródło albo ILUSTRACYJNE.
 - **P10** – Bateria: zużycie, temperatura, progi ustawialne, rezerwy na powrót i zejście, przycisk „wymiana baterii” po wylądowaniu z rozładowaną baterią.
 - **P11** – Maszyna stanów i zadania automatyczne: RTH, autolądowanie, lądowanie wymuszone, pauza lotu, akcje po utracie sygnału (RTH/zawis/lądowanie), limity, unikanie przeszkód w N, stan FTS dla profilu z akcesorium.
 - **P12** – Reguły komunikatów z komunikaty.md (PL, ze statusem) i ekran telemetrii 4T wg makiety z P2.
