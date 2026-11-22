@@ -130,7 +130,7 @@ function screenZones() {
     h('h2', null, z.heading),
     h('div', { class: 'two-col' },
       zoneMap(),
-      h('div', null,
+      h('div', { class: 'prose' },
         h('h3', null, z.zonesHeading, ' ', badge('P16')),
         isArea1
           ? h('ul', null, ZONES_AREA1.map((s) => h('li', null, h('b', null, s.name), ` – ${s.type}; `, h('em', null, s.note))))

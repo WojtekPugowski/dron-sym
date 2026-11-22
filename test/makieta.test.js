@@ -236,15 +236,22 @@ describe('makieta P2', () => {
     expect(fn).not.toContain('badge(');
   });
 
-  it('widok kamery 16:9 na całą szerokość ekranu 3; ograniczenie szerokości tylko na pozostałych ekranach', () => {
+  it('widok kamery 16:9 na ekranie 3; szerokość: bez ograniczenia na ekranach 2, 3, 5, ok. 1600 px na ekranach 1 i 4', () => {
     const css = read('src/makieta/makieta.css');
     const camera = css.slice(css.indexOf('.camera {'), css.indexOf('}', css.indexOf('.camera {')));
     expect(camera).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
     expect(camera).toMatch(/width:\s*min\(100%/);
     expect(css).not.toMatch(/min-height:\s*480px/);
     expect(camera).not.toMatch(/(?<![-a-z])height:\s*\d+px/);
-    expect(css).toMatch(/#app \{[^}]*max-width:\s*1100px/);
+    expect(css).toMatch(/#app \{[^}]*max-width:\s*1600px/);
+    expect(css).not.toMatch(/max-width:\s*1100px/);
+    // ekrany 2, 3, 5 – bez ograniczenia (reguły listą selektorów)
     expect(css).toMatch(/#app\.screen-flight \{[^}]*max-width:\s*none/);
+    expect(css).toMatch(/#app\.screen-zones, #app\.screen-instructor \{[^}]*max-width:\s*none/);
+    // ekrany 1 (exercise) i 4 (debrief) nie mają własnych reguł – dziedziczą 1600 px
+    expect(css).not.toMatch(/#app\.screen-(exercise|debrief)/);
+    // bloki tekstu ograniczone, a nie cały ekran
+    expect(css).toMatch(/\.prose \{[^}]*max-width:\s*\d+px/);
     expect(mainJs).toContain('root.className = `screen-${state.screen}`');
     // przyciski kontrolera – osobna kolumna obok kamery
     expect(css).toMatch(/\.flight \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 220px/);

@@ -1,7 +1,9 @@
 /* Makieta P2 – zmienne kolorów z src/sim/sim.css (:root). */
 html, body { overflow: auto; height: auto; }
 body { background: #0d1014; }
-#app { max-width: 1100px; margin: 0 auto; padding: 16px; }
+/* ekrany 1 (wybór ćwiczenia) i 4 (omówienie): wyśrodkowana kolumna do ok. 1600 px; ekrany 2, 3, 5 – na całą szerokość okna */
+#app { max-width: 1600px; margin: 0 auto; padding: 16px; }
+#app.screen-zones, #app.screen-instructor { max-width: none; }
 /* ekran lotu (3): bez ograniczenia szerokości; widok kamery 16:9, nie wyższy niż okno minus nagłówek i pasek stanu (--above) – mieści się w całości, przy szerokim oknie pasy po bokach */
 #app.screen-flight { max-width: none; }
 h1 { font-size: 18px; margin: 0 0 4px; }
@@ -13,7 +15,7 @@ nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 button { font: inherit; color: var(--panel-text); background: var(--panel-bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
 button.primary, button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
-select { font: inherit; padding: 4px 8px; }
+select { font: inherit; padding: 4px 8px; width: 360px; max-width: 100%; }
 fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 10px; }
 legend { color: var(--muted); padding: 0 6px; }
 .row { display: block; padding: 3px 0; }
@@ -25,7 +27,7 @@ legend { color: var(--muted); padding: 0 6px; }
 .actions { display: flex; gap: 8px; margin: 14px 0; }
 .two-col { display: grid; grid-template-columns: minmax(240px, 1fr) 1.4fr; gap: 16px; }
 @media (max-width: 760px) { .two-col, .flight { grid-template-columns: 1fr !important; } }
-.map svg { width: 100%; max-width: 320px; background: rgba(255, 255, 255, 0.04); border-radius: 8px; }
+.map svg { width: 100%; max-width: min(100%, calc(100dvh - 260px)); background: rgba(255, 255, 255, 0.04); border-radius: 8px; }
 .map-area { fill: none; stroke: var(--accent); stroke-dasharray: 5 4; }
 .map-ref { fill: var(--ok); }
 .map-text { fill: var(--muted); font-size: 9px; }
@@ -73,3 +75,5 @@ th { color: var(--muted); font-weight: 600; }
 .c-home { fill: var(--note); }
 .c-home-t { fill: #1a1206; font-size: 9px; font-weight: 700; text-anchor: middle; }
 .c-pilot { fill: #4da3ff; }
+/* bloki tekstu: nie rozciągają się w zbyt długie linie na szerokich monitorach */
+.prose { max-width: 900px; }
