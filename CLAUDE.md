@@ -17,6 +17,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - Nie kopiuj cudzego kodu ani tablic – implementuj samodzielnie, źródło podaj w docs/wiedza/zrodla.md.
 - Repo prywatne; bez publikacji, GitHub Pages i wdrożeń bez polecenia.
 - Przed commitem: npm test musi przechodzić.
+- Po każdym kroku P zaktualizuj docs/test-reczny.md: co nowego sprawdzić ręcznie w przeglądarce (kroki, oczekiwany wynik, klawisze), stan na i znane ograniczenia.
 
 ## Tryby lotu i kontrolery
 - Tryby „4T”: F / N / S. Pozycja F = T (tryb niskiej prędkości) albo A (ATTI), domyślnie A. ATTI jest w „4T” wbudowane (wybierane w F lub włączane automatycznie).
