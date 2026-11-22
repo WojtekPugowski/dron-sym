@@ -142,7 +142,12 @@ describe('makieta P2', () => {
     // ikona: cztery kółka (śmigła), grot strzałki, obrót wg kursu
     expect((fn.match(/class="c-prop/g) || []).length).toBe(4);
     expect(fn).toContain('c-arrow');
-    expect(fn).toContain('rotate(${COMPASS.heading}');
+    // ikona stała (bez obrotu); obraca się pierścień – punkty liczone z odjęciem kursu
+    expect(fn).not.toMatch(/rotate\(/);
+    const comp = mainJs.slice(mainJs.indexOf('function compass'), mainJs.indexOf('function telemetryNotes'));
+    expect(comp).toMatch(/deg - c\.heading/);
+    expect(comp).toMatch(/pt\(c\.home\.bearing/);
+    expect(comp).toMatch(/pt\(c\.pilot\.bearing/);
     // środek: między ikoną drona a końcem svg nie ma tekstu
     const svgPart = fn.slice(fn.indexOf('<svg'), fn.indexOf('</svg>'));
     expect(svgPart.split('c-drone-icon')[0]).not.toMatch(/class="c-(mode|na)"/);
@@ -169,5 +174,31 @@ describe('makieta P2', () => {
     expect(tile).toMatch(/text-align:\s*center/);
     expect(css).toMatch(/\.compass svg \{ width: 1[0-9]{2}px/);
     expect(mainJs).toMatch(/class: 'band'[\s\S]*tcol[\s\S]*compass\(\)[\s\S]*tcol/);
+  });
+
+  it('kurs 265°: u góry pierścienia W, N po prawej, E na dole, S po lewej (jak na zrzucie)', () => {
+    const c = data.COMPASS;
+    expect(c.heading).toBe(265);
+    // ta sama geometria co w main.js: kąt na ekranie = (kierunek − kurs), 0° = góra, zgodnie z ruchem wskazówek
+    const screenDeg = (d) => (((d - c.heading) % 360) + 360) % 360;
+    expect(screenDeg(270)).toBe(5); // W – prawie u góry
+    expect(screenDeg(0)).toBe(95); // N – po prawej
+    expect(screenDeg(90)).toBe(185); // E – na dole
+    expect(screenDeg(180)).toBe(275); // S – po lewej
+  });
+
+  it('pas telemetrii: po 3 kafelki na stronę, bez kafelka baterii (bateria tylko w pasku stanu)', () => {
+    const all = [...data.TELEMETRY, ...data.TELEMETRY_OTHER];
+    expect(all.filter((t) => t.side === 'left').map((t) => t.id)).toEqual(['ws', 'spd', 'd']);
+    expect(all.filter((t) => t.side === 'right').map((t) => t.id)).toEqual(['vs', 'alt', 'amsl']);
+    expect(all.some((t) => /bateri/i.test(t.label))).toBe(false);
+    expect(data.FLIGHT_BAR.some((b) => b.id === 'battery')).toBe(true);
+  });
+
+  it('„NA” sprawdzane jako samodzielny skrót (całe słowo, wielkie litery), nie fragmenty słów typu „NAD”, „NAPIS”', () => {
+    const re = /\b(NA|OFF|TOF)\b/;
+    expect(re.test('NA')).toBe(true);
+    expect(re.test('stan NA w kierunku')).toBe(true);
+    for (const w of ['NAD terenem', 'NAPIS', 'na sprzęcie', 'nad poziomem morza']) expect(re.test(w), w).toBe(false);
   });
 });

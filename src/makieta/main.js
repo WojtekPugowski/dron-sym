@@ -167,8 +167,9 @@ function overlayBlock(categoryId, { preview } = {}) {
 
 // ---------- kompas (wskaźnik położenia) ----------
 // Ikona drona rysowana od zera: sylwetka X, cztery kółka (śmigła), przód – grot strzałki w kolorze akcentu.
+// Ikona jest stała (grot zawsze w górę); obraca się pierścień kompasu.
 function droneIcon() {
-  return `<g class="c-drone-icon" transform="rotate(${COMPASS.heading} 100 100)">
+  return `<g class="c-drone-icon">
     <line x1="82" y1="118" x2="118" y2="82" class="c-arm"/><line x1="118" y1="118" x2="82" y2="82" class="c-arm"/>
     <circle cx="80" cy="120" r="9" class="c-prop"/><circle cx="120" cy="120" r="9" class="c-prop"/>
     <circle cx="80" cy="80" r="9" class="c-prop front"/><circle cx="120" cy="80" r="9" class="c-prop front"/>
@@ -181,7 +182,7 @@ function compass() {
   const c = COMPASS;
   const R = 74;
   const pt = (deg, r) => {
-    const a = (deg * Math.PI) / 180;
+    const a = ((deg - c.heading) * Math.PI) / 180; // pierścień obraca się o kurs; znaczniki razem z nim
     return [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
   };
   let g = '';
@@ -202,6 +203,7 @@ function compass() {
   const svg = `<svg viewBox="0 0 200 200" role="img" aria-label="${c.title}">
     <circle cx="100" cy="100" r="${R + 20}" class="c-bg"/>
     <circle cx="100" cy="100" r="${R}" class="c-ring"/>${g}${droneIcon()}
+    <polygon points="100,24 95,15 105,15" class="c-top"/>
   </svg>`;
   const holder = h('div');
   holder.innerHTML = svg;

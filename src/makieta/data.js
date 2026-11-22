@@ -154,10 +154,8 @@ export const TELEMETRY = [
   { id: 'amsl', side: 'right', label: 'Wysokość nad poziomem morza (AMSL)', abbr: 'AMSL', hint: 'w aplikacji: ASL; układ odniesienia do potwierdzenia', value: '— m', logika: 'P12' },
 ];
 
-// Pozycje bez skrótu (poza grupą etykiet ze skrótami).
-export const TELEMETRY_OTHER = [
-  { id: 'bat-v', side: 'right', label: 'Bateria', hint: 'poziom, napięcie, pozostały czas lotu', value: '— % · — V · — min', logika: 'P10' },
-];
+// Bateria nie ma kafelka w pasie – tylko w pasku stanu na górze (FLIGHT_BAR).
+export const TELEMETRY_OTHER = [];
 
 export const TELEMETRY_NOTE =
   'ALT i D: wysokość i odległość względem punktu startu, nie względem terenu. Odległość od terenu nie jest pokazywana na ekranie pilota.';
@@ -176,7 +174,7 @@ export const COMPASS = {
   home: { label: 'punkt startu', symbol: 'H', bearing: 120 },
   pilot: { label: 'kontroler', bearing: 150 },
   legend: [
-    'Ikona drona obraca się zgodnie z kursem; przód – grot strzałki i kolor akcentu.',
+    'Ikona drona stała, grotem w górę (przód w kolorze akcentu); obraca się pierścień ze stronami świata, a znaczniki obracają się razem z nim.',
     'Żółte „H” – punkt startu; niebieska kropka – kontroler.',
   ],
   note: 'Atrapa – kurs i położenie znaczników ILUSTRACYJNE.',

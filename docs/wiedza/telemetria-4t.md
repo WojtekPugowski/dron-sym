@@ -24,9 +24,9 @@ Zasada (decyzja z 22.11.2026): **polski opis pierwszy, skrót w nawiasie**. Skr�
 | Prędkość wiatru (WS) | WS | zrzut: „WS”; instr.: „Wind Speed and Direction” | prędkość wiatru; kierunek wiatru jest **względem drona** | do potwierdzenia | zrzut: „00.0” | znaczenie i kierunek – potwierdzone (s. 61); jednostka i format – do potwierdzenia |
 | Odległość od punktu startu (D) | D | instr.: „Home Point Distance” | odległość **w poziomie** między punktem startu a dronem | do potwierdzenia | do potwierdzenia | znaczenie – potwierdzone (s. 60); skrót „D” – z pierwszej wersji makiety, w instrukcji i na zrzucie go nie ma – **do potwierdzenia na sprzęcie** |
 | Nachylenie gimbala | – | instr.: „Gimbal Tilt” | kąt pochylenia gimbala | ° | do potwierdzenia | nazwa – potwierdzone (s. 61); poza makietą P2. Wartości „0°” z lewej kolumny zrzutu **nie przypisywać** do gimbala (decyzja z 22.11.2026) – do potwierdzenia na sprzęcie |
-| Bateria (poziom, napięcie, czas lotu) | – | instr.: „Battery Level Indicator Bar”, „Intelligent Flight Battery Level” | poziom, napięcie, pozostały czas lotu | %, V, min | zrzut: „48%”, „15.0V” | potwierdzone (s. 59); pozycja poza grupą wskaźników z skrótami |
+| Bateria (poziom, napięcie, czas lotu) – tylko w pasku stanu, bez kafelka w pasie | – | instr.: „Battery Level Indicator Bar”, „Intelligent Flight Battery Level” | poziom, napięcie, pozostały czas lotu | %, V, min | zrzut: „48%”, „15.0V” | potwierdzone (s. 59); pozycja poza grupą wskaźników z skrótami |
 
-Układ w makiecie (decyzje z 22.11.2026): kafelki po lewej (WS, SPD, D) i prawej (VS, ALT, AMSL, bateria) stronie kompasu na środku dolnego pasa ekranu 3; tło kafelków półprzezroczyste (krycie 80%), treść wyśrodkowana.
+Układ w makiecie (decyzje z 22.11.2026): kafelki po lewej (WS, SPD, D) i prawej (VS, ALT, AMSL) stronie kompasu; bateria tylko w pasku stanu na górze (bez kafelka) na środku dolnego pasa ekranu 3; tło kafelków półprzezroczyste (krycie 80%), treść wyśrodkowana.
 
 Uwagi:
 - **ALT a AGL.** Instrukcja podaje „altitude relative to the takeoff point” (s. 61, 67). W dokumentacji projektu AGL = wysokość w pionie nad terenem pod dronem ([decyzje.md](decyzje.md), 22.11.2026). ALT nie jest więc AGL. AGL wymaga NMT (P5) i pojawia się **tylko w nakładce szkoleniowej**, nie na ekranie pilota (decyzja z pytania 7).
@@ -36,7 +36,7 @@ Uwagi:
 
 ## Wskaźnik położenia (kompas) – elementy
 
-W makiecie P2 (decyzje z 22.11.2026): kompas mniejszy, na środku dolnego pasa; **środek bez danych**; wskazówką kierunku jest ikona drona (sylwetka X, cztery kółka-śmigła, z przodu grot strzałki, przód w kolorze akcentu) obracana zgodnie z kursem – pierścień ze stronami świata stoi (N u góry). Na zrzucie aplikacji obraca się pierścień; wybrano wariant z obracaną ikoną. Kurs w makiecie jest ILUSTRACYJNY. Elementy związane z przeszkodami – **poza makietą P2 – P11**.
+W makiecie P2 (decyzje z 22.11.2026): kompas mniejszy, na środku dolnego pasa na widoku kamery; **środek bez danych**; **ikona drona stała, zawsze grotem w górę** (sylwetka X, cztery kółka-śmigła, z przodu grot strzałki, przód w kolorze akcentu); **obraca się pierścień** ze stronami świata i podziałką, jak w aplikacji, a znaczniki punktu startu „H” i kontrolera obracają się razem z nim. Kurs liczbowy (trzy cyfry) jest nad kompasem. Kurs w makiecie 265° (ILUSTRACYJNY): u góry W, N po prawej, E na dole, S po lewej – jak na zrzucie. Elementy związane z przeszkodami – **poza makietą P2 – P11**.
 
 Instrukcja nazywa ten obszar „Navigation Display” (s. 59–61). Poniżej elementy widoczne na zrzucie i ich status w instrukcji.
 
@@ -44,7 +44,7 @@ Instrukcja nazywa ten obszar „Navigation Display” (s. 59–61). Poniżej ele
 |---|---|---|
 | Kurs w trzech cyfrach nad kompasem | zrzut: „265” nad górnym znacznikiem; instrukcja nie opisuje liczby; **domyślnie kurs drona względem północy w stopniach** (0° = północ wg s. 60 dla symbolu drona) – format trzycyfrowy z zerami wiodącymi **do potwierdzenia** | zrzut; znaczenie – do potwierdzenia |
 | Podziałka i litery stron świata | zrzut: pierścień z podziałką, liczbami co 30° (3, 6, 9, 12, 15, 21, 24, 30, 33 – to wartości kursu podzielone przez 10) i literami N, E, S, W; pierścień obraca się tak, że kierunek lotu jest u góry (na zrzucie u góry W przy kursie 265°) – instrukcja tego nie opisuje | zrzut; instrukcja s. 60 wspomina tylko „0 degrees as North on the compass” |
-| Symbol drona i jego obrót | „Aircraft”; jego orientacja to bieżący kurs drona, 0° = północ. **W makiecie:** własna ikona drona (sylwetka X, cztery kółka, grot strzałki z przodu) | potwierdzone (s. 59–60) |
+| Symbol drona i jego obrót | „Aircraft”; jego orientacja to bieżący kurs drona, 0° = północ. **W makiecie:** własna ikona drona (sylwetka X, cztery kółka, grot strzałki z przodu), stała, grotem w górę | potwierdzone (s. 59–60) |
 | Wektor prędkości poziomej | biała linia od symbolu drona: kierunek i prędkość lotu | potwierdzone (s. 59) |
 | Odległości do przeszkód w czterech kierunkach (**poza makietą P2 – P11**) | instrukcja opisuje **ramki** przeszkód wokół kompasu: zielona – poza odległością ostrzegania, pomarańczowa – w odległości ostrzegania, czerwona – zbliżanie do odległości hamowania (s. 61). Wartości liczbowych odległości instrukcja **nie podaje** – **do potwierdzenia**, czy aplikacja je pokazuje. Napis „OFF” – wykrywanie wyłączone; „TOF” – wizja niedziałająca, działa podczerwień; „NA” – wykrywanie włączone, ale wizja i podczerwień niedostępne (s. 61). Na zrzucie „NA” w czterech kierunkach | potwierdzone (s. 60–61); liczby – do potwierdzenia |
 | Obszary wykrywania i martwe strefy (**poza makietą P2 – P11**) | jasne pola: obszary wykrywania, ciemne: martwe strefy; wektor prędkości trzymać poza martwymi strefami | potwierdzone (s. 60) |

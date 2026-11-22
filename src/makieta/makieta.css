@@ -65,6 +65,7 @@ th { color: var(--muted); font-weight: 600; }
 .c-prop.front { stroke: var(--accent); }
 .c-body { fill: #d8dde3; }
 .c-arrow { fill: var(--accent); }
+.c-top { fill: var(--ok); }
 .c-home { fill: var(--note); }
 .c-home-t { fill: #1a1206; font-size: 9px; font-weight: 700; text-anchor: middle; }
 .c-pilot { fill: #4da3ff; }
