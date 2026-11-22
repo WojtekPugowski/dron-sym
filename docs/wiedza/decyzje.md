@@ -63,6 +63,18 @@
 | 22.11.2026 | Ziarno 0 generatora xorshift32 – **odrzucane** z przyczyną po polsku (także 2^32, które po normalizacji do uint32 daje 0); dozwolone ziarna: 1…4294967295. Zastępuje mapowanie 0 na stałą niezerową z 0b6cda1. | Stan 0 daje same zera (xorshift wyklucza wektor zerowy); mapowanie na stałą powodowałoby, że dwa ziarna dają ten sam przebieg. | polecenie właściciela (wybór wariantu – Claude Code), 22.11.2026 |
 | 22.11.2026 | Zgłoszenie z testu ręcznego „lądowanie – dron uderza w podłoże”: wariant (b) – **znane ograniczenie**, poprawa w **P9**; bez zmian zachowania fizyki teraz. Poprawka przypisania właściciela: „pełne lądowanie” (ochrona przy lądowaniu, efekt przypowierzchniowy, twarde lądowanie / rozbicie) = **P9**, nie P3 (P3 = profile i tryby F/N/S). Wymaganie P9: stan silników osobno od `landed`. | Model 1.0.0 działa zgodnie z projektem (ziemia jako twarde ograniczenie); brak zwalniania to brakująca funkcja P9, a progi nie mają źródła. | polecenie właściciela, 22.11.2026 |
 
+## 22.11.2026 – P2
+
+Decyzje Wojtka z 22.11.2026 do etapu P2 (makieta interfejsu; plan: [../plan-p2.md](../plan-p2.md)). Wersja zostaje 1.0.0.
+
+| Data | Decyzja | Uzasadnienie | Źródło |
+|---|---|---|---|
+| 22.11.2026 | **Telemetria – wariant C:** jeden ekran telemetrii „4T”, taki sam dla obu kategorii (zgodnie z decyzją z 21.11.2026). Do tego opcjonalna **nakładka szkoleniowa** zależna od kategorii, włączana przez instruktora, **domyślnie wyłączona** (analogicznie do ostrzeżenia o strefach). Kategoria otwarta: odległość geometryczna do najbliższego punktu terenu względem limitu 120 m (wymaga NMT – w P2 atrapa). Kategoria szczególna: obszar operacji i bufor – wartości wyłącznie z [przepisy.md](przepisy.md), brakujące „do uzupełnienia”. STS-02 tylko jako pozycja „później”. Odległość od terenu nie trafia na ekran pilota – tylko nakładka, omówienie i panel instruktora. Przypisanie logiki: wyświetlanie nakładki – P12, odległość od terenu (NMT) – P5, przełącznik w panelu instruktora – P13 (propozycja, numeracja bez zmian). | Zgodność z decyzjami z 21.11.2026 („ekran zależny od modelu”, „kategoria niewidoczna w telemetrii”) przy zachowaniu pomocy dydaktycznej. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | **Profile a kategorie:** klasy C5 i C6 wyłącznie w kategorii szczególnej (C5 – STS-01, C6 – STS-02). Macierz: „Mini4” – tylko otwarta; „4T” – otwarta i szczególna; „4T + zestaw C5” – tylko szczególna; profil z C6 – brak (STS-02 później). Bramka nadal tylko na poziomie grupy otwarta / szczególna. **Decyzja Wojtka 22.11.2026; podstawa prawna (2019/945, 2019/947 część A) do potwierdzenia w EUR-Lex.** | Zakres szkolenia; podstawa prawna niepotwierdzona. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | **Test nazw producenta w P2** sprawdza tylko pliki makiety (`makieta-p2.html`, `src/makieta/`), bez `index.html`. W makiecie kontroler ma etykietę bez nazwy producenta: „kontroler USB (port szeregowy)”. Poprawki `index.html` i podpowiedzi z `app.js:105` – w P3. | P2 nie zmienia `app.js` ani `index.html`. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | Panel instruktora w P2 – atrapa. Obszar testowy: napis „Obszar testowy – bez danych GUGiK”; obszar 1: pełny napis z RRRR / DD.MM.RRRR jako atrapa. Utrata sygnału = RTH i rodzaj RTH = Zadany (oba ILUSTRACYJNE). Makieta jako osobna strona (wariant A). Etykiety polskie; H i D z objaśnieniem. Tylko ekran „4T”. Status „tłumaczenie robocze” widoczny przy komunikatach. Angielskie podpowiedzi z `app.js:105` – w P3. | Rekomendacje planu P2 przyjęte (pytania 2, 4, 5, 6, 8, 9, 10, 11). | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | Lista „Do sprawdzenia w aplikacji na zestawie 4T” – sekcja w [bsp-4t.md](bsp-4t.md) (wpisy przeniesione z istniejących plików). Pola ILUSTRACYJNE w panelu ustawień makiety odsyłają do niej. | Pytanie 3 planu P2. | polecenie właściciela, 22.11.2026 |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -84,6 +96,8 @@
 | 22.11.2026 | Limit 120 m w kategorii otwartej: brzmienie art. 4 ust. 1 lit. e i UAS.OPEN.010 pkt 3 (105 m, 50 m w poziomie, +15 m, „na wniosek” podmiotu odpowiedzialnego) – odczyt w czacie projektu 22.11.2026 (fragmenty wyników wyszukiwania; kopie: UK, polska kopia załącznika, Transportstyrelsen, ULC). Próg 120 m w streszczeniu EASA FAQ – uproszczenie strony FAQ, nie brzmienie przepisu. | [przepisy.md](przepisy.md) | potwierdzone w kopiach tekstu; EUR-Lex PL – do potwierdzenia |
 | 22.11.2026 | Odczyt „AGL 120 m / AMSL 426 m” jako parametr zapytania mapy PAŻP – interpretacja do sprawdzenia. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
 | 22.11.2026 | Obszar 1 Przybysławice: rola punktu odniesienia (środek obszaru) i wielkość 2,5 × 2,5 km – założenie, do potwierdzenia przez właściciela. | [../architektura-fizyki.md](../architektura-fizyki.md) | otwarte |
+| 22.11.2026 | Macierz profil × kategoria (C5 i C6 tylko w kategorii szczególnej; „Mini4” tylko otwarta) – podstawa prawna: 2019/945, 2019/947 część A – do potwierdzenia w EUR-Lex (decyzja Wojtka 22.11.2026). | [przepisy.md](przepisy.md) | otwarte |
+| 22.11.2026 | Nakładka szkoleniowa, kategoria szczególna: obszar operacji i bufor dla STS-01 – wartości do uzupełnienia w przepisy.md (teraz „do uzupełnienia”). | [przepisy.md](przepisy.md) | otwarte |
 
 ## Źródła
 

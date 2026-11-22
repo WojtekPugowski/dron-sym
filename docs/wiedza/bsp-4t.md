@@ -147,6 +147,23 @@ Profil drona = model + akcesoria (decyzja z 21.11.2026). Zestaw C5: spadochron F
 | Klasa UAS z zestawem | C5 | źródło wtórne; wymagania – [przepisy.md](przepisy.md) |
 | Wyzwalanie, niezależne łącze, minimalna wysokość, prędkość opadania na spadochronie, silniki po wyzwoleniu, komunikaty, MTOM | do uzupełnienia | dokumentacja producenta spadochronu |
 
+## Do sprawdzenia w aplikacji na zestawie 4T
+
+**Stan na 22.11.2026.** Lista pytań, na które nie odpowiadają instrukcja ani strona spec.; wpisy przeniesione z tabel i uwag w tym pliku, w [tryby-lotu.md](tryby-lotu.md), [start-ladowanie.md](start-ladowanie.md) i [decyzje.md](decyzje.md) (nie zbierano ich od nowa). Pola ILUSTRACYJNE w panelu ustawień makiety P2 (`makieta-p2.html`) odsyłają do tej sekcji. Strony „s.” – instrukcja, jak wyżej.
+
+| # | Obszar | Do sprawdzenia | Co wiadomo (źródło) |
+|---|---|---|---|
+| 1 | Bateria | progi niskiego i krytycznego poziomu: wartości domyślne, zakres ustawień; podgrzewanie (samopodgrzewanie) | brak w instrukcji i na stronie spec.; instrukcja: ogrzać zawisem lub przed startem (s. 31–32); zasada rezerwy na powrót i zejście (s. 39) – sekcja „Bateria” wyżej |
+| 2 | Utrata sygnału | dostępne opcje akcji (Signal Lost Action) | instrukcja opisuje tylko RTH (s. 40); „Zawis” i „Lądowanie” – decyzja z 21.11.2026, ILUSTRACYJNE ([tryby-lotu.md](tryby-lotu.md)) |
+| 3 | RTH | zakres ustawienia wysokości RTH; rodzaje | domyślna wysokość 100 m (s. 37); zakres – brak w instrukcji; rodzaje: Optymalny, Zadany, po trasie przelotu, opcja „Direct Landing” (s. 40, 42–43) |
+| 4 | Gimbal | pochylenie w górę ponad +35° (sterowalny +70° vs limit programowy +35°) | strona spec. – sprzeczność; w kodzie +70°, `verified: false` – sekcja „Gimbal” wyżej |
+| 5 | Przeszkody | odległości ostrzegania i hamowania (domyślne, zakres); opcje akcji | wartości – brak w instrukcji (s. 60 opisuje tylko wskaźnik); opcje: Avoid / Brake / wyłączone (s. 45, 48) |
+| 6 | Pozycja F | domyślne ustawienie pozycji F; relacja trybu T do trybu niskiej prędkości | w dronie – brak w instrukcji; w symulatorze domyślnie A (decyzja właściciela); w UE pozycja F (T) włącza tryb niskiej prędkości 2,8 m/s (s. 25) |
+| 7 | Czujniki | lista pozycji „Sensor Status” w aplikacji; czy istnieje LiDAR | instrukcja wspomina „forward-facing LiDAR” przy RTH (s. 43), strona spec. go nie wymienia – sekcja „Czujniki” wyżej; [../architektura-fizyki.md](../architektura-fizyki.md) §10, pkt 3 |
+| 8 | Prędkości w trybie N | maksymalne prędkości poziome i pionowe w N | „do uzupełnienia” – brak na stronie spec. i w instrukcji (sekcja „Osiągi” wyżej) |
+| 9 | Utrata GNSS i wizji | zachowanie w N i S przy utracie GNSS i wizji | opis ogólny: automatyczne ATTI, gdy wizja niedostępna i GNSS słaby (s. 25); w S wizja wyłączona (s. 26); szczegóły – brak ([tryby-lotu.md](tryby-lotu.md)) |
+| 10 | Lądowanie (dla P9) | od jakiej wysokości dron zwalnia przy ziemi i do jakiej prędkości | brak w źródłach; przy wyłączonej wizji dron nie zwalnia samoczynnie (s. 45); ochrona przy lądowaniu – komunikat na 0,5 m (s. 44) – [start-ladowanie.md](start-ladowanie.md) |
+
 ## Parametry ilustracyjne w symulatorze (`verified: false`)
 
 Nie pochodzą ze specyfikacji; edytowalne w panelu symulatora.

@@ -7,6 +7,7 @@ export default defineConfig({
       input: {
         sim: resolve(import.meta.dirname, 'index.html'),
         inputTest: resolve(import.meta.dirname, 'input-test.html'),
+        makietaP2: resolve(import.meta.dirname, 'makieta-p2.html'),
       },
     },
   },

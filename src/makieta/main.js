@@ -1,0 +1,251 @@
+// Makieta P2 – ekrany (atrapa). Bez podłączenia do rdzenia src/sim/core ani do fizyki.
+import {
+  AREAS, CATEGORIES, CATEGORY_LATER, CONTROLLERS, CONTROLLER_BUTTONS, DEBRIEF_BLOCKS, FLIGHT_BAR,
+  GUGIK_NOTICE, INSTRUCTOR_BLOCKS, KK_RPA52_CONDITIONS, KK_RPA52_PROCEDURE, MESSAGES, MOCKUP_BADGE,
+  OBSTACLE_INDICATOR, OVERLAY, PROFILES, PROFILE_BASIS_NOTE, SETTINGS, SETTINGS_REF, STAN_NA,
+  TELEMETRY, TELEMETRY_NOTE, UI, ZONES_AREA1, ZONES_DISCLAIMER, profileAvailability,
+} from './data.js';
+
+const state = {
+  screen: 'exercise',
+  category: 'open',
+  profile: '4t',
+  area: 'area1',
+  controller: 'keyboard',
+  selfStudy: false,
+  zonesChecked: false,
+  settingsOpen: false,
+  overlayEnabled: OVERLAY.defaultEnabled,
+};
+
+const root = document.getElementById('app');
+
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) { if (typeof v === 'function') el.addEventListener(k.slice(2), v); }
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+const badge = (step) => h('span', { class: 'mock' }, MOCKUP_BADGE(step));
+const area = () => AREAS.find((a) => a.id === state.area);
+
+function sourceNotice() {
+  const a = area();
+  return h('div', { class: 'source', id: 'gugik-notice' },
+    a.notice, a.noticeNote ? h('span', { class: 'mock' }, a.noticeNote) : null);
+}
+
+function fixProfileForCategory() {
+  if (!profileAvailability(state.profile, state.category).available) {
+    const first = PROFILES.find((p) => profileAvailability(p.id, state.category).available);
+    state.profile = first ? first.id : '';
+  }
+}
+
+// ---------- 1 – wybór ćwiczenia ----------
+function screenExercise() {
+  const e = UI.exercise;
+  return h('section', { class: 'screen' },
+    h('h2', null, e.heading),
+    h('fieldset', null,
+      h('legend', null, e.category, ' ', badge('P3')),
+      CATEGORIES.map((c) => h('label', { class: 'row' },
+        h('input', {
+          type: 'radio', name: 'cat', checked: state.category === c.id,
+          onchange: () => { state.category = c.id; fixProfileForCategory(); render(); },
+        }), c.label)),
+      h('label', { class: 'row disabled' },
+        h('input', { type: 'radio', disabled: true }),
+        `${CATEGORY_LATER.label} – ${CATEGORY_LATER.reason}`)),
+    h('fieldset', null,
+      h('legend', null, e.profile, ' ', badge('P3')),
+      PROFILES.map((p) => {
+        const av = profileAvailability(p.id, state.category);
+        return h('label', { class: av.available ? 'row' : 'row disabled' },
+          h('input', {
+            type: 'radio', name: 'profile', disabled: !av.available, checked: state.profile === p.id,
+            onchange: () => { state.profile = p.id; render(); },
+          }),
+          p.label, av.available ? '' : h('span', { class: 'reason' }, ` – ${av.reason}`));
+      }),
+      h('p', { class: 'muted small' }, PROFILE_BASIS_NOTE)),
+    h('fieldset', null,
+      h('legend', null, e.area, ' ', badge('P5')),
+      AREAS.map((a) => h('label', { class: 'row' },
+        h('input', {
+          type: 'radio', name: 'area', checked: state.area === a.id,
+          onchange: () => { state.area = a.id; render(); },
+        }), `${a.label} (${a.size})`))),
+    h('fieldset', null,
+      h('legend', null, e.controller, ' ', badge('P4')),
+      h('select', { onchange: (ev) => { state.controller = ev.target.value; } },
+        CONTROLLERS.map((c) => h('option', { value: c.id, selected: state.controller === c.id }, c.label)))),
+    h('label', { class: 'row' },
+      h('input', {
+        type: 'checkbox', checked: state.selfStudy,
+        onchange: (ev) => { state.selfStudy = ev.target.checked; },
+      }), e.selfStudy, ' ', badge('P14')),
+    h('div', { class: 'actions' },
+      h('button', { class: 'primary', onclick: () => go('zones') }, e.next)));
+}
+
+// ---------- 2 – strefy przed lotem ----------
+function zoneMap() {
+  const a = area();
+  const svg = `<svg viewBox="0 0 240 240" role="img" aria-label="${UI.zones.map}">
+    <rect x="20" y="20" width="200" height="200" class="map-area"/>
+    <circle cx="120" cy="120" r="5" class="map-ref"/>
+    <text x="128" y="116" class="map-text">punkt odniesienia</text>
+    <text x="24" y="36" class="map-text">${a.label}</text>
+    <text x="24" y="214" class="map-text">${a.size}</text>
+  </svg>`;
+  const wrap = h('div', { class: 'map' });
+  wrap.innerHTML = svg;
+  wrap.append(h('p', { class: 'muted small' }, UI.zones.mapNote, ' ', badge('P5')));
+  return wrap;
+}
+
+function zoneConditions() {
+  const z = UI.zones;
+  const rows = KK_RPA52_CONDITIONS[state.category];
+  return h('table', null,
+    h('thead', null, h('tr', null, [z.colRange, z.colPlan, z.colCheckIn, z.colWait, z.colOther].map((t) => h('th', null, t)))),
+    h('tbody', null, rows.map((r) => h('tr', null,
+      [r.range, r.plan, r.checkIn, r.wait, r.other].map((t) => h('td', null, t))))));
+}
+
+function screenZones() {
+  const z = UI.zones;
+  const isArea1 = state.area === 'area1';
+  return h('section', { class: 'screen' },
+    h('h2', null, z.heading),
+    h('div', { class: 'two-col' },
+      zoneMap(),
+      h('div', null,
+        h('h3', null, z.zonesHeading, ' ', badge('P16')),
+        isArea1
+          ? h('ul', null, ZONES_AREA1.map((s) => h('li', null, h('b', null, s.name), ` – ${s.type}; `, h('em', null, s.note))))
+          : h('p', null, z.noZones),
+        isArea1 ? h('h3', null, z.procedure) : null,
+        isArea1 ? h('ol', null, KK_RPA52_PROCEDURE.map((s) => h('li', null, s))) : null,
+        isArea1 ? h('h3', null, z.conditions) : null,
+        isArea1 ? zoneConditions() : null)),
+    h('div', { class: 'disclaimer' }, `${ZONES_DISCLAIMER} · stan na ${STAN_NA}`),
+    h('h3', null, z.questions),
+    h('label', { class: 'row' },
+      h('input', {
+        type: 'checkbox', checked: state.zonesChecked,
+        onchange: (ev) => { state.zonesChecked = ev.target.checked; render(); },
+      }), z.checked),
+    h('div', { class: 'actions' },
+      h('button', { onclick: () => go('exercise') }, z.back),
+      h('button', { class: 'primary', disabled: !state.zonesChecked, onclick: () => go('flight') }, z.start)),
+    sourceNotice());
+}
+
+// ---------- nakładka szkoleniowa ----------
+function overlayBlock(categoryId, { preview } = {}) {
+  const v = OVERLAY.variants[categoryId];
+  return h('div', { class: 'overlay' },
+    h('h4', null, `${OVERLAY.title} – ${v.title}`, preview ? ' (podgląd)' : ''),
+    v.rows.map((r) => h('div', { class: 'ov-row' },
+      h('span', null, r.label), ' ', h('b', null, r.value),
+      r.limit ? h('span', { class: 'muted' }, ` · ${r.limit}`) : null,
+      ' ', h('span', { class: 'mock' }, r.note))),
+    badge(categoryId === 'open' ? OVERLAY.logikaTerrain : OVERLAY.logika),
+    h('p', { class: 'muted small' }, OVERLAY.note));
+}
+
+// ---------- 3 – lot ----------
+function screenFlight() {
+  const f = UI.flight;
+  const msgs = h('ul', { class: 'msgs' }, MESSAGES.map((m) => h('li', { class: m.todo ? 'todo' : '' },
+    h('b', null, m.pl), ' ', h('span', { class: 'status' }, m.status), ' ', m.note ? h('span', { class: 'muted' }, m.note) : null,
+    ' ', badge(m.logika))));
+  const settings = h('div', { class: 'settings' },
+    h('h3', null, f.settingsHeading),
+    h('p', { class: 'muted small' }, `${f.illustrative}: ${SETTINGS_REF}.`),
+    h('table', null,
+      h('thead', null, h('tr', null, [f.colSetting, f.colOptions, f.colDefault, f.colSource].map((t) => h('th', null, t)))),
+      h('tbody', null, SETTINGS.map((s) => h('tr', null,
+        h('td', null, s.label, ' ', badge(s.logika)),
+        h('td', null, s.options.join(' / ')),
+        h('td', null, s.def, s.ilustracyjne ? h('span', { class: 'illus' }, ' ILUSTRACYJNE') : null),
+        h('td', { class: 'small' }, s.source))))),
+    h('button', { onclick: () => { state.settingsOpen = false; render(); } }, f.settingsClose));
+  return h('section', { class: 'screen' },
+    h('h2', null, f.heading),
+    h('div', { class: 'statusbar' }, FLIGHT_BAR.map((b) => h('span', { class: 'chip' },
+      `${b.label}: ${b.value}`, b.ilustracyjne ? h('span', { class: 'illus' }, ' ILUSTRACYJNE') : null, ' ', badge(b.logika)))),
+    h('div', { class: 'flight' },
+      h('div', { class: 'camera' },
+        h('div', { class: 'muted' }, f.camera, ' ', badge('P15')),
+        h('div', { class: 'obstacle' }, OBSTACLE_INDICATOR.label, ' ', badge(OBSTACLE_INDICATOR.logika)),
+        state.overlayEnabled ? overlayBlock(state.category) : null),
+      h('div', { class: 'buttons' },
+        CONTROLLER_BUTTONS.map((b) => h('button', {
+          onclick: b.id === 'settings' ? () => { state.settingsOpen = !state.settingsOpen; render(); } : null,
+        }, b.label, h('span', { class: 'mock' }, MOCKUP_BADGE(b.logika)))))),
+    h('div', { class: 'telemetry' }, TELEMETRY.map((t) => h('div', { class: 'tile', title: t.hint },
+      h('span', { class: 'muted' }, t.label, t.hint ? ` (${t.hint})` : ''), h('b', null, t.value), badge(t.logika)))),
+    h('p', { class: 'muted small' }, TELEMETRY_NOTE),
+    state.settingsOpen ? settings : null,
+    h('h3', null, f.messages), msgs,
+    h('div', { class: 'actions' }, h('button', { class: 'primary', onclick: () => go('debrief') }, f.end)),
+    sourceNotice());
+}
+
+// ---------- 4 – omówienie ----------
+function screenDebrief() {
+  return h('section', { class: 'screen' },
+    h('h2', null, UI.debrief.heading, ' ', badge('P14')),
+    h('ul', null, DEBRIEF_BLOCKS.map((b) => h('li', null, b, ' ', badge('P14')))),
+    h('div', { class: 'actions' }, h('button', { onclick: () => go('exercise') }, UI.debrief.back)));
+}
+
+// ---------- 5 – panel instruktora ----------
+function screenInstructor() {
+  const i = UI.instructor;
+  return h('section', { class: 'screen' },
+    h('h2', null, i.heading, ' ', badge('P13')),
+    h('div', { class: 'two-col' },
+      h('div', null, INSTRUCTOR_BLOCKS.map((b) => h('div', { class: b.disabledReason ? 'block disabled' : 'block' },
+        h('b', null, b.label), b.value ? ` ${b.value}` : '', ' ', b.note ? h('span', { class: 'muted' }, b.note) : null,
+        b.disabledReason ? h('div', { class: 'reason' }, b.disabledReason) : null, ' ', badge(b.logika)))),
+      h('div', null,
+        h('h3', null, i.overlayHeading),
+        h('label', { class: 'row' },
+          h('input', {
+            type: 'checkbox', id: 'overlay-toggle', checked: state.overlayEnabled,
+            onchange: (ev) => { state.overlayEnabled = ev.target.checked; render(); },
+          }), OVERLAY.toggleLabel, ' ', badge(OVERLAY.logikaToggle)),
+        h('h3', null, i.previewHeading),
+        overlayBlock('open', { preview: true }),
+        overlayBlock('special', { preview: true }))));
+}
+
+const SCREENS = { exercise: screenExercise, zones: screenZones, flight: screenFlight, debrief: screenDebrief, instructor: screenInstructor };
+
+function go(id) { state.screen = id; render(); }
+
+function render() {
+  root.replaceChildren(
+    h('header', null,
+      h('h1', null, UI.title),
+      h('p', { class: 'banner' }, UI.banner),
+      h('nav', null, UI.screens.map((s) => h('button', {
+        class: s.id === state.screen ? 'tab active' : 'tab', onclick: () => go(s.id),
+      }, s.label)))),
+    SCREENS[state.screen]());
+}
+
+render();

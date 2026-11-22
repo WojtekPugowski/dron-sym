@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import * as data from '../src/makieta/data.js';
+
+const root = resolve(import.meta.dirname, '..');
+const read = (p) => readFileSync(resolve(root, p), 'utf8');
+const komunikaty = read('docs/wiedza/komunikaty.md');
+const mockupFiles = ['makieta-p2.html', ...readdirSync(resolve(root, 'src/makieta')).map((f) => `src/makieta/${f}`)];
+const mainJs = read('src/makieta/main.js');
+
+// Wszystkie ciągi znaków z modułu danych (teksty interfejsu).
+function strings(v, out = []) {
+  if (typeof v === 'string') out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => strings(x, out));
+  else if (v && typeof v === 'object') Object.values(v).forEach((x) => strings(x, out));
+  return out;
+}
+const { STAN_NA: _s, MOCKUP_BADGE: _b, profileAvailability: _p, ...plain } = data;
+const uiTexts = strings(plain);
+
+describe('makieta P2', () => {
+  it('1. napis GUGiK w dokładnym brzmieniu; obszar testowy bez danych GUGiK; napis na ekranach 2 i 3', () => {
+    expect(data.GUGIK_NOTICE).toBe(
+      'Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR');
+    expect(data.TEST_AREA_NOTICE).toBe('Obszar testowy – bez danych GUGiK');
+    const zones = mainJs.slice(mainJs.indexOf('function screenZones'), mainJs.indexOf('// ---------- nakładka'));
+    const flight = mainJs.slice(mainJs.indexOf('function screenFlight'), mainJs.indexOf('// ---------- 4'));
+    expect(zones).toContain('sourceNotice()');
+    expect(flight).toContain('sourceNotice()');
+  });
+
+  it('2. brak nazw producenta w plikach makiety (makieta-p2.html, src/makieta/); etykieta kontrolera bez nazwy', () => {
+    const forbidden = /DJI|Matrice|Mavic|Mini ?4 ?Pro|Pilot ?2|RC ?Plus|RC-N1|Enterprise/i;
+    for (const f of mockupFiles) expect(read(f), f).not.toMatch(forbidden);
+    expect(data.CONTROLLERS.map((c) => c.label)).toContain('kontroler USB (port szeregowy)');
+  });
+
+  it('3. komunikaty z katalogu komunikaty.md', () => {
+    for (const m of data.MESSAGES) expect(komunikaty, m.pl).toContain(m.pl);
+    for (const m of data.MESSAGES.filter((x) => !x.todo && x.status === data.MSG_STATUS_DRAFT)) {
+      expect(komunikaty).toContain('tłumaczenie robocze');
+      expect(m.status).toBe('tłumaczenie robocze');
+    }
+  });
+
+  it('4. napis o strefach: dane szkoleniowe, nie do planowania lotów', () => {
+    expect(data.ZONES_DISCLAIMER.toLowerCase()).toBe('dane szkoleniowe, nie do planowania lotów');
+    const zones = mainJs.slice(mainJs.indexOf('function screenZones'), mainJs.indexOf('// ---------- nakładka'));
+    expect(zones).toContain('ZONES_DISCLAIMER');
+  });
+
+  it('5. macierz dostępności profili (decyzja 22.11.2026)', () => {
+    const a = data.profileAvailability;
+    expect(a('mini4', 'open').available).toBe(true);
+    expect(a('mini4', 'special')).toMatchObject({ available: false, reason: 'tylko kategoria otwarta' });
+    expect(a('4t', 'open').available).toBe(true);
+    expect(a('4t', 'special').available).toBe(true);
+    expect(a('4t-c5', 'open').available).toBe(false);
+    expect(a('4t-c5', 'open').reason).not.toBe('');
+    expect(a('4t-c5', 'special').available).toBe(true);
+    expect(a('c6', 'open').available).toBe(false);
+    expect(a('c6', 'special').available).toBe(false);
+    expect(data.CATEGORY_LATER.label).toBe('STS-02');
+    expect(data.PROFILE_BASIS_NOTE).toContain('do potwierdzenia w EUR-Lex');
+  });
+
+  it('6. pola bez źródła oznaczone ILUSTRACYJNE; każde ustawienie ma źródło', () => {
+    for (const s of data.SETTINGS) {
+      expect(s.source, s.id).toBeTruthy();
+      if (s.def.includes('do uzupełnienia') || s.source.startsWith('brak')) {
+        expect(s.ilustracyjne, s.id).toBe(true);
+      }
+    }
+    expect(data.SETTINGS.find((s) => s.id === 'f-position').def).toBe('A (ATTI)');
+    expect(data.SETTINGS.find((s) => s.id === 'signal-lost').def).toBe('RTH');
+    expect(data.SETTINGS.find((s) => s.id === 'rth-type').def).toBe('Zadany (Preset)');
+    expect(data.SETTINGS_REF).toContain('Do sprawdzenia w aplikacji na zestawie 4T');
+  });
+
+  it('7. typografia: bez prostych cudzysłowów, bez dywizu zamiast półpauzy, daty DD.MM.RRRR', () => {
+    for (const t of uiTexts) {
+      expect(t, t).not.toMatch(/["']/);
+      expect(t, t).not.toMatch(/ - /);
+      expect(t, t).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    }
+    const html = read('makieta-p2.html').replace(/<[^>]*>/g, '');
+    expect(html).not.toMatch(/"/);
+  });
+
+  it('nakładka szkoleniowa domyślnie wyłączona; wariant otwarty z limitem 120 m, szczególny „do uzupełnienia”', () => {
+    expect(data.OVERLAY.defaultEnabled).toBe(false);
+    expect(mainJs).toContain('overlayEnabled: OVERLAY.defaultEnabled');
+    expect(data.OVERLAY.variants.open.rows[0].limit).toContain('120 m');
+    for (const r of data.OVERLAY.variants.special.rows) expect(r.value).toBe('do uzupełnienia');
+  });
+
+  it('każdy element atrapy wskazuje krok P albo „brak w planie”; odległość od terenu nie jest w telemetrii pilota', () => {
+    const items = [...data.FLIGHT_BAR, ...data.TELEMETRY, ...data.CONTROLLER_BUTTONS, ...data.SETTINGS, ...data.MESSAGES, ...data.INSTRUCTOR_BLOCKS];
+    for (const i of items) expect(i.logika === null || /^P\d+$/.test(i.logika), JSON.stringify(i)).toBe(true);
+    expect(data.MOCKUP_BADGE('P3')).toBe('atrapa – logika w P3');
+    expect(data.MOCKUP_BADGE(null)).toBe('atrapa – brak w planie');
+    for (const t of data.TELEMETRY) expect(t.label.toLowerCase()).not.toContain('teren');
+  });
+});

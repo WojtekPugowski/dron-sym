@@ -2,7 +2,7 @@
 
 **Cel pliku:** instrukcja ręcznego sprawdzenia symulatora w przeglądarce. Aktualizowana po każdym kroku P (zasada w `CLAUDE.md`).
 
-**Stan na 22.11.2026.** Wersja 1.0.0 + rdzeń P1 (commit 1a16f9c). Sterowanie: **tylko klawiatura**, bez kontrolera. Przypisania klawiszy odczytane z kodu (plik:linia).
+**Stan na 22.11.2026.** Wersja 1.0.0 + rdzeń P1 (commit 1a16f9c) + makieta P2 (osobna strona, sekcja „Makieta P2” niżej). Sterowanie: **tylko klawiatura**, bez kontrolera. Przypisania klawiszy odczytane z kodu (plik:linia).
 
 ## Uruchomienie (MacBook)
 
@@ -67,6 +67,25 @@ Opcjonalnie: wznoszenie powyżej 120 m nad startem – ostrzeżenie „WYSOKOŚ�
 
 RTH – **nie działa** w tej wersji (brak funkcji; plan: P11).
 
+## Makieta P2
+
+**Stan na 22.11.2026.** Osobna strona **atrapy** interfejsu – bez logiki lotu, bez danych GUGiK, niepodłączona do symulatora. Adres po `npm run dev`: <http://localhost:5173/makieta-p2.html> (port może być inny – podaje go Vite). Sterowanie: tylko mysz. Każdy element ma etykietę „atrapa – logika w Pn” albo „atrapa – brak w planie”.
+
+| # | Krok | Co powinno się stać |
+|---|---|---|
+| 1 | Ekran „1. Wybór ćwiczenia”: przełącz kategorię z „otwarta” na „szczególna” i z powrotem. | „Mini4” w kategorii szczególnej wyszarzone z przyczyną „tylko kategoria otwarta”; „4T + zestaw C5” w otwartej wyszarzone („tylko kategoria szczególna (STS-01)”); „4T” zawsze dostępne; „profil z klasą C6” i „STS-02” wyszarzone z przyczyną „później”. Pod profilami notatka o podstawie prawnej do potwierdzenia. Wybrany, a niedostępny profil przełącza się na pierwszy dostępny. |
+| 2 | Wybierz „Obszar 1 – Przybysławice”, kliknij „Dalej →”. Ekran „2. Strefy przed lotem”. | Widoczne: atrapa mapy z punktem odniesienia, 4 strefy (CTR EPKK, KK RPA52, EPKKRMZ, NAVIGATION WARNING FIR EPWW) z adnotacją „granice do uzupełnienia”, procedura KK RPA52, tabela warunków dla wybranej kategorii, czerwony napis „Dane szkoleniowe, nie do planowania lotów · stan na 22.11.2026” oraz napis GUGiK z RRRR / DD.MM.RRRR. „Start lotu →” jest nieaktywny. |
+| 3 | Zaznacz „Sprawdziłem strefy”. Wróć („← Wstecz”), wybierz „Obszar testowy (1 × 1 km)”, wróć do stref. | Po zaznaczeniu „Start lotu →” się odblokowuje. Dla obszaru testowego napis źródła to „Obszar testowy – bez danych GUGiK”, a strefy – „strefy do uzupełnienia”. |
+| 4 | „Start lotu →”. Ekran „3. Lot”. | Pasek stanu, zaślepka widoku kamery, wskaźnik przeszkód, 7 przycisków kontrolera (w tym RTH, pauza, zoom, nagrywanie, migawka), kafle telemetrii (H i D z objaśnieniem, prędkości, kurs, bateria) z wartościami „—”; wskaźniki z pustymi wartościami. Pod spodem lista komunikatów ze statusem „tłumaczenie robocze” i napis źródła danych. |
+| 5 | Kliknij „Ustawienia”. | Tabela 9 ustawień: pozycja F (domyślnie A), wysokość RTH (100 m), akcja po utracie sygnału (RTH), rodzaj RTH (Zadany) itd.; pola bez źródła z oznaczeniem ILUSTRACYJNE; odwołanie do sekcji „Do sprawdzenia w aplikacji na zestawie 4T” w bsp-4t.md. „Zamknij ustawienia” chowa tabelę. |
+| 6 | „Zakończ lot →” (ekran „4. Omówienie”), potem zakładka „5. Panel instruktora”. | Zaślepki bloków omówienia; panel instruktora z blokami, katalogiem sytuacji wyszarzonym („brak przypisanej kategorii”) i odległością od terenu „— m (wymaga NMT)”. |
+| 7 | Nazwy producenta: przejrzyj wszystkie ekrany. | Nigdzie nie ma nazwy producenta ani nazw modeli; etykieta kontrolera: „kontroler USB (port szeregowy)”. |
+| 8 | Panel instruktora → „Włącz nakładkę szkoleniową”. Przejdź na ekran „3. Lot”. Potem wróć i wyłącz. Powtórz dla kategorii „szczególna” (ekran 1). | Domyślnie nakładka **wyłączona**. Po włączeniu na ekranie lotu (na zaślepce kamery) pojawia się ramka: dla otwartej „Odległość od najbliższego punktu terenu — m · limit 120 m” (atrapa – wymaga NMT), dla szczególnej „Obszar operacji” i „Bufor” – „do uzupełnienia”. Telemetria „4T” się nie zmienia. W panelu instruktora zawsze widać podgląd obu wariantów. |
+
+Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odświeżeniu strony wracają ustawienia domyślne.
+
+**Znane ograniczenia makiety P2:** wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; etykiety trybu „F / N / S” w makiecie, a symulator nadal ma C / N / S do P3; `index.html` i podpowiedzi w `app.js` nie zostały zmienione (P3).
+
 ## Znane ograniczenia
 
 - Tryby **C / N / S** zamiast F / N / S (T/A) – zmiana w P3.
@@ -84,3 +103,4 @@ RTH – **nie działa** w tej wersji (brak funkcji; plan: P11).
 | Krok P | Co nowego sprawdzić ręcznie |
 |---|---|
 | P1 | nic w przeglądarce – tylko `npm test` (rdzeń niepodłączony do interfejsu) |
+| P2 | makieta interfejsu `/makieta-p2.html` – sekcja „Makieta P2” (kroki 1–8, w tym nakładka szkoleniowa w obu wariantach); symulator (`/`) bez zmian |
