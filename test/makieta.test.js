@@ -113,12 +113,15 @@ describe('makieta P2', () => {
     expect(byId.spd).toBe('Prędkość pozioma (SPD)');
     expect(byId.ws).toBe('Prędkość wiatru (WS)');
     expect(byId.amsl).toBe('Wysokość nad poziomem morza (AMSL)');
-    expect(byId.h).toBe('Wysokość względem startu (H)');
+    expect(byId.alt).toBe('Wysokość względem startu (ALT)');
+    expect(byId.d).toBe('Odległość od punktu startu (D)');
+    expect(data.TELEMETRY.find((t) => t.id === 'amsl').hint).toContain('w aplikacji: ASL');
+    expect(Object.keys(byId)).not.toContain('h');
   });
 
   it('skrót AGL tylko w nakładce szkoleniowej, nie na ekranie pilota', () => {
     const pilot = strings([data.FLIGHT_BAR, data.TELEMETRY, data.TELEMETRY_OTHER, data.TELEMETRY_NOTE, data.COMPASS,
-      data.CONTROLLER_BUTTONS, data.OBSTACLE_INDICATOR, data.SETTINGS, data.MESSAGES]);
+      data.CONTROLLER_BUTTONS, data.SETTINGS, data.MESSAGES]);
     for (const t of pilot) expect(t, t).not.toMatch(/\bAGL\b/);
     expect(strings(data.OVERLAY.variants.open).join(' ')).toMatch(/\bAGL\b/);
     expect(strings(data.OVERLAY.variants.special).join(' ')).not.toMatch(/\bAGL\b/);
@@ -126,15 +129,45 @@ describe('makieta P2', () => {
     expect(flight).not.toMatch(/\bAGL\b/);
   });
 
-  it('kompas: kurs trzycyfrowy, cztery kierunki przeszkód ze stanem NA, polska nazwa trybu omijania', () => {
+  it('kompas: kurs trzycyfrowy, strony świata, punkt startu „H”, kontroler; środek bez napisów; ikona drona', () => {
     const c = data.COMPASS;
     expect(String(c.heading).padStart(3, '0')).toMatch(/^\d{3}$/);
     expect(c.cardinals).toEqual(['N', 'E', 'S', 'W']);
-    expect(c.obstacles).toHaveLength(4);
-    for (const o of c.obstacles) expect(o.state).toBe('NA');
-    expect(c.modeLabel).toBe('Omijanie');
+    expect(c.home.symbol).toBe('H');
+    expect(c.pilot.label).toBe('kontroler');
     expect(c.note).toContain('ILUSTRACYJNE');
     const flight = mainJs.slice(mainJs.indexOf('function screenFlight'), mainJs.indexOf('// ---------- 4'));
     expect(flight).toContain('compass()');
+    const fn = mainJs.slice(mainJs.indexOf('function droneIcon'), mainJs.indexOf('function tiles'));
+    // ikona: cztery kółka (śmigła), grot strzałki, obrót wg kursu
+    expect((fn.match(/class="c-prop/g) || []).length).toBe(4);
+    expect(fn).toContain('c-arrow');
+    expect(fn).toContain('rotate(${COMPASS.heading}');
+    // środek: między ikoną drona a końcem svg nie ma tekstu
+    const svgPart = fn.slice(fn.indexOf('<svg'), fn.indexOf('</svg>'));
+    expect(svgPart.split('c-drone-icon')[0]).not.toMatch(/class="c-(mode|na)"/);
+    expect(fn).not.toMatch(/c-mode|c-na/);
+  });
+
+  it('brak elementów przeszkód w makiecie (stany NA / OFF / TOF, ramki, pasek, nazwa trybu) – wracają w P11', () => {
+    expect(data.OBSTACLE_INDICATOR).toBeUndefined();
+    for (const k of ['obstacles', 'modeLabel', 'noData']) expect(data.COMPASS[k], k).toBeUndefined();
+    const shown = strings([data.COMPASS, data.TELEMETRY, data.TELEMETRY_OTHER, data.TELEMETRY_NOTE, data.FLIGHT_BAR, data.CONTROLLER_BUTTONS]);
+    for (const t of shown) {
+      expect(t, t).not.toMatch(/\b(NA|OFF|TOF)\b/);
+      expect(t, t).not.toMatch(/przeszk/i);
+    }
+    const flight = mainJs.slice(mainJs.indexOf('function screenFlight'), mainJs.indexOf('// ---------- 4'));
+    expect(flight).not.toMatch(/obstacle|przeszk/i);
+  });
+
+  it('kafelki: półprzezroczyste (krycie 80%) i wyśrodkowane; kompas mniejszy niż 200 px', () => {
+    const css = read('src/makieta/makieta.css');
+    const tile = css.slice(css.lastIndexOf('.tile {'));
+    expect(tile).toMatch(/rgba\([^)]*,\s*0\.8\)/);
+    expect(tile).toMatch(/align-items:\s*center/);
+    expect(tile).toMatch(/text-align:\s*center/);
+    expect(css).toMatch(/\.compass svg \{ width: 1[0-9]{2}px/);
+    expect(mainJs).toMatch(/class: 'band'[\s\S]*tcol[\s\S]*compass\(\)[\s\S]*tcol/);
   });
 });

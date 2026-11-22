@@ -2,7 +2,7 @@
 import {
   AREAS, CATEGORIES, CATEGORY_LATER, CONTROLLERS, CONTROLLER_BUTTONS, DEBRIEF_BLOCKS, FLIGHT_BAR,
   GUGIK_NOTICE, INSTRUCTOR_BLOCKS, KK_RPA52_CONDITIONS, KK_RPA52_PROCEDURE, MESSAGES, MOCKUP_BADGE,
-  OBSTACLE_INDICATOR, OVERLAY, PROFILES, PROFILE_BASIS_NOTE, SETTINGS, SETTINGS_REF, STAN_NA,
+  OVERLAY, PROFILES, PROFILE_BASIS_NOTE, SETTINGS, SETTINGS_REF, STAN_NA,
   COMPASS, TELEMETRY, TELEMETRY_NOTE, TELEMETRY_OTHER, UI, ZONES_AREA1, ZONES_DISCLAIMER, profileAvailability,
 } from './data.js';
 
@@ -166,50 +166,62 @@ function overlayBlock(categoryId, { preview } = {}) {
 }
 
 // ---------- kompas (wskaźnik położenia) ----------
+// Ikona drona rysowana od zera: sylwetka X, cztery kółka (śmigła), przód – grot strzałki w kolorze akcentu.
+function droneIcon() {
+  return `<g class="c-drone-icon" transform="rotate(${COMPASS.heading} 100 100)">
+    <line x1="82" y1="118" x2="118" y2="82" class="c-arm"/><line x1="118" y1="118" x2="82" y2="82" class="c-arm"/>
+    <circle cx="80" cy="120" r="9" class="c-prop"/><circle cx="120" cy="120" r="9" class="c-prop"/>
+    <circle cx="80" cy="80" r="9" class="c-prop front"/><circle cx="120" cy="80" r="9" class="c-prop front"/>
+    <rect x="92" y="92" width="16" height="16" rx="4" class="c-body"/>
+    <polygon points="100,56 110,76 100,70 90,76" class="c-arrow"/>
+  </g>`;
+}
+
 function compass() {
   const c = COMPASS;
-  const R = 70;
+  const R = 74;
   const pt = (deg, r) => {
-    const a = ((deg - c.heading) * Math.PI) / 180;
+    const a = (deg * Math.PI) / 180;
     return [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
   };
   let g = '';
   for (let d = 0; d < 360; d += c.tickEvery) {
     const [x1, y1] = pt(d, R);
-    const [x2, y2] = pt(d, d % c.numberEvery === 0 ? R - 9 : R - 5);
+    const [x2, y2] = pt(d, d % c.numberEvery === 0 ? R - 8 : R - 4);
     g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="c-tick"/>`;
     if (d % 90 === 0) {
-      const [tx, ty] = pt(d, R + 10);
-      g += `<text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" class="c-card">${c.cardinals[d / 90]}</text>`;
-    } else if (d % c.numberEvery === 0) {
-      const [tx, ty] = pt(d, R - 17);
-      g += `<text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" class="c-num">${d / 10}</text>`;
+      const [tx, ty] = pt(d, R + 11);
+      g += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" class="c-card">${c.cardinals[d / 90]}</text>`;
     }
   }
-  const [hx, hy] = pt(c.home.bearing, R - 28);
-  const [px, py] = pt(c.pilot.bearing, R - 28);
-  g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="4" class="c-home"/>`;
-  g += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" class="c-pilot"/>`;
-  const slots = [[100, 62], [138, 100], [100, 144], [62, 100]];
-  c.obstacles.forEach((o, i) => {
-    g += `<text x="${slots[i][0]}" y="${slots[i][1]}" class="c-na"><title>${o.dir}</title>${o.state}</text>`;
-  });
+  const [hx, hy] = pt(c.home.bearing, R - 14);
+  const [px, py] = pt(c.pilot.bearing, R - 14);
+  g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7" class="c-home"/>`;
+  g += `<text x="${hx.toFixed(1)}" y="${(hy + 3.5).toFixed(1)}" class="c-home-t">${c.home.symbol}</text>`;
+  g += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" class="c-pilot"/>`;
   const svg = `<svg viewBox="0 0 200 200" role="img" aria-label="${c.title}">
-    <circle cx="100" cy="100" r="${R + 18}" class="c-bg"/>
-    <circle cx="100" cy="100" r="${R}" class="c-ring"/>${g}
-    <polygon points="100,86 108,112 100,106 92,112" class="c-drone"/>
-    <text x="100" y="128" class="c-mode">${c.modeLabel}</text>
-    <polygon points="100,16 95,6 105,6" class="c-top"/>
+    <circle cx="100" cy="100" r="${R + 20}" class="c-bg"/>
+    <circle cx="100" cy="100" r="${R}" class="c-ring"/>${g}${droneIcon()}
   </svg>`;
-  const wrap = h('div', { class: 'compass' },
-    h('div', { class: 'c-head' }, String(c.heading).padStart(3, '0'), h('span', { class: 'muted small' }, ` ${c.headingLabel}`)));
   const holder = h('div');
   holder.innerHTML = svg;
-  wrap.append(holder,
-    h('div', { class: 'small muted' }, c.title, ' ', badge(c.logika), ' ', h('span', { class: 'illus' }, 'ILUSTRACYJNE')),
-    h('ul', { class: 'small muted' }, c.legend.map((l) => h('li', null, l))),
-    h('p', { class: 'small muted' }, c.note));
-  return wrap;
+  return h('div', { class: 'compass' },
+    h('div', { class: 'c-head' }, String(c.heading).padStart(3, '0'), h('span', { class: 'muted small' }, ` ${c.headingLabel}`)),
+    holder);
+}
+
+// Podpis kompasu i uwagi do etykiet – pod ekranem kamery (poza pasem telemetrii).
+function telemetryNotes() {
+  const c = COMPASS;
+  return h('div', { class: 'small muted tnotes' },
+    h('div', null, c.title, ' ', badge(c.logika), ' ', h('span', { class: 'illus' }, 'ILUSTRACYJNE'), ' ', c.note),
+    h('ul', null, c.legend.map((l) => h('li', null, l))),
+    h('ul', null, [...TELEMETRY, ...TELEMETRY_OTHER].filter((t) => t.hint).map((t) => h('li', null, `${t.label}: ${t.hint}`))));
+}
+
+function tiles(side) {
+  return [...TELEMETRY, ...TELEMETRY_OTHER].filter((t) => t.side === side).map((t) => h('div', { class: 'tile', title: t.hint },
+    h('span', { class: 'tl' }, t.label), h('b', null, t.value), badge(t.logika)));
 }
 
 // ---------- 3 – lot ----------
@@ -236,16 +248,16 @@ function screenFlight() {
     h('div', { class: 'flight' },
       h('div', { class: 'camera' },
         h('div', { class: 'muted' }, f.camera, ' ', badge('P15')),
-        h('div', { class: 'obstacle' }, OBSTACLE_INDICATOR.label, ' ', badge(OBSTACLE_INDICATOR.logika)),
-        state.overlayEnabled ? overlayBlock(state.category) : null),
+        state.overlayEnabled ? overlayBlock(state.category) : null,
+        h('div', { class: 'band' },
+          h('div', { class: 'tcol' }, tiles('left')),
+          compass(),
+          h('div', { class: 'tcol' }, tiles('right')))),
       h('div', { class: 'buttons' },
         CONTROLLER_BUTTONS.map((b) => h('button', {
           onclick: b.id === 'settings' ? () => { state.settingsOpen = !state.settingsOpen; render(); } : null,
         }, b.label, h('span', { class: 'mock' }, MOCKUP_BADGE(b.logika)))))),
-    h('div', { class: 'telemetry' },
-      compass(),
-      [...TELEMETRY, ...TELEMETRY_OTHER].map((t) => h('div', { class: 'tile', title: t.hint },
-        h('span', { class: 'muted' }, t.label, t.hint ? ` – ${t.hint}` : ''), h('b', null, t.value), badge(t.logika)))),
+    telemetryNotes(),
     h('p', { class: 'muted small' }, TELEMETRY_NOTE),
     state.settingsOpen ? settings : null,
     h('h3', null, f.messages), msgs,

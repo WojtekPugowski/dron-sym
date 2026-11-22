@@ -163,6 +163,10 @@ Profil drona = model + akcesoria (decyzja z 21.11.2026). Zestaw C5: spadochron F
 | 8 | Prędkości w trybie N | maksymalne prędkości poziome i pionowe w N | „do uzupełnienia” – brak na stronie spec. i w instrukcji (sekcja „Osiągi” wyżej) |
 | 9 | Utrata GNSS i wizji | zachowanie w N i S przy utracie GNSS i wizji | opis ogólny: automatyczne ATTI, gdy wizja niedostępna i GNSS słaby (s. 25); w S wizja wyłączona (s. 26); szczegóły – brak ([tryby-lotu.md](tryby-lotu.md)) |
 | 10 | Lądowanie (dla P9) | od jakiej wysokości dron zwalnia przy ziemi i do jakiej prędkości | brak w źródłach; przy wyłączonej wizji dron nie zwalnia samoczynnie (s. 45); ochrona przy lądowaniu – komunikat na 0,5 m (s. 44) – [start-ladowanie.md](start-ladowanie.md) |
+| 11 | Telemetria – skrót „D” | skrót odległości od punktu startu w aplikacji | instrukcja: „Home Point Distance” (s. 60), bez skrótu; na zrzucie brak – [telemetria-4t.md](telemetria-4t.md) |
+| 12 | Telemetria – „0°” na zrzucie | co oznacza wartość „0°” w lewej kolumnie telemetrii (nie przypisano do gimbala – decyzja z 22.11.2026) | instrukcja wymienia „Gimbal Tilt” (s. 61) osobno; przypisanie do „0°” – brak |
+| 13 | Telemetria – jednostki VS i WS | jednostki prędkości pionowej i prędkości wiatru | zrzut nie podpisuje; instrukcja nie podaje (s. 61) |
+| 14 | Telemetria – AMSL (w aplikacji ASL) | układ odniesienia wysokości nad poziomem morza we wskaźniku (np. EGM96) | instrukcja: „Altitude (ASL)” bez opisu (s. 61); w ustawieniach tras „ASL (EGM96)” (s. 85) – przed P12 |
 
 ## Parametry ilustracyjne w symulatorze (`verified: false`)
 
