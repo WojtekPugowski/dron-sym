@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 21.11.2026.**
+**Stan na 22.11.2026.**
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -39,6 +39,13 @@
 | 21.11.2026 | Mapa: obszar ćwiczeń – **Kraków i okolice**. Scena 1×1 km z 1.0.0 zostaje jako obszar testowy bez georeferencji. Warunki danych GUGiK – [zrodla.md](zrodla.md). | Wybór obszarów należał do właściciela. | polecenie właściciela, 21.11.2026 |
 | 21.11.2026 | Strefy geograficzne: PAŻP nie publikuje stref do pobrania (ED-269) – **nie pobierać** danych z dronemap.pansa.pl automatycznie. W symulatorze typ „strefa szkoleniowa” z oznaczeniem „dane szkoleniowe, nie do planowania lotów” i krok „sprawdzenie stref przed lotem”. Treść stref – do uzupełnienia ręcznie przez właściciela. | Brak oficjalnego pliku do pobrania; dane w symulatorze nie mogą udawać danych operacyjnych. | polecenie właściciela, 21.11.2026 |
 | 21.11.2026 | Kolejność planu bez zmian (P2 – makieta interfejsu). DJI RC Plus 2 – test na sprzęcie u właściciela; instrukcji testu nie przygotowywać. | Polecenie właściciela. | polecenie właściciela, 21.11.2026 |
+| 22.11.2026 | Źródło danych GUGiK: aplikacja **zawsze** wyświetla napis „Źródło danych: GUGiK, geoportal.gov.pl, stan na DD.MM.RRRR” – data = data odczytu danych. Dalszych poszukiwań warunków (nazwa licencji) teraz nie prowadzić. | Podanie źródła i daty danych przestrzennych; zamyka kwestię wymogu podania źródła. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | NMPT (EVRF2007, lata 2018–2021) **wystarcza na start**. Ręczne poprawki przeszkód (`Obstacle.origin = 'reczny'`) tylko w wybranych obszarach ćwiczeń. | Aktualność NMPT akceptowalna dla szkolenia; zamyka kwestię aktualności NMPT dla Krakowa. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | Obszary ćwiczeń: na start **jeden obszar**. Obszar 1: **Przybysławice** (okolice Krakowa). Punkt odniesienia = środek obszaru: **50.155191755, 19.907535648** (WGS84, EPSG:4326, kolejność szer., dł.; DMS: 50°9'18.69"N, 19°54'27.128"E). Kwadrat **2,5 × 2,5 km** (6,25 km² – w limicie WCS 7 km², jeden fragment). Rola punktu (środek) i wielkość obszaru – **założenie, do potwierdzenia przez właściciela**. | Uszczegółowienie wpisu „Kraków i okolice” z 21.11.2026. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | Zapis współrzędnych w całym projekcie (dane, konfiguracja, dokumentacja): format Google – stopnie dziesiętne „szer., dł.”, WGS84 (EPSG:4326). PUWG 1992 (EPSG:2180) – **tylko obliczany wewnętrznie** do pracy z danymi GUGiK, nie jako zapis źródłowy. Zastępuje zapis punktu zaczepienia „w EPSG:2180 i w szer./dł.” z 21.11.2026. | Jeden zapis źródłowy, łatwy do sprawdzenia w mapach internetowych. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | Strefy szkoleniowe: typy stref i odniesienie wysokości (nad terenem – AGL / nad poziomem morza – AMSL) **jak na mapie PAŻP**, zapisywane przy każdej strefie (wpis ręczny, bez pobierania danych). Domyślnie strefy **tylko na mapie przed lotem** – kursant musi znać swoją lokalizację i strefy PRZED startem (krok „sprawdzenie stref przed lotem”, P16). Ostrzeżenie o wlocie w strefę w locie – **opcja** włączana przez instruktora / w ustawieniach, **domyślnie wyłączona**. | Ćwiczenie nawyku sprawdzania stref przed lotem; dron nie wymusza przepisów. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | Profil „Mini4”: **tylko kategoria otwarta** (bramka (a) dla profili – niedostępny w kategorii szczególnej, wyszarzony z przyczyną). | Zakres szkolenia na „Mini4”. | polecenie właściciela, 22.11.2026 |
+| 22.11.2026 | Sytuacja awaryjna **bez przypisanej kategorii** (`Emergency.categories` puste): **niedostępna** – w panelu instruktora wyszarzona z przyczyną „brak przypisanej kategorii”, w losowaniu pomijana. | Uzupełnienie bramki (a); kategorie przypisuje właściciel. | polecenie właściciela, 22.11.2026 |
 
 ## Otwarte kwestie
 
@@ -50,9 +57,10 @@
 | 21.11.2026 | Progi baterii, domyślne limity wysokości i odległości, tryb T – sprawdzenie w aplikacji producenta. | [bsp-4t.md](bsp-4t.md), [tryby-lotu.md](tryby-lotu.md) | otwarte |
 | 21.11.2026 | Zestaw C5 (spadochron): dokumentacja producenta – wyzwalanie, niezależne łącze, minimalna wysokość, prędkość opadania, silniki po wyzwoleniu, komunikaty, MTOM. | [bsp-4t.md](bsp-4t.md), [przepisy.md](przepisy.md) | otwarte |
 | 21.11.2026 | Podstawa prawna FTS: C6 – 2019/945 cz. 17 pkt 5; C5 – 2019/945 cz. 16 – potwierdzić w EUR-Lex. | [przepisy.md](przepisy.md) | otwarte |
-| 21.11.2026 | Geoportal GUGiK: warunki odczytane 21.11.2026 (bezpłatne, „dowolne wykorzystanie”, NMPT dostępny). Do sprawdzenia: wymóg podania źródła, aktualność NMPT dla Krakowa, adresy usług WCS (GetCapabilities). | [zrodla.md](zrodla.md) | częściowo zamknięte |
+| 21.11.2026 | Geoportal GUGiK: adresy usług WCS – potwierdzić przez GetCapabilities przed pobraniem (wymóg podania źródła i aktualność NMPT – zamknięte decyzjami z 22.11.2026). | [zrodla.md](zrodla.md) | otwarte |
 | 21.11.2026 | Profil „4T + zestaw C5” tylko w kategorii szczególnej – potwierdzić podstawę w przepisach. | [przepisy.md](przepisy.md) | otwarte |
-| 21.11.2026 | Treść stref szkoleniowych (nazwy, granice, wysokości, warunki) – do uzupełnienia ręcznie przez właściciela. | [../architektura-fizyki.md](../architektura-fizyki.md) | otwarte |
+| 21.11.2026 | Treść stref szkoleniowych obszaru 1 (nazwy, granice, wysokości, warunki) – do uzupełnienia ręcznie przez właściciela; typy i odniesienie wysokości – jak na mapie PAŻP (decyzja z 22.11.2026). | [../architektura-fizyki.md](../architektura-fizyki.md) | otwarte |
+| 22.11.2026 | Obszar 1 Przybysławice: rola punktu odniesienia (środek obszaru) i wielkość 2,5 × 2,5 km – założenie, do potwierdzenia przez właściciela. | [../architektura-fizyki.md](../architektura-fizyki.md) | otwarte |
 
 ## Źródła
 

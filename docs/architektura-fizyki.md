@@ -2,7 +2,7 @@
 
 **Cel pliku:** projekt architektury etapu „fizyka 4T” – warstwy kroku symulacji, typy danych, zdarzenia, polecenia instruktora, katalog sytuacji awaryjnych z bramkami dostępności, profile z akcesoriami, wejście, panel instruktora, mapa i teren, parametry i plan wdrożenia. **Dokument – bez implementacji.**
 
-**Stan na 21.11.2026.** Wersja kodu: 1.0.0 (bez zmian). Uwzględnia wszystkie decyzje właściciela z 21.11.2026 ([decyzje.md](wiedza/decyzje.md)).
+**Stan na 22.11.2026.** Wersja kodu: 1.0.0 (bez zmian). Uwzględnia decyzje właściciela z 21.11.2026 i 22.11.2026 ([decyzje.md](wiedza/decyzje.md)).
 
 Podstawa: `CLAUDE.md`, [docs/wiedza/](wiedza/) – zwłaszcza [decyzje.md](wiedza/decyzje.md), [tryby-lotu.md](wiedza/tryby-lotu.md), [bsp-4t.md](wiedza/bsp-4t.md), [start-ladowanie.md](wiedza/start-ladowanie.md), [komunikaty.md](wiedza/komunikaty.md), [przepisy.md](wiedza/przepisy.md). Odwołania do instrukcji producenta: „instr. s. N” (DJI Matrice 4 Series User Manual v1.0 2025.01); do strony danych technicznych: „spec.”.
 
@@ -253,7 +253,7 @@ interface DroneProfile {
   // wynik złożenia modelu i akcesoriów:
   massG: number; uasClass: string; equipment: Equipment[];
   modes: Array<'F'|'N'|'S'> | Array<'A'|'N'|'S'>;  // 4T: F/N/S; Mini4: A (dodatek symulatora, zastępuje C)/N/S
-  allowedCategories: FlightCategory[];  // „4T + zestaw C5”: ['szczegolna'] – do potwierdzenia w przepisy.md
+  allowedCategories: FlightCategory[];  // „4T + zestaw C5”: ['szczegolna'] – do potwierdzenia w przepisy.md; „Mini4”: ['otwarta'] (decyzja z 22.11.2026)
 }
 
 type FlightCategory = 'otwarta' | 'szczegolna';
@@ -262,6 +262,7 @@ interface ExerciseSession {
   profileId: string;                  // profil musi mieć flightCategory w allowedCategories
   areaId: string;                     // obszar ćwiczeń (sekcja 7)
   zonesChecked: boolean;              // krok „sprawdzenie stref przed lotem” (sekcja 7.1)
+  zoneWarningsInFlight: boolean;      // ostrzeżenie o wlocie w strefę w locie – opcja instruktora / ustawień, domyślnie false (sekcja 7.1)
   selfStudy: boolean;                 // „Samokształcenie” włączone przed startem
   seed: number;
   maxConcurrentEmergencies: number;   // interfejs: domyślnie 1; silnik: dowolnie
@@ -337,7 +338,7 @@ interface Emergency {
   id: string;                         // stały między wersjami (np. 'AW-ATTI-01')
   namePl: string;
   description: string;
-  categories: Array<'A1'|'A2'|'A3'|'STS-01'>;  // przypisuje właściciel (dydaktycznie), później weryfikacja z przepisy.md; bramka używa tylko grupy
+  categories: Array<'A1'|'A2'|'A3'|'STS-01'>;  // przypisuje właściciel (dydaktycznie), później weryfikacja z przepisy.md; bramka używa tylko grupy; puste = sytuacja niedostępna
   difficulty: number | null;          // decyzja właściciela w etapie 6 – do tego czasu null
   assessment: string[] | null;        // kryteria oceny – etap 6, do tego czasu null
   weight: number;                     // waga losowania (≥ 0; 0 = tylko instruktor)
@@ -367,12 +368,12 @@ Dwie **twarde bramki** – obowiązują przy losowaniu i u instruktora:
 
 | Bramka | Warunek dostępności | Źródło danych |
 |---|---|---|
-| (a) Kategoria lotu – **tylko grupa** | grupa `ExerciseSession.flightCategory` występuje w `Emergency.categories` (otwarta = dowolna z A1/A2/A3, szczególna = STS-01) | wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii |
+| (a) Kategoria lotu – **tylko grupa** | grupa `ExerciseSession.flightCategory` występuje w `Emergency.categories` (otwarta = dowolna z A1/A2/A3, szczególna = STS-01); puste `categories` → niedostępna z przyczyną „brak przypisanej kategorii” (decyzja z 22.11.2026) | wybór przy rozpoczęciu ćwiczenia; niewidoczna w telemetrii |
 | (b) Wyposażenie | każdy element `Emergency.requiredEquipment` jest w `DroneProfile.equipment` | profil = model + akcesoria |
 
-Ta sama bramka (a) obowiązuje przy wyborze profilu: „4T + zestaw C5” – tylko kategoria szczególna (do potwierdzenia w przepisy.md); niedostępny profil wyszarzony z przyczyną.
+Ta sama bramka (a) obowiązuje przy wyborze profilu: „4T + zestaw C5” – tylko kategoria szczególna (do potwierdzenia w przepisy.md); „Mini4” – tylko kategoria otwarta (decyzja z 22.11.2026); niedostępny profil wyszarzony z przyczyną.
 
-Niedostępna sytuacja: w panelu instruktora **wyszarzona z przyczyną** (np. „wymaga FTS”, „tylko kategoria szczególna”) i nie da się jej włączyć; w losowaniu pomijana. Warunki wstępne (`preconditions`) są osobne od bramek – niespełnione → sytuacja chwilowo niedostępna (np. dron na ziemi).
+Niedostępna sytuacja: w panelu instruktora **wyszarzona z przyczyną** (np. „wymaga FTS”, „tylko kategoria szczególna”, „brak przypisanej kategorii”) i nie da się jej włączyć; w losowaniu pomijana. Warunki wstępne (`preconditions`) są osobne od bramek – niespełnione → sytuacja chwilowo niedostępna (np. dron na ziemi).
 
 | Źródło wyzwolenia | Kiedy | Wybór |
 |---|---|---|
@@ -428,15 +429,18 @@ type TransportMsg =
 
 ## 7. Mapa i teren
 
-- Scena **georeferencyjna**: punkt zaczepienia obszaru podany w PUWG 1992 (EPSG:2180) i w szer./dł. geograficznej (WGS 84); w symulacji **układ lokalny w metrach** (x – wschód, z – południe lub północ wg konwencji sceny, y – w górę). Przeliczenie EPSG:2180 ↔ szer./dł. – z definicji układu ze źródła (nie z pamięci; [zrodla.md](wiedza/zrodla.md)).
-- Źródło terenu: **Geoportal GUGiK** – ortofotomapa (tekstura) i NMT (wysokości terenu); przeszkody z **NMPT − NMT** (dostępność NMPT do sprawdzenia).
-- Obszar ćwiczeń: **Kraków i okolice** (decyzja z 21.11.2026). Fragmenty pobierane **raz** i serwowane statycznie z aplikacji – wg stron Geoportalu (21.11.2026) dane są bezpłatne i „możliwe do dowolnego wykorzystania”; NMPT dostępny; wymóg podania źródła i aktualność NMPT – do sprawdzenia ([zrodla.md](wiedza/zrodla.md)). Narzędzie WCS w Geoportalu: maks. 7 km² naraz – większy obszar z kilku fragmentów.
+- Scena **georeferencyjna**: punkt odniesienia obszaru zapisany **wyłącznie** w WGS84 (EPSG:4326) w formacie Google – stopnie dziesiętne „szer., dł.” (decyzja z 22.11.2026). PUWG 1992 (EPSG:2180) – **tylko obliczany wewnętrznie** do pracy z danymi GUGiK (zapytania WCS, rastry), nie jako zapis źródłowy. W symulacji **układ lokalny w metrach** (x – wschód, z – południe lub północ wg konwencji sceny, y – w górę). Przeliczenie WGS84 → EPSG:2180 – z definicji układu ze źródła (nie z pamięci; [zrodla.md](wiedza/zrodla.md)).
+- Źródło terenu: **Geoportal GUGiK** – ortofotomapa (tekstura) i NMT (wysokości terenu); przeszkody z **NMPT − NMT**. NMPT (EVRF2007, 2018–2021) **wystarcza na start**; ręczne poprawki przeszkód (`origin: 'reczny'`) tylko w wybranych obszarach ćwiczeń (decyzja z 22.11.2026).
+- Obszar ćwiczeń: **Kraków i okolice** (decyzja z 21.11.2026); na start **jeden obszar** (22.11.2026):
+  - **Obszar 1 – Przybysławice** (okolice Krakowa): punkt odniesienia = środek obszaru **50.155191755, 19.907535648** (WGS84; DMS: 50°9'18.69"N, 19°54'27.128"E); kwadrat **2,5 × 2,5 km** (6,25 km² – jeden fragment WCS). Rola punktu i wielkość – założenie, **do potwierdzenia przez właściciela**.
+- Fragmenty pobierane **raz** i serwowane statycznie z aplikacji – wg stron Geoportalu (21.11.2026) dane są bezpłatne i „możliwe do dowolnego wykorzystania”. Narzędzie WCS w Geoportalu: maks. 7 km² naraz – większy obszar z kilku fragmentów.
+- Aplikacja **zawsze wyświetla** napis „Źródło danych: GUGiK, geoportal.gov.pl, stan na DD.MM.RRRR” – data = data odczytu danych (`RasterLayer.downloadedAt`; decyzja z 22.11.2026, [zrodla.md](wiedza/zrodla.md)).
 - Scena 1×1 km z przeszkodami (1.0.0) zostaje jako **obszar testowy bez georeferencji**.
 
 ```ts
-interface GeoAnchor {
-  epsg2180: { x: number; y: number };          // m, PUWG 1992 (oznaczenia osi wg definicji układu)
-  wgs84: { lat: number; lon: number };         // °
+interface GeoAnchor {                          // punkt odniesienia = środek obszaru (obszar 1 – założenie do potwierdzenia)
+  wgs84: { lat: number; lon: number };         // °, zapis źródłowy: stopnie dziesiętne „szer., dł.”
+  epsg2180?: { x: number; y: number };         // m, PUWG 1992 – tylko obliczany z wgs84, nie zapisywany w danych źródłowych
   heightAmsl: number | null;                    // m – z NMT w punkcie zaczepienia
 }
 interface RasterLayer {                         // ortofotomapa / NMT / NMPT
@@ -444,8 +448,8 @@ interface RasterLayer {                         // ortofotomapa / NMT / NMPT
   file: string;                                 // ścieżka w zasobach statycznych
   resolutionM: number;                          // rozmiar piksela – z metadanych źródła
   bounds: { minX: number; minZ: number; maxX: number; maxZ: number };  // m, układ lokalny
-  source: string; downloadedAt: string;         // stan danych (DD.MM.RRRR)
-  license: string | null;                       // do sprawdzenia
+  source: string; downloadedAt: string;         // data odczytu danych (DD.MM.RRRR) – w napisie „Źródło danych: GUGiK, geoportal.gov.pl, stan na …”
+  license: string | null;                       // nazwa licencji – teraz nie ustalana (decyzja z 22.11.2026)
 }
 interface Obstacle {                            // z NMPT − NMT (lub ręcznie)
   id: string; kind: 'budynek' | 'drzewa' | 'linia' | 'inne';
@@ -454,9 +458,9 @@ interface Obstacle {                            // z NMPT − NMT (lub ręcznie)
   origin: 'nmpt-nmt' | 'reczny';
 }
 interface ExerciseArea {
-  id: string; namePl: string;
+  id: string; namePl: string;                   // obszar 1: 'przybyslawice', „Przybysławice”
   anchor: GeoAnchor;
-  sizeM: { x: number; z: number };
+  sizeM: { x: number; z: number };              // obszar 1: 2500 × 2500 (założenie do potwierdzenia)
   layers: RasterLayer[];
   obstacles: Obstacle[];
   takeoffPoints: Array<{ id: string; pos: { x: number; z: number }; namePl: string }>;
@@ -469,16 +473,16 @@ Układ wysokościowy danych (PL-EVRF2007-NH albo PL-KRON86-NH) zapisywany w `Ras
 
 ### 7.1. Strefy szkoleniowe
 
-PAŻP nie publikuje stref do pobrania (ED-269) – **żadnego automatycznego pobierania** z dronemap.pansa.pl. Strefy w symulatorze to dane szkoleniowe wpisywane ręcznie przez właściciela; treść – do uzupełnienia.
+PAŻP nie publikuje stref do pobrania (ED-269) – **żadnego automatycznego pobierania** z dronemap.pansa.pl. Strefy w symulatorze to dane szkoleniowe wpisywane ręcznie przez właściciela; treść – do uzupełnienia. Typy stref i odniesienie wysokości (nad terenem – AGL / nad poziomem morza – AMSL) – **jak na mapie PAŻP**, zapisywane przy każdej strefie (decyzja z 22.11.2026).
 
 ```ts
 interface TrainingZone {
   id: string;
   namePl: string;
-  zoneType: string;                    // typ strefy – słownik do uzupełnienia przez właściciela
-  boundary: Array<{ lat: number; lon: number }>;   // granice (WGS 84); przeliczane do układu lokalnego
-  lowerM: number | null; upperM: number | null;    // wysokości; odniesienie (AGL / AMSL) w polu niżej
-  altitudeRef: 'AGL' | 'AMSL' | null;
+  zoneType: string;                    // typ strefy jak na mapie PAŻP (wpis ręczny właściciela)
+  boundary: Array<{ lat: number; lon: number }>;   // granice (WGS84, stopnie dziesiętne „szer., dł.”); przeliczane do układu lokalnego
+  lowerM: number | null; upperM: number | null;    // wysokości; odniesienie w polu niżej
+  altitudeRef: 'AGL' | 'AMSL' | null;  // jak na mapie PAŻP, przy każdej strefie
   conditions: string;                  // warunki (np. zgoda, godziny) – tekst
   validAsOf: string;                   // „stan na” DD.MM.RRRR
   disclaimer: 'dane szkoleniowe, nie do planowania lotów';  // stałe oznaczenie, pokazywane zawsze
@@ -486,7 +490,7 @@ interface TrainingZone {
 }
 ```
 
-Krok **„sprawdzenie stref przed lotem”**: w przebiegu ćwiczenia przed startem kursant ogląda strefy szkoleniowe obszaru (mapa + lista z oznaczeniem „dane szkoleniowe, nie do planowania lotów”) i potwierdza sprawdzenie (`ExerciseSession.zonesChecked`, zdarzenie `strefy.sprawdzone`). Symulator **nie blokuje** lotu w strefie i nie wymusza ograniczeń (dron nie wymusza przepisów); przebieg i ewentualne ostrzeżenia – do decyzji właściciela.
+Krok **„sprawdzenie stref przed lotem”**: w przebiegu ćwiczenia przed startem kursant ogląda strefy szkoleniowe obszaru (mapa + lista z oznaczeniem „dane szkoleniowe, nie do planowania lotów”) i potwierdza sprawdzenie (`ExerciseSession.zonesChecked`, zdarzenie `strefy.sprawdzone`). Symulator **nie blokuje** lotu w strefie i nie wymusza ograniczeń (dron nie wymusza przepisów). Domyślnie strefy są widoczne **tylko na mapie przed lotem** – kursant musi znać swoją lokalizację i strefy PRZED startem. Ostrzeżenie o wlocie w strefę w locie – **opcja** włączana przez instruktora albo w ustawieniach (`ExerciseSession.zoneWarningsInFlight`), **domyślnie wyłączona**; treść ostrzeżenia – wyłącznie z komunikaty.md (do uzupełnienia). Decyzje z 22.11.2026.
 
 Warstwa 9 pyta teren o wysokość (`heightAt(x, z)` z NMT) i przeszkody; warstwa 4 (wizja, podczerwień 3D) korzysta z tych samych danych do wykrywania przeszkód.
 
@@ -579,6 +583,9 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 | Kolizja z przeszkodą – próg rozbicia | ILUSTRACYJNE | m/s | – |
 | Samokształcenie – okno losowania momentu sytuacji | ILUSTRACYJNE | s | decyzje.md |
 | Pobieranie WCS (Geoportal) – maks. obszar naraz | 7 | km² | zrodla.md (strony Geoportalu, 21.11.2026) |
+| Obszar 1 Przybysławice – punkt odniesienia (środek) | 50.155191755, 19.907535648 | ° (WGS84, szer., dł.) | decyzje.md (22.11.2026); rola punktu – do potwierdzenia |
+| Obszar 1 Przybysławice – wielkość | 2,5 × 2,5 (6,25 km²) | km | decyzje.md (22.11.2026) – założenie do potwierdzenia |
+| Ostrzeżenie o wlocie w strefę w locie – domyślnie | wyłączone | – | decyzje.md (22.11.2026) |
 | NMT – siatka podstawowa | 1 × 1 | m | zrodla.md |
 | NMPT – siatka (miasta / pozostałe) | 0,5 / 1 | m | zrodla.md |
 
@@ -606,7 +613,7 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 - **P2** – Makieta interfejsu: układ ekranu telemetrii 4T, przycisków ekranowych, wyboru ćwiczenia (kategoria, profil, obszar, samokształcenie) i panelu instruktora – bez logiki, do akceptacji właściciela.
 - **P3** – Profile = model + akcesoria („4T”, „4T + zestaw C5”) oraz ustawienia i tryby F/N/S (T/A, domyślnie A) zamiast C/N/S; w „Mini4” A zamiast C.
 - **P4** – Kontrolery: wspólna warstwa wejścia z osią zoomu, kreator mapowania pada, RC-N1 tylko drążki i gimbal, rozpoznanie sposobu podłączenia RC Plus 2.
-- **P5** – Mapa i teren: obszar ćwiczeń Kraków i okolice z punktem zaczepienia EPSG:2180/WGS 84, NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie; scena 1×1 km jako obszar testowy.
+- **P5** – Mapa i teren: obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 obliczany wewnętrznie), NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl, stan na DD.MM.RRRR”; scena 1×1 km jako obszar testowy.
 - **P6** – Otoczenie: wiatr stały z podmuchami, światło, GNSS (poziom 0–5), łącze, temperatura, kompas, widoczność.
 - **P7** – Czujniki ze stanem sprawności i nadpisaniem zewnętrznym oraz wybór źródła pozycji GNSS → wizja → ATTI.
 - **P8** – Regulator trybów A/N/S/T i dynamika z wiatrem i masą z profilu (dryf w ATTI, tryb niskiej prędkości w T).
@@ -617,7 +624,7 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 - **P13** – Transport (BroadcastChannel za interfejsem) i panel instruktora z poleceniami pojedynczymi.
 - **P14** – Katalog sytuacji awaryjnych z bramkami dostępności (grupa kategorii lotu, wyposażenie; także dla profili), „Samokształcenie” z ukrytym momentem i ziarnem oraz omówienie po locie.
 - **P15** – Grafika: model 3D drona, tekstury terenu z ortofotomapy, przeszkody, oświetlenie i pora dnia zgodne z otoczeniem.
-- **P16** – Strefy szkoleniowe (ręcznie wpisane przez właściciela) i krok „sprawdzenie stref przed lotem” w przebiegu ćwiczenia.
+- **P16** – Strefy szkoleniowe (ręcznie wpisane przez właściciela; typy i odniesienie wysokości jak na mapie PAŻP) i krok „sprawdzenie stref przed lotem” w przebiegu ćwiczenia (strefy tylko na mapie przed lotem); opcjonalne ostrzeżenie o wlocie w strefę w locie, domyślnie wyłączone.
 
 Poza planem: moduł STS-02 (planowanie trasy, obszar operacji, geo-caging); `WebSocketTransport`.
 
@@ -633,4 +640,4 @@ Poza planem: moduł STS-02 (planowanie trasy, obszar operacji, geo-caging); `Web
 
 ## 11. Pytania do właściciela
 
-Brak otwartych – odpowiedzi z 21.11.2026 wpisane do [decyzje.md](wiedza/decyzje.md). Kwestie do sprawdzenia (sprzęt, aplikacja, EUR-Lex, GUGiK) – sekcja „Otwarte kwestie” w decyzje.md.
+Brak otwartych – odpowiedzi z 21.11.2026 i 22.11.2026 wpisane do [decyzje.md](wiedza/decyzje.md). Kwestie do sprawdzenia (sprzęt, aplikacja, EUR-Lex, GUGiK) – sekcja „Otwarte kwestie” w decyzje.md.

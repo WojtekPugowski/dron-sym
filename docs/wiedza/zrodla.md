@@ -2,7 +2,7 @@
 
 **Cel pliku:** lista źródeł wiedzy używanych w projekcie, z rodzajem źródła. Hierarchia (z `CLAUDE.md`): przepis → ULC/PAŻP → producent → źródło wtórne.
 
-**Stan na 21.11.2026.**
+**Stan na 22.11.2026.**
 
 Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, specyfikacja, aplikacja producenta; **źródło wtórne** – opracowania i projekty osób trzecich.
 
@@ -49,17 +49,18 @@ Z obu repozytoriów wzięto wyłącznie informacje o protokole i parametry; kod 
 
 ## Dane przestrzenne
 
-Odczyt stron Geoportalu 21.11.2026 (rodzaj źródła: urzędowe – Główny Urząd Geodezji i Kartografii; obszar ćwiczeń: Kraków i okolice).
+Odczyt stron Geoportalu 21.11.2026 (rodzaj źródła: urzędowe – Główny Urząd Geodezji i Kartografii; obszar ćwiczeń: Kraków i okolice, obszar 1 – Przybysławice, decyzja z 22.11.2026).
 
 | Dane | Strona źródłowa | Warunki (wg strony) | Pobieranie | Uwagi |
 |---|---|---|---|---|
 | Ortofotomapa | <https://www.geoportal.gov.pl/pl/dane/ortofotomapa-orto/> | „dostępna bezpłatnie do pobrania i możliwa do dowolnego wykorzystania” | moduł „Pobierz dane” (arkusze); WFS skorowidzów `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WFS/Skorowidze`; WCS – adresy na stronie Geoportalu; narzędzie „Pobierz dane z usługi WCS” – maks. 7 km² naraz | przeglądanie (nie do zapisu): WMS/WMTS `…/PZGIK/ORTO/WMS/StandardResolution`, `…/HighResolution`, `…/TrueOrtho`; piksel GUGiK 0,05 m (miasta, cykl 2 lata), 0,10 m (poza miastami, 5 lat) |
 | NMT | <https://www.geoportal.gov.pl/pl/dane/numeryczny-model-terenu-nmt/> | „dostępne bezpłatnie i możliwe do dowolnego wykorzystania” | „Pobierz dane”: siatka ≤ 1 m i 5 m, układy wysokościowe PL-KRON86-NH i PL-EVRF2007-NH; WFS `…/PZGIK/NumerycznyModelTerenuEVRF2007/WFS/Skorowidze` (od 2018); WCS – maks. 7 km² naraz | format arkuszy: Arc/Info GRID; podstawowy model – siatka 1 m × 1 m (rozporządzenie z 16.12.2022, wg strony) |
-| NMPT | <https://www.geoportal.gov.pl/pl/dane/numeryczny-model-pokrycia-terenu-nmpt/> | „dostępne bezpłatnie i możliwe do dowolnego wykorzystania” | „Pobierz dane”: NMPT-PL-KRON86-NH, NMPT-PL-EVRF2007-NH; WMS skorowidzów `…/PZGIK/NMPT/WMS/SkorowidzeWUkladzieEVRF2007`; WCS – maks. 7 km² naraz | **dostępny**; siatka 0,5 m (miasta), 1 m (pozostałe); EVRF2007 – lata 2018–2021 (aktualność dla Krakowa do sprawdzenia); brak usług przeglądania |
-| Układ PUWG 1992 (EPSG:2180) | – | – | – | używany w zapytaniach usług GUGiK (przykład na stronie NMT); parametry odwzorowania – ze źródła, nie z pamięci (do uzupełnienia) |
+| NMPT | <https://www.geoportal.gov.pl/pl/dane/numeryczny-model-pokrycia-terenu-nmpt/> | „dostępne bezpłatnie i możliwe do dowolnego wykorzystania” | „Pobierz dane”: NMPT-PL-KRON86-NH, NMPT-PL-EVRF2007-NH; WMS skorowidzów `…/PZGIK/NMPT/WMS/SkorowidzeWUkladzieEVRF2007`; WCS – maks. 7 km² naraz | **dostępny**; siatka 0,5 m (miasta), 1 m (pozostałe); EVRF2007 – lata 2018–2021 – **wystarcza na start** (decyzja z 22.11.2026; ręczne poprawki przeszkód tylko w wybranych obszarach); brak usług przeglądania |
+| Układ PUWG 1992 (EPSG:2180) | – | – | – | używany w zapytaniach usług GUGiK (przykład na stronie NMT); w projekcie **tylko obliczany wewnętrznie** z WGS84 (decyzja z 22.11.2026); parametry odwzorowania – ze źródła, nie z pamięci (do uzupełnienia) |
 
 Wnioski dla symulatora:
-- Zapis fragmentów i serwowanie statyczne – zgodne z „dowolnym wykorzystaniem” wg stron (21.11.2026). Nazwa licencji i wymóg podania źródła – na stronach nie podano; **do sprawdzenia**.
+- Zapis fragmentów i serwowanie statyczne – zgodne z „dowolnym wykorzystaniem” wg stron (21.11.2026). Nazwa licencji i wymóg podania źródła – na stronach nie podano; dalszych poszukiwań teraz nie prowadzić (decyzja z 22.11.2026).
+- **Zasada wyświetlania źródła (decyzja z 22.11.2026):** aplikacja zawsze wyświetla napis „Źródło danych: GUGiK, geoportal.gov.pl, stan na DD.MM.RRRR”, gdzie data = data odczytu danych (`RasterLayer.downloadedAt`).
 - Adresy usług WCS – strony odsyłają do wykazu na Geoportalu; przed użyciem potwierdzić przez GetCapabilities. Wyszukiwarka zwróciła starszy przykład `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/StandardResolution` (prezentacja GUGiK, 2023) – niepotwierdzony.
 - Limit WCS: strony PL (21.11.2026) – 7 km²; starsza wersja EN strony ortofotomapy – 10 km² (sprzeczność; obowiązuje bieżąca strona PL).
 
