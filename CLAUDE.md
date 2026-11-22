@@ -33,6 +33,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 ## Architektura
 - src/input/ – wejście: pilot USB (Web Serial, protokół DUML), gamepad, klawiatura; kalibracja; gimbal. Wspólny interfejs getState() → {roll, pitch, yaw, throttle, gimbal}, Mode 2.
 - src/sim/ – model lotu (stały krok 120 Hz), scena three.js, kamery, HUD, app.js.
+- src/sim/core/ – rdzeń deterministyczny (P1): pętla z numerem kroku jako jedynym zegarem, generator z ziarnem (xorshift32), szyna zdarzeń, kolejka poleceń, dziennik JSON i odtwarzanie, skrót stanu, interfejs transportu. W kodzie symulacji zakaz Math.random, Date.now, performance.now, new Date (test w test/core.test.js).
 - src/profiles.js – profile BSP (dane z docs/wiedza/bsp-*.md).
 - tools/rcn1_probe.py – narzędzie diagnostyczne pilota (pyserial).
 - Strony: index.html (symulator), input-test.html (test wejścia).

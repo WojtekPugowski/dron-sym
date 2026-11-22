@@ -635,7 +635,12 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 
 ## 9. Plan implementacji (kolejność zależności)
 
-- **P1** – Szkielet potoku: typy danych, szyna zdarzeń, dziennik, generator z ziarnem i kolejka poleceń, bez zmiany obecnego zachowania lotu.
+- **P1** – Szkielet potoku: typy danych, szyna zdarzeń, dziennik, generator z ziarnem i kolejka poleceń, bez zmiany obecnego zachowania lotu. **Zrobione 22.11.2026** (`src/sim/core/`, testy `test/core.test.js`); `app.js` jeszcze nie korzysta z pętli. Ustalenia implementacji (do akceptacji właściciela – [decyzje.md](wiedza/decyzje.md)):
+  - `SimEvent.t` = numer kroku (tick), nie sekundy; czas [s] = tick / 120.
+  - `FlightLog` ma dodatkowe strumienie potrzebne do odtwarzania: `inputs` (ramki wejścia – tylko zmiany), `settings` (tryb, parametry, akcesoria), `end` (krok i skrót końcowy); `meta`: `format`, `appVersion`, `seed`, `hz`, `sampleEvery`, `exercise` (`profileId`, `flightCategory`, `areaId`), `init`, `savedAt` (metadana zapisu, podaje wywołujący); `samples` co 120 kroków (ILUSTRACYJNE) z polem `hash`, `socPct: null` do P10.
+  - Wejście sterowania nie jest zdarzeniem szyny (strumień `inputs`); zmiana trybu – `tryb.zmiana`, pozostałe ustawienia – `ustawienia.zmiana`.
+  - Polecenia bez zarejestrowanej obsługi → `polecenie.odrzucone` („nieobsługiwane w tej wersji”); `after` i `when` – odrzucane do P14.
+  - Generator: xorshift32 (13, 17, 5); skrót stanu: FNV-1a 32 po kanonicznej serializacji (liczby jako Float64).
 - **P2** – Makieta interfejsu: układ ekranu telemetrii 4T, przycisków ekranowych, wyboru ćwiczenia (kategoria, profil, obszar, samokształcenie) i panelu instruktora – bez logiki, do akceptacji właściciela.
 - **P3** – Profile = model + akcesoria („4T”, „4T + zestaw C5”) oraz ustawienia i tryby F/N/S (T/A, domyślnie A) zamiast C/N/S; w „Mini4” A zamiast C.
 - **P4** – Kontrolery: wspólna warstwa wejścia z osią zoomu, kreator mapowania pada, RC-N1 tylko drążki i gimbal, rozpoznanie sposobu podłączenia RC Plus 2.

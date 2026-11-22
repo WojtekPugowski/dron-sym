@@ -76,6 +76,13 @@ Wnioski dla symulatora:
 | Strefy w formacie ED-269 | nie publikowane do pobrania (informacja właściciela, 21.11.2026) | **nie pobierać automatycznie**; strefy szkoleniowe w symulatorze uzupełnia ręcznie właściciel |
 | Odczyt ręczny właściciela – obszar 1 Przybysławice | 22.11.2026 | punkt 50.155164161, 19.907488367; opis strefy KK RPA52 (procedura, warunki wg kategorii i progu 100 m AGL); [strefy-szkoleniowe.md](strefy-szkoleniowe.md); dane szkoleniowe, nie do planowania lotów |
 
+## Algorytmy (implementacja własna z opisu)
+
+| Algorytm | Źródło opisu | Do czego | Stan na |
+|---|---|---|---|
+| xorshift32, trójka (13, 17, 5) | G. Marsaglia, „Xorshift RNGs”, Journal of Statistical Software 8(14), 2003 (z pamięci – tekstu nie odczytano w tej sesji; do sprawdzenia) | `src/sim/core/rng.js` – generator z ziarnem | 22.11.2026 |
+| FNV-1a 32-bit (offset 0x811c9dc5, mnożnik 0x01000193) | opis algorytmu Fowler–Noll–Vo (z pamięci; do sprawdzenia) | `src/sim/core/hash.js` – skrót stanu | 22.11.2026 |
+
 ## Obserwacje własne
 
 | Obserwacja | Do czego | Data |
