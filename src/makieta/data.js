@@ -331,10 +331,6 @@ export const DEBRIEF_BLOCKS = [
 ];
 
 export const INSTRUCTOR_BLOCKS = [
-  { label: 'Kategoria i profil ćwiczenia', logika: 'P13' },
-  { label: 'Stan drona, czujniki, bateria', logika: 'P13' },
-  { label: 'Komunikaty', logika: 'P13' },
-  { label: 'Dziennik', logika: 'P13' },
   {
     label: 'Zapis lotu – automatyczny',
     logika: 'P3',
@@ -344,6 +340,10 @@ export const INSTRUCTOR_BLOCKS = [
       { label: 'Odtwórz', logika: null },
     ],
   },
+  { label: 'Kategoria i profil ćwiczenia', logika: 'P13' },
+  { label: 'Stan drona, czujniki, bateria', logika: 'P13' },
+  { label: 'Komunikaty', logika: 'P13' },
+  { label: 'Dziennik', logika: 'P13' },
   {
     label: 'Katalog sytuacji',
     logika: 'P14',
@@ -411,5 +411,6 @@ export const UI = {
     heading: 'Panel instruktora',
     overlayHeading: 'Nakładka szkoleniowa',
     previewHeading: 'Podgląd obu wariantów (tylko w makiecie)',
+    blocksHeading: 'Zapis lotu i pozostałe pozycje',
   },
 };

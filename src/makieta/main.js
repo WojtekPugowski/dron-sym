@@ -276,26 +276,31 @@ function screenDebrief() {
 }
 
 // ---------- 5 – panel instruktora ----------
+function instructorBlock(b) {
+  return h('div', { class: b.disabledReason ? 'block disabled' : 'block' },
+    h('b', null, b.label), b.value ? ` ${b.value}` : '', ' ', b.note ? h('span', { class: 'muted' }, b.note) : null,
+    b.disabledReason ? h('div', { class: 'reason' }, b.disabledReason) : null, ' ', badge(b.logika),
+    b.actions ? h('div', { class: 'actions' }, b.actions.map((a) => h('button', { title: `${a.label} · ${MOCKUP_BADGE(a.logika)}` },
+      a.label, h('span', { class: 'mock' }, MOCKUP_BADGE(a.logika))))) : null);
+}
+
+// Jedna kolumna, wyśrodkowana (max ok. 1200 px): nakładka szkoleniowa → zapis lotu → pozostałe pozycje.
 function screenInstructor() {
   const i = UI.instructor;
   return h('section', { class: 'screen' },
     h('h2', null, i.heading, ' ', badge('P13')),
-    h('div', { class: 'two-col' },
-      h('div', null, INSTRUCTOR_BLOCKS.map((b) => h('div', { class: b.disabledReason ? 'block disabled' : 'block' },
-        h('b', null, b.label), b.value ? ` ${b.value}` : '', ' ', b.note ? h('span', { class: 'muted' }, b.note) : null,
-        b.disabledReason ? h('div', { class: 'reason' }, b.disabledReason) : null, ' ', badge(b.logika),
-        b.actions ? h('div', { class: 'actions' }, b.actions.map((a) => h('button', { title: `${a.label} · ${MOCKUP_BADGE(a.logika)}` },
-          a.label, h('span', { class: 'mock' }, MOCKUP_BADGE(a.logika))))) : null))),
-      h('div', null,
-        h('h3', null, i.overlayHeading),
-        h('label', { class: 'row' },
-          h('input', {
-            type: 'checkbox', id: 'overlay-toggle', checked: state.overlayEnabled,
-            onchange: (ev) => { state.overlayEnabled = ev.target.checked; render(); },
-          }), OVERLAY.toggleLabel, ' ', badge(OVERLAY.logikaToggle)),
-        h('h3', null, i.previewHeading),
-        overlayBlock('open', { preview: true }),
-        overlayBlock('special', { preview: true }))));
+    h('div', { class: 'single' },
+      h('h3', null, i.overlayHeading),
+      h('label', { class: 'row' },
+        h('input', {
+          type: 'checkbox', id: 'overlay-toggle', checked: state.overlayEnabled,
+          onchange: (ev) => { state.overlayEnabled = ev.target.checked; render(); },
+        }), OVERLAY.toggleLabel, ' ', badge(OVERLAY.logikaToggle)),
+      h('h3', null, i.previewHeading),
+      overlayBlock('open', { preview: true }),
+      overlayBlock('special', { preview: true }),
+      h('h3', null, i.blocksHeading),
+      INSTRUCTOR_BLOCKS.map(instructorBlock)));
 }
 
 const SCREENS = { exercise: screenExercise, zones: screenZones, flight: screenFlight, debrief: screenDebrief, instructor: screenInstructor };

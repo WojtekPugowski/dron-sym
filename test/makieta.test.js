@@ -236,7 +236,7 @@ describe('makieta P2', () => {
     expect(fn).not.toContain('badge(');
   });
 
-  it('widok kamery 16:9 na ekranie 3; szerokość: bez ograniczenia na ekranach 2, 3, 5, ok. 1600 px na ekranach 1 i 4', () => {
+  it('widok kamery 16:9 na ekranie 3; szerokość: bez ograniczenia na ekranach 2 i 3, ok. 1200 px na ekranie 5, ok. 1600 px na ekranach 1 i 4', () => {
     const css = read('src/makieta/makieta.css');
     const camera = css.slice(css.indexOf('.camera {'), css.indexOf('}', css.indexOf('.camera {')));
     expect(camera).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
@@ -245,9 +245,11 @@ describe('makieta P2', () => {
     expect(camera).not.toMatch(/(?<![-a-z])height:\s*\d+px/);
     expect(css).toMatch(/#app \{[^}]*max-width:\s*1600px/);
     expect(css).not.toMatch(/max-width:\s*1100px/);
-    // ekrany 2, 3, 5 – bez ograniczenia (reguły listą selektorów)
+    // ekrany 2 i 3 – bez ograniczenia
     expect(css).toMatch(/#app\.screen-flight \{[^}]*max-width:\s*none/);
-    expect(css).toMatch(/#app\.screen-zones, #app\.screen-instructor \{[^}]*max-width:\s*none/);
+    expect(css).toMatch(/#app\.screen-zones \{[^}]*max-width:\s*none/);
+    // ekran 5: jedna kolumna do ok. 1200 px (treść), nie ograniczona jak ekrany 1 i 4
+    expect(css).toMatch(/#app\.screen-instructor \{[^}]*max-width:\s*calc\(1200px \+ 2 \* var\(--margin\)\)/);
     // ekrany 1 (exercise) i 4 (debrief) nie mają własnych reguł – dziedziczą 1600 px
     expect(css).not.toMatch(/#app\.screen-(exercise|debrief)/);
     // bloki tekstu ograniczone, a nie cały ekran
@@ -287,5 +289,39 @@ describe('makieta P2', () => {
     // szerokość też ograniczona wysokością okna, żeby 16:9 nie było zaburzone przez max-height
     expect(camera).toMatch(/width:\s*min\(100%, calc\(\(100dvh - var\(--above\)\) \* 16 \/ 9\)\)/);
     expect(camera).toMatch(/margin-inline:\s*auto/);
+  });
+
+  it('jedna zmienna marginesu (clamp 32–120 px, ok. 4vw) użyta na wszystkich ekranach i w ograniczeniu kamery', () => {
+    const css = read('src/makieta/makieta.css');
+    expect(css.match(/--margin:/g)).toHaveLength(1);
+    expect(css).toMatch(/--margin:\s*clamp\(32px,\s*4vw,\s*120px\)/);
+    // #app (wspólny kontener ekranów 1–5) używa marginesu jako paddingu; ekrany nie mają własnego paddingu
+    expect(css).toMatch(/#app \{[^}]*padding:\s*var\(--margin\)/);
+    expect(css).not.toMatch(/#app\.screen-[a-z]+ \{[^}]*padding/);
+    // kamera i mapa uwzględniają marginesy w ograniczeniu wysokości
+    expect(css).toMatch(/--above:\s*calc\(2 \* var\(--margin\)/);
+    expect(css).toMatch(/\.map svg \{[^}]*var\(--margin\)/);
+    expect(mainJs).toContain('root.className = `screen-${state.screen}`');
+    // czcionki bez skalowania typografii
+    expect(css).not.toMatch(/font-size:\s*[^;]*(vw|vh|clamp)/);
+  });
+
+  it('panel instruktora: jedna kolumna; kolejność: nakładka szkoleniowa, zapis lotu, pozostałe pozycje', () => {
+    const fn = mainJs.slice(mainJs.indexOf('function screenInstructor'), mainJs.indexOf('const SCREENS'));
+    expect(fn).toContain("class: 'single'");
+    expect(fn).not.toContain('two-col');
+    const iOverlay = fn.indexOf('overlayHeading');
+    const iBlocks = fn.indexOf('INSTRUCTOR_BLOCKS.map');
+    expect(iOverlay).toBeGreaterThan(-1);
+    expect(iBlocks).toBeGreaterThan(iOverlay);
+    expect(fn.indexOf("overlayBlock('open'")).toBeLessThan(iBlocks);
+    expect(fn.indexOf("overlayBlock('special'")).toBeLessThan(iBlocks);
+    expect(data.INSTRUCTOR_BLOCKS[0].label).toBe('Zapis lotu – automatyczny');
+    expect(data.INSTRUCTOR_BLOCKS.slice(1).map((b) => b.label)).toEqual([
+      'Kategoria i profil ćwiczenia', 'Stan drona, czujniki, bateria', 'Komunikaty', 'Dziennik',
+      'Katalog sytuacji', 'Polecenia pojedyncze', 'Odległość od najbliższego punktu terenu',
+    ]);
+    const css = read('src/makieta/makieta.css');
+    expect(css).toMatch(/\.single \{[^}]*max-width:\s*1200px[^}]*margin-inline:\s*auto/);
   });
 });
