@@ -17,12 +17,21 @@ Zapis przekazany przez właściciela 22.11.2026. **Status: do potwierdzenia w EU
 | Element | Treść | Podstawa |
 |---|---|---|
 | Limit | lot w kategorii otwartej w odległości **do 120 m od najbliższego punktu powierzchni Ziemi** | rozp. wyk. (UE) 2019/947 art. 4 ust. 1 lit. e oraz załącznik część A UAS.OPEN.010 pkt 2–3 (zm. 2020/639) |
-| Sposób pomiaru | **odległość geometryczna** do najbliższego punktu powierzchni Ziemi – nie wysokość pionowa nad punktem startu ani pod dronem (istotne na zboczach) | jw.; GM1 UAS.OPEN.010 |
-| Wyjątek | przeszkoda sztuczna wyższa niż 105 m – lot do 15 m ponad nią, na wniosek podmiotu odpowiedzialnego za przeszkodę, w promieniu 50 m od niej | jw. |
+| Sposób pomiaru | **odległość geometryczna** do najbliższego punktu powierzchni Ziemi – nie wysokość pionowa nad punktem startu ani pod dronem (istotne na zboczach). GM1 (kopia UK CAA, odczyt 22.11.2026): „not a 'vertical height', but a geometric distance” | jw.; GM1 UAS.OPEN.010 |
+| Wyjątek – przepis | przeszkoda sztuczna wyższa niż 105 m – lot do 15 m ponad nią, w odległości poziomej do 50 m od niej. UAS.OPEN.010 pkt 3 (wg właściciela): „at the request of the entity responsible for the obstacle” (**na wniosek** podmiotu odpowiedzialnego) | UAS.OPEN.010 pkt 3; polskie brzmienie – do potwierdzenia w EUR-Lex |
+| Wyjątek – GM | podmiot odpowiedzialny za przeszkodę musi **wyraźnie udzielić zgody** operatorowi na lot w pobliżu przeszkody (odczyt GM1 w kopii UK CAA, 22.11.2026) | GM1 UAS.OPEN.010 |
 
-Źródła (linki podane przez właściciela; stron nie czytano):
-- EASA – FAQ: <https://www.easa.europa.eu/en/faq/116465>
-- GM1 UAS.OPEN.010 (kopia UK CAA): <https://regulatorylibrary.caa.co.uk/2019-947/Content/AMC-GM/GM1%20UAS%20OPEN%20010%20General%20Provisions.htm>
+Wyjaśnienie właściciela (22.11.2026) – sposób stosowania limitu, przykłady dydaktyczne (nie brzmienie przepisu):
+1. **Odległość od najbliższego punktu powierzchni Ziemi.** W każdym momencie lotu dron nie może być dalej niż 120 m w linii prostej od terenu bezpośrednio pod nim albo najbliżej niego (np. przy zboczu).
+2. **Lot pod górę.** Po starcie u podnóża wzgórza można wznosić się razem z terenem, jeśli w każdym punkcie odległość od gruntu pod dronem wynosi najwyżej 120 m.
+3. **Lot nad doliną lub ze szczytu.** Po starcie ze szczytu i przelocie nad doliną trzeba obniżyć lot, aby odległość od dna doliny nie przekroczyła 120 m. Wysokość względem punktu startu na kontrolerze jest wtedy ujemna.
+4. **Przelot nad przeszkodą (wyjątek).** W odległości poziomej do 50 m od sztucznej przeszkody wyższej niż 105 m (np. maszt) można wznieść się do 15 m ponad wysokość przeszkody. Dwa dokumenty, oba poprawne: przepis – „na wniosek” podmiotu odpowiedzialnego; GM1 – podmiot musi wyraźnie udzielić zgody operatorowi (tabela wyżej).
+
+Terminologia (decyzja z 22.11.2026): **AGL** w całej dokumentacji = wysokość w pionie nad terenem pod dronem. Limit 120 m to **odległość od najbliższego punktu powierzchni Ziemi** – nie AGL.
+
+Źródła (stan – [zrodla.md](zrodla.md)):
+- EASA – FAQ: <https://www.easa.europa.eu/en/faq/116465> – fragmenty odczytane przez Claude 22.11.2026 (streszczenie strony, nie dosłownie); pełny tekst do potwierdzenia w EUR-Lex (wersja PL). W streszczeniu: przy zboczu liczy się najbliższy punkt terenu, więc nad doliną można być wyżej niż 120 m nad jej dnem, jeśli zbocze jest bliżej; próg wysokości przeszkody w streszczeniu **inny niż 105 m** – do sprawdzenia.
+- GM1 UAS.OPEN.010 (kopia UK CAA) – odczytane przez Claude 22.11.2026 (pełna strona); pełny tekst do potwierdzenia w EUR-Lex (wersja PL). Strona nie podaje progu 105 m ani odległości 50 m (odsyła do UAS.OPEN.010 pkt 3): <https://regulatorylibrary.caa.co.uk/2019-947/Content/AMC-GM/GM1%20UAS%20OPEN%20010%20General%20Provisions.htm>
 
 Rozbieżność z kodem 1.0.0: stała `ALT_LIMIT` (120 m) jest porównywana z wysokością nad punktem startu. Wartości w kodzie nie zmieniano. Wymaganie liczenia odległości do najbliższego punktu terenu – [../architektura-fizyki.md](../architektura-fizyki.md), sekcja 7.
 

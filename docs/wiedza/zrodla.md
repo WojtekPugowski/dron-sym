@@ -12,8 +12,8 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 |---|---|---|---|---|
 | [Rozporządzenie wykonawcze Komisji (UE) 2019/947](https://eur-lex.europa.eu/eli/reg_impl/2019/947/oj) | przepis | [przepisy.md](przepisy.md) | 21.11.2026 (sprawdzony tytuł strony) | treść do przeanalizowania |
 | [Rozporządzenie delegowane Komisji (UE) 2019/945](https://eur-lex.europa.eu/eli/reg_del/2019/945/oj) | przepis | [przepisy.md](przepisy.md) | 21.11.2026 (sprawdzony tytuł strony) | treść do przeanalizowania |
-| [EASA – FAQ 116465](https://www.easa.europa.eu/en/faq/116465) | EASA (wyjaśnienie) | [przepisy.md](przepisy.md) – limit 120 m w kategorii otwartej | 22.11.2026 (link podany przez właściciela; strony nie czytano) | do potwierdzenia w EUR-Lex (wersja PL) |
-| [GM1 UAS.OPEN.010 – kopia UK CAA](https://regulatorylibrary.caa.co.uk/2019-947/Content/AMC-GM/GM1%20UAS%20OPEN%20010%20General%20Provisions.htm) | AMC/GM EASA – kopia u UK CAA (źródło wtórne wobec EASA) | [przepisy.md](przepisy.md) – limit 120 m, wyjątek przeszkody > 105 m | 22.11.2026 (link podany przez właściciela; strony nie czytano) | do potwierdzenia w EUR-Lex (wersja PL) |
+| [EASA – FAQ 116465](https://www.easa.europa.eu/en/faq/116465) | EASA (wyjaśnienie) | [przepisy.md](przepisy.md) – limit 120 m w kategorii otwartej | 22.11.2026 – fragmenty odczytane przez Claude (streszczenie strony, nie dosłownie) | pełny tekst do potwierdzenia w EUR-Lex (wersja PL) |
+| [GM1 UAS.OPEN.010 – kopia UK CAA](https://regulatorylibrary.caa.co.uk/2019-947/Content/AMC-GM/GM1%20UAS%20OPEN%20010%20General%20Provisions.htm) | AMC/GM EASA – kopia u UK CAA (źródło wtórne wobec EASA) | [przepisy.md](przepisy.md) – limit 120 m (odległość geometryczna), wyraźna zgoda podmiotu odpowiedzialnego za przeszkodę | 22.11.2026 – odczytane przez Claude (pełna strona) | pełny tekst do potwierdzenia w EUR-Lex (wersja PL) |
 | Przepisy krajowe, ULC, PAŻP, pozostałe AMC/GM EASA | przepis / ULC/PAŻP | [przepisy.md](przepisy.md) | | do uzupełnienia |
 
 ## Producent
