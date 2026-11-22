@@ -273,6 +273,9 @@ describe('makieta P2', () => {
     const rec = data.INSTRUCTOR_BLOCKS.find((b) => b.label === 'Zapis lotu – automatyczny');
     expect(rec).toBeTruthy();
     expect(rec.actions.map((a) => a.label)).toEqual(['Pobierz dziennik', 'Odtwórz']);
+    // „Odtwórz” – logika w P14 (razem z omówieniem), nie „brak w planie”
+    expect(rec.actions.find((a) => a.label === 'Odtwórz').logika).toBe('P14');
+    expect(rec.actions.find((a) => a.label === 'Pobierz dziennik').logika).toBe('P13');
     expect(rec.note).toContain('domyślnie zapis przy każdym locie');
     for (const k of ['inputs', 'settings', 'commands', 'events', 'samples']) expect(rec.note).toContain(k);
     expect(data.DEBRIEF_BLOCKS).toContain('Odtworzenie lotu z dziennika');

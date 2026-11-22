@@ -337,7 +337,7 @@ export const INSTRUCTOR_BLOCKS = [
     note: 'dziennik lotu (format P1): inputs, settings, commands, events, samples; domyślnie zapis przy każdym locie',
     actions: [
       { label: 'Pobierz dziennik', logika: 'P13' },
-      { label: 'Odtwórz', logika: null },
+      { label: 'Odtwórz', logika: 'P14' },
     ],
   },
   { label: 'Kategoria i profil ćwiczenia', logika: 'P13' },

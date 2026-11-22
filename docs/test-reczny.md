@@ -86,7 +86,9 @@ RTH – **nie działa** w tej wersji (brak funkcji; plan: P11).
 
 Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odświeżeniu strony wracają ustawienia domyślne.
 
-**Znane ograniczenia makiety P2:** funkcje fotograficzne (ekspozycja, zdjęcie, nagrywanie) – poza zakresem („może kiedyś”); „Pobierz dziennik” i „Odtwórz” to atrapy; kompas to atrapa ze stałym kursem 265° (ILUSTRACYJNE) – pierścień nie obraca się w czasie; elementy przeszkód wrócą w P11; format liczb i jednostki VS, WS, AMSL – do potwierdzenia ([telemetria-4t.md](wiedza/telemetria-4t.md)); wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; etykiety trybu „F / N / S” w makiecie, a symulator nadal ma C / N / S do P3; `index.html` i podpowiedzi w `app.js` nie zostały zmienione (P3).
+**Wynik testu 22.11.2026 (Wojtek): OK – kroki 1–10.** Makieta P2 zaakceptowana (commit `cbe5064` – stan zaakceptowany).
+
+**Znane ograniczenia makiety P2:** funkcje fotograficzne (ekspozycja, zdjęcie, nagrywanie) – poza zakresem („może kiedyś”); „Pobierz dziennik” i „Odtwórz” to atrapy (logika w P13 / P14); kompas to atrapa ze stałym kursem 265° (ILUSTRACYJNE) – pierścień nie obraca się w czasie; elementy przeszkód wrócą w P11; format liczb i jednostki VS, WS, AMSL – do potwierdzenia ([telemetria-4t.md](wiedza/telemetria-4t.md)); wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; etykiety trybu „F / N / S” w makiecie, a symulator nadal ma C / N / S do P3; `index.html` i podpowiedzi w `app.js` nie zostały zmienione (P3).
 
 ## Znane ograniczenia
 
@@ -105,4 +107,4 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 | Krok P | Co nowego sprawdzić ręcznie |
 |---|---|
 | P1 | nic w przeglądarce – tylko `npm test` (rdzeń niepodłączony do interfejsu) |
-| P2 | makieta interfejsu `/makieta-p2.html` – sekcja „Makieta P2” (kroki 1–10, w tym nakładka szkoleniowa w obu wariantach, etykiety telemetrii i kompas); symulator (`/`) bez zmian |
+| P2 | makieta interfejsu `/makieta-p2.html` – sekcja „Makieta P2” (kroki 1–10, w tym nakładka szkoleniowa w obu wariantach, etykiety telemetrii i kompas); symulator (`/`) bez zmian – **sprawdzone 22.11.2026 (Wojtek): OK, kroki 1–10** |
