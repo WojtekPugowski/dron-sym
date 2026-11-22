@@ -4,7 +4,9 @@
 
 **Stan na 22.11.2026.**
 
-Typy stref i odniesienie wysokości (nad terenem – AGL / nad poziomem morza – AMSL) – jak na mapie PAŻP, zapisywane przy każdej strefie (decyzja z 22.11.2026, [decyzje.md](decyzje.md)). Nazwy stref i etykiety ograniczeń – dosłownie z mapy (EN), bez tłumaczenia i bez rozwijania skrótów, których źródło nie podaje.
+Typy stref i odniesienie wysokości (nad terenem – AGL / nad poziomem morza – AMSL) – jak na mapie PAŻP, zapisywane przy każdej strefie (decyzja z 22.11.2026, [decyzje.md](decyzje.md)).
+
+Strefy bez granic są dopuszczalne w tym pliku z adnotacją „granice do uzupełnienia”. Do pliku danych stref symulatora (P16) wchodzą **dopiero po przerysowaniu granic** przez właściciela (decyzja z 22.11.2026). Nazwy stref i etykiety ograniczeń – dosłownie z mapy (EN), bez tłumaczenia i bez rozwijania skrótów, których źródło nie podaje.
 
 ## Obszar 1 – Przybysławice
 
@@ -49,32 +51,36 @@ Warunki według kategorii i progu wysokości (próg: 100 m AGL):
 
 | Kategoria | Rodzaj lotu, MTOM | Wysokość | Plan misji (DRONY.GOV.PL) | Check-in (DroneTower) | Czekanie na akceptację check-in | Inne wymagania |
 |---|---|---|---|---|---|---|
-| otwarta | VLOS, MTOM do 25 kg | do 100 m AGL | nie wymagany | tak | nie | – |
-| otwarta | VLOS, MTOM do 25 kg | powyżej 100 m AGL | zatwierdzony | tak | tak | kompetencje pilota z kategorii szczególnej (np. STS) |
-| szczególna | VLOS i BVLOS | do 100 m AGL | zatwierdzony | tak | nie | – |
-| szczególna | VLOS i BVLOS | powyżej 100 m AGL | zatwierdzony | tak | tak | – |
+| otwarta | VLOS, MTOM do 25 kg | do 100 m AGL | nie wymagany | tak¹ | nie | – |
+| otwarta | VLOS, MTOM do 25 kg | powyżej 100 m AGL | zatwierdzony | tak¹ | tak | kompetencje pilota z kategorii szczególnej (np. STS) |
+| szczególna | VLOS i BVLOS | do 100 m AGL | zatwierdzony | tak¹ | nie | – |
+| szczególna | VLOS i BVLOS | powyżej 100 m AGL | zatwierdzony | tak¹ | tak | – |
+
+¹ Wynika z kroku 2 procedury strefy (przed każdym lotem). „MTOM do 25 kg” i „kompetencje pilota z kategorii szczególnej (np. STS)” – zapis dosłowny z mapy, bez interpretacji (potwierdzone 22.11.2026).
 
 Uwagi (z mapy):
 - Plan misji złożyć **co najmniej 24 h** przed lotem.
 - Pozytywna weryfikacja planu misji **nie jest zgodą na lot** – ostateczną zgodą jest zaakceptowany check-in w DroneTower.
 - Zgłoszenie zakończenia lotu w DroneTower – w każdej kategorii (krok 3 procedury).
 
-**Do sprawdzenia:** kategoria otwarta ma limit wysokości 120 m (wg uwagi właściciela; podstawa prawna w [przepisy.md](przepisy.md) – do uzupełnienia) – wiersz „otwarta, powyżej 100 m AGL” w praktyce dotyczy pasa 100–120 m AGL. Zapis jak na mapie, bez interpretacji.
+**Do sprawdzenia:** kategoria otwarta ma limit 120 m od najbliższego punktu powierzchni Ziemi ([przepisy.md](przepisy.md), sekcja „Kategoria otwarta – limit 120 m”; do potwierdzenia w EUR-Lex) – wiersz „otwarta, powyżej 100 m AGL” w praktyce dotyczy pasa 100–120 m AGL. Zapis jak na mapie, bez interpretacji.
 
-### Ograniczenia w punkcie (etykiety EN z mapy)
+### Ograniczenia dla punktu (etykiety EN z górnej części okna mapy)
 
 - „Mission plan required”
 - „Tower agreement required – Check-in acceptance”
 
-Przypisanie ograniczeń do konkretnych stref – do uzupełnienia (z odczytu nie wynika).
+To ograniczenia **dla punktu, łącznie** – nie przypisuje się ich do żadnej strefy, także do KK RPA52 (decyzja z 22.11.2026).
 
-### Wysokości w punkcie (z mapy)
+### Parametr zapytania w punkcie (z mapy)
+
+„AGL 120 m / AMSL 426 m” to **parametr zapytania** w punkcie – wysokość, do której mapa pokazała strefy; **nie jest cechą strefy**. Interpretacja – **do sprawdzenia** (decyzja z 22.11.2026).
 
 | Wartość | Odniesienie | Źródło |
 |---|---|---|
-| 120 m | AGL (nad terenem) | mapa PAŻP, odczyt 22.11.2026 |
-| 426 m | AMSL (nad poziomem morza) | mapa PAŻP, odczyt 22.11.2026 |
-| ok. 306 m n.p.m. | wysokość terenu | **wartość wyliczona** (426 − 120), nie podana na mapie |
+| 120 m | AGL (nad terenem) – parametr zapytania | mapa PAŻP, odczyt 22.11.2026 |
+| 426 m | AMSL (nad poziomem morza) – parametr zapytania | mapa PAŻP, odczyt 22.11.2026 |
+| ok. 306 m n.p.m. | wysokość terenu | **wartość wyliczona** (426 − 120), nie podana na mapie; zależy od interpretacji parametru |
 
 Wysokość terenu ok. 306 m n.p.m. to **punkt kontrolny dla NMT** obszaru 1. Możliwa różnica układu wysokości mapy PAŻP względem PL-EVRF2007-NH (NMT GUGiK) – **do sprawdzenia**.
 

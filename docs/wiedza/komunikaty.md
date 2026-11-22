@@ -125,7 +125,7 @@ Własne komunikaty symulatora – **nie** są odwzorowaniem komunikatów produce
 | „WYSOKOŚĆ > 120 m NAD STARTEM” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wysokość nad punktem startu > 120 m | `src/sim/hud.js`, stała `ALT_LIMIT` w `src/sim/scene.js` |
 | „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb nie ma danych w profilu (`null`) | `src/sim/hud.js` |
 
-Podstawa prawna wartości 120 m – patrz [przepisy.md](przepisy.md) (do uzupełnienia).
+Podstawa prawna wartości 120 m – [przepisy.md](przepisy.md), sekcja „Kategoria otwarta – limit 120 m” (do potwierdzenia w EUR-Lex). Uwaga: przepis mówi o odległości od najbliższego punktu powierzchni Ziemi, a tekst HUD – o wysokości nad startem.
 
 ## Komunikaty własne symulatora – planowane
 

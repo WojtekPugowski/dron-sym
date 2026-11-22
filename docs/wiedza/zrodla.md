@@ -12,7 +12,9 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 |---|---|---|---|---|
 | [Rozporządzenie wykonawcze Komisji (UE) 2019/947](https://eur-lex.europa.eu/eli/reg_impl/2019/947/oj) | przepis | [przepisy.md](przepisy.md) | 21.11.2026 (sprawdzony tytuł strony) | treść do przeanalizowania |
 | [Rozporządzenie delegowane Komisji (UE) 2019/945](https://eur-lex.europa.eu/eli/reg_del/2019/945/oj) | przepis | [przepisy.md](przepisy.md) | 21.11.2026 (sprawdzony tytuł strony) | treść do przeanalizowania |
-| Przepisy krajowe, ULC, PAŻP, AMC/GM EASA | przepis / ULC/PAŻP | [przepisy.md](przepisy.md) | | do uzupełnienia |
+| [EASA – FAQ 116465](https://www.easa.europa.eu/en/faq/116465) | EASA (wyjaśnienie) | [przepisy.md](przepisy.md) – limit 120 m w kategorii otwartej | 22.11.2026 (link podany przez właściciela; strony nie czytano) | do potwierdzenia w EUR-Lex (wersja PL) |
+| [GM1 UAS.OPEN.010 – kopia UK CAA](https://regulatorylibrary.caa.co.uk/2019-947/Content/AMC-GM/GM1%20UAS%20OPEN%20010%20General%20Provisions.htm) | AMC/GM EASA – kopia u UK CAA (źródło wtórne wobec EASA) | [przepisy.md](przepisy.md) – limit 120 m, wyjątek przeszkody > 105 m | 22.11.2026 (link podany przez właściciela; strony nie czytano) | do potwierdzenia w EUR-Lex (wersja PL) |
+| Przepisy krajowe, ULC, PAŻP, pozostałe AMC/GM EASA | przepis / ULC/PAŻP | [przepisy.md](przepisy.md) | | do uzupełnienia |
 
 ## Producent
 
@@ -60,7 +62,7 @@ Odczyt stron Geoportalu 21.11.2026 (rodzaj źródła: urzędowe – Główny Urz
 
 Wnioski dla symulatora:
 - Zapis fragmentów i serwowanie statyczne – zgodne z „dowolnym wykorzystaniem” wg stron (21.11.2026). Nazwa licencji i wymóg podania źródła – na stronach nie podano; dalszych poszukiwań teraz nie prowadzić (decyzja z 22.11.2026).
-- **Zasada wyświetlania źródła (decyzja z 22.11.2026, poprawiona tego samego dnia):** aplikacja zawsze wyświetla napis „Źródło danych: GUGiK, geoportal.gov.pl – NMPT z lat <rok wykonania dla obszaru>, pobrano DD.MM.RRRR” – rok lub zakres lat wykonania danych dla obszaru (`RasterLayer.acquiredYears`) i data pobrania (`RasterLayer.downloadedAt`).
+- **Zasada wyświetlania źródła (decyzja z 22.11.2026, ostateczne brzmienie):** aplikacja zawsze wyświetla napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR” – rok wykonania **każdej użytej warstwy** (`RasterLayer.acquiredYears` dla ortofotomapy, NMT i NMPT) i data pobrania (`RasterLayer.downloadedAt`).
 - Adresy usług WCS – strony odsyłają do wykazu na Geoportalu; przed użyciem potwierdzić przez GetCapabilities. Wyszukiwarka zwróciła starszy przykład `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/StandardResolution` (prezentacja GUGiK, 2023) – niepotwierdzony.
 - Limit WCS: strony PL (21.11.2026) – 7 km²; starsza wersja EN strony ortofotomapy – 10 km² (sprzeczność; obowiązuje bieżąca strona PL).
 

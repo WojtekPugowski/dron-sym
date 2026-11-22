@@ -2,13 +2,29 @@
 
 **Cel pliku:** każda wartość prawna używana w symulatorze z podstawą prawną (akt, artykuł/punkt) i datą stanu prawnego. Zakres szkoleniowy symulatora: A1, A2, A3, STS-01 (STS-02 – przyszły moduł, decyzja z 21.11.2026).
 
-**Stan na 21.11.2026.** Szkielet – wyłącznie odwołania; wartości i podstawy do uzupełnienia z tekstu przepisów (nie z pamięci).
+**Stan na 22.11.2026.** Szkielet – wyłącznie odwołania; wartości i podstawy do uzupełnienia z tekstu przepisów (nie z pamięci).
 
 ## Wartości używane w symulatorze
 
 | Wartość | Gdzie w kodzie | Podstawa prawna (akt, przepis) | Stan prawny na |
 |---|---|---|---|
-| 120 m nad punktem startu – półprzezroczysta płaszczyzna i ostrzeżenie w HUD | `ALT_LIMIT` w `src/sim/scene.js`, `src/sim/hud.js` | do uzupełnienia | do uzupełnienia |
+| 120 m nad punktem startu – półprzezroczysta płaszczyzna i ostrzeżenie w HUD | `ALT_LIMIT` w `src/sim/scene.js`, `src/sim/hud.js` | wartość 120 m: rozp. wyk. (UE) 2019/947 art. 4 ust. 1 lit. e oraz załącznik część A UAS.OPEN.010 pkt 2–3 (zm. 2020/639) – **do potwierdzenia w EUR-Lex (wersja PL)**; sposób pomiaru w kodzie (wysokość nad punktem startu) **nie odpowiada** przepisowi (odległość od najbliższego punktu powierzchni Ziemi) – niżej | do potwierdzenia |
+
+## Kategoria otwarta – limit 120 m
+
+Zapis przekazany przez właściciela 22.11.2026. **Status: do potwierdzenia w EUR-Lex (wersja PL).** Brzmienia przepisu nie wpisano.
+
+| Element | Treść | Podstawa |
+|---|---|---|
+| Limit | lot w kategorii otwartej w odległości **do 120 m od najbliższego punktu powierzchni Ziemi** | rozp. wyk. (UE) 2019/947 art. 4 ust. 1 lit. e oraz załącznik część A UAS.OPEN.010 pkt 2–3 (zm. 2020/639) |
+| Sposób pomiaru | **odległość geometryczna** do najbliższego punktu powierzchni Ziemi – nie wysokość pionowa nad punktem startu ani pod dronem (istotne na zboczach) | jw.; GM1 UAS.OPEN.010 |
+| Wyjątek | przeszkoda sztuczna wyższa niż 105 m – lot do 15 m ponad nią, na wniosek podmiotu odpowiedzialnego za przeszkodę, w promieniu 50 m od niej | jw. |
+
+Źródła (linki podane przez właściciela; stron nie czytano):
+- EASA – FAQ: <https://www.easa.europa.eu/en/faq/116465>
+- GM1 UAS.OPEN.010 (kopia UK CAA): <https://regulatorylibrary.caa.co.uk/2019-947/Content/AMC-GM/GM1%20UAS%20OPEN%20010%20General%20Provisions.htm>
+
+Rozbieżność z kodem 1.0.0: stała `ALT_LIMIT` (120 m) jest porównywana z wysokością nad punktem startu. Wartości w kodzie nie zmieniano. Wymaganie liczenia odległości do najbliższego punktu terenu – [../architektura-fizyki.md](../architektura-fizyki.md), sekcja 7.
 
 ## Wartości producenta związane z przepisami – do zbadania
 
