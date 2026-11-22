@@ -189,8 +189,6 @@ export const CONTROLLER_BUTTONS = [
   { id: 'rth', label: 'Powrót do punktu startu (RTH)', logika: 'P11' },
   { id: 'pause', label: 'Pauza lotu', logika: 'P11' },
   { id: 'zoom', label: 'Zoom (oś wejścia)', logika: 'P4' },
-  { id: 'rec', label: 'Nagrywanie', logika: null },
-  { id: 'shot', label: 'Migawka', logika: null },
   { id: 'settings', label: 'Ustawienia', logika: 'P3' },
 ];
 
@@ -329,6 +327,7 @@ export const DEBRIEF_BLOCKS = [
   'Sytuacje: czas do reakcji pilota',
   'Zachowania ilustracyjne w tym locie',
   'Odległość od najbliższego punktu terenu w czasie lotu',
+  'Odtworzenie lotu z dziennika',
 ];
 
 export const INSTRUCTOR_BLOCKS = [
@@ -336,6 +335,15 @@ export const INSTRUCTOR_BLOCKS = [
   { label: 'Stan drona, czujniki, bateria', logika: 'P13' },
   { label: 'Komunikaty', logika: 'P13' },
   { label: 'Dziennik', logika: 'P13' },
+  {
+    label: 'Zapis lotu – automatyczny',
+    logika: 'P3',
+    note: 'dziennik lotu (format P1): inputs, settings, commands, events, samples; domyślnie zapis przy każdym locie',
+    actions: [
+      { label: 'Pobierz dziennik', logika: 'P13' },
+      { label: 'Odtwórz', logika: null },
+    ],
+  },
   {
     label: 'Katalog sytuacji',
     logika: 'P14',

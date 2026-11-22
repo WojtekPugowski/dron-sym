@@ -240,13 +240,45 @@ describe('makieta P2', () => {
     const css = read('src/makieta/makieta.css');
     const camera = css.slice(css.indexOf('.camera {'), css.indexOf('}', css.indexOf('.camera {')));
     expect(camera).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
-    expect(camera).toMatch(/width:\s*100%/);
+    expect(camera).toMatch(/width:\s*min\(100%/);
     expect(css).not.toMatch(/min-height:\s*480px/);
-    expect(camera).not.toMatch(/(?<!aspect-)\bheight:\s*\d+px/);
+    expect(camera).not.toMatch(/(?<![-a-z])height:\s*\d+px/);
     expect(css).toMatch(/#app \{[^}]*max-width:\s*1100px/);
     expect(css).toMatch(/#app\.screen-flight \{[^}]*max-width:\s*none/);
     expect(mainJs).toContain('root.className = `screen-${state.screen}`');
     // przyciski kontrolera – osobna kolumna obok kamery
     expect(css).toMatch(/\.flight \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 220px/);
+  });
+
+  it('bez funkcji fotograficznych: brak przycisków „Migawka” i „Nagrywanie”, brak etykiet ekspozycji; zoom i gimbal bez zmian', () => {
+    const labels = data.CONTROLLER_BUTTONS.map((b) => b.label);
+    for (const l of labels) expect(l, l).not.toMatch(/migawk|nagryw/i);
+    expect(labels).toContain('Zoom (oś wejścia)');
+    const ui = [...uiTexts, ...strings(read('makieta-p2.html'))].join('\n');
+    expect(ui).not.toMatch(/\bISO\b|\bEV\b|przesłon|migawk|nagryw|ekspozy|naświetl|\bAE\b|ostrość/i);
+    expect(mainJs).not.toMatch(/przesłon|migawk|nagryw|ekspozy|naświetl/i);
+    expect(mainJs).not.toMatch(/'(ISO|EV|AE)'|\b(ISO|EV)\b\s*[:=]/);
+  });
+
+  it('zapis lotu u instruktora (ekran 5) i odtworzenie lotu z dziennika w omówieniu (ekran 4); nie na ekranie pilota', () => {
+    const rec = data.INSTRUCTOR_BLOCKS.find((b) => b.label === 'Zapis lotu – automatyczny');
+    expect(rec).toBeTruthy();
+    expect(rec.actions.map((a) => a.label)).toEqual(['Pobierz dziennik', 'Odtwórz']);
+    expect(rec.note).toContain('domyślnie zapis przy każdym locie');
+    for (const k of ['inputs', 'settings', 'commands', 'events', 'samples']) expect(rec.note).toContain(k);
+    expect(data.DEBRIEF_BLOCKS).toContain('Odtworzenie lotu z dziennika');
+    const flight = mainJs.slice(mainJs.indexOf('function screenFlight'), mainJs.indexOf('// ---------- 4'));
+    expect(flight).not.toMatch(/Zapis lotu|dziennik|Odtwórz/i);
+    expect(strings([data.CONTROLLER_BUTTONS, data.FLIGHT_BAR, data.TELEMETRY]).join(' ')).not.toMatch(/Zapis lotu|dziennik/i);
+  });
+
+  it('widok kamery nie wyższy niż okno minus nagłówek (dvh) przy zachowanym 16:9', () => {
+    const css = read('src/makieta/makieta.css');
+    const camera = css.slice(css.indexOf('.camera {'), css.indexOf('}', css.indexOf('.camera {')));
+    expect(camera).toMatch(/max-height:\s*calc\(100dvh - var\(--above\)\)/);
+    expect(camera).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
+    // szerokość też ograniczona wysokością okna, żeby 16:9 nie było zaburzone przez max-height
+    expect(camera).toMatch(/width:\s*min\(100%, calc\(\(100dvh - var\(--above\)\) \* 16 \/ 9\)\)/);
+    expect(camera).toMatch(/margin-inline:\s*auto/);
   });
 });

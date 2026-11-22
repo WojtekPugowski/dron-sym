@@ -47,7 +47,7 @@ Uwagi do kolejności:
 
 | # | Warstwa | Zakres | Źródło zachowań |
 |---|---|---|---|
-| 1 | Wejście | normalizacja osi z kontrolerów (sekcja 5), oś zoomu, przyciski ekranowe (F/N/S, RTH, pauza, nagrywanie, migawka) | [decyzje.md](wiedza/decyzje.md), [pilot-rcn1.md](wiedza/pilot-rcn1.md) |
+| 1 | Wejście | normalizacja osi z kontrolerów (sekcja 5), oś zoomu, przyciski ekranowe (F/N/S, RTH, pauza; bez nagrywania i migawki – decyzja z 22.11.2026) | [decyzje.md](wiedza/decyzje.md), [pilot-rcn1.md](wiedza/pilot-rcn1.md) |
 | 2 | Ustawienia | profil drona, tryb pozycji F, maks. wysokość i odległość, wysokość RTH, rodzaj RTH, „Direct Landing”, akcja unikania przeszkód, akcja po utracie sygnału, progi baterii, „Multiple Flight Modes” | [tryby-lotu.md](wiedza/tryby-lotu.md); instr. s. 25–26, 37, 42–43, 45 |
 | 3 | Otoczenie | wiatr stały + podmuchy; natężenie światła; jakość GNSS (0–5); jakość łącza; temperatura; zakłócenia kompasu; widoczność | modele ILUSTRACYJNE; progi światła instr. s. 46, 49 |
 | 4 | Czujniki | wizja (przód/tył/boki/dół), podczerwień 3D, GNSS, kompas, IMU, łącze kontrolera; stan sprawności | [bsp-4t.md](wiedza/bsp-4t.md); instr. s. 45–47 |
@@ -396,7 +396,7 @@ Na podstawie `FlightLog`: oś czasu (zdarzenia, polecenia, komunikaty, moment za
 | Pad zgodny z Nintendo Switch 2 (USB-C) | Gamepad API | drążki, gimbal, **zoom ze spustów analogowych**, opcjonalnie przyciski | wyłącznie przez **kreator mapowania** (`ControllerMapping`): użytkownik porusza każdą osią/przyciskiem, kreator zapisuje indeks, kierunek i zakres (localStorage, try/catch). Brak osi wpisanych na stałe |
 | DJI RC Plus 2 | do sprawdzenia: HID / port szeregowy / tylko pliki | docelowo drążki, gimbal, pokrętło zoomu | brak danych w docs/wiedza; jeśli HID – przez kreator; jeśli tylko pliki – bez sterowania na żywo |
 | Klawiatura | – | jak w 1.0.0 | awaryjnie |
-| Ekran | – | zoom, F/N/S, RTH, pauza, nagrywanie, migawka, ustawienia, potwierdzenia | funkcjonalnie wg kontrolera 4T (instr. s. 10–11), własny wygląd, bez nazw i grafiki producenta |
+| Ekran | – | zoom, F/N/S, RTH, pauza, ustawienia, potwierdzenia (bez nagrywania, migawki i ustawień ekspozycji – decyzja z 22.11.2026) | funkcjonalnie wg kontrolera 4T (instr. s. 10–11), własny wygląd, bez nazw i grafiki producenta |
 
 **Zoom to oś wejścia** (`InputFrame.zoom`), niezależna od urządzenia: ekran, spusty pada, pokrętło RC Plus 2 (do sprawdzenia na sprzęcie). Zakresy kamer – [bsp-4t.md](wiedza/bsp-4t.md) (FOV 82° / 35° / 15°, zoom cyfrowy 16×, hybrydowy 112×, termowizja 28×). Przełączanie kamer i przebieg zoomu – do ustalenia.
 
