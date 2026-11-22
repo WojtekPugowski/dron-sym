@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 21.11.2026.** Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 22.11.2026.** Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -126,6 +126,14 @@ Własne komunikaty symulatora – **nie** są odwzorowaniem komunikatów produce
 | „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb nie ma danych w profilu (`null`) | `src/sim/hud.js` |
 
 Podstawa prawna wartości 120 m – patrz [przepisy.md](przepisy.md) (do uzupełnienia).
+
+## Komunikaty własne symulatora – planowane
+
+Komunikaty bez odpowiednika producenta (**własne symulatora**). Kolumna „Oryginał (EN)” – nie dotyczy.
+
+| Oryginał (EN) | Polski (PL) | Status PL | Warunek wyzwolenia | Źródło |
+|---|---|---|---|---|
+| brak – własny symulatora (bez odpowiednika EN producenta) | „Uwaga: wlot w strefę {nazwa strefy}. Dane szkoleniowe, nie do planowania lotów.” | tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | wlot drona w strefę szkoleniową w locie; tylko gdy włączona opcja `ExerciseSession.zoneWarningsInFlight` (domyślnie wyłączona) | decyzje.md (22.11.2026); [strefy-szkoleniowe.md](strefy-szkoleniowe.md) |
 
 ## Źródła
 

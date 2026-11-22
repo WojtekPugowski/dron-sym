@@ -60,13 +60,14 @@ Odczyt stron Geoportalu 21.11.2026 (rodzaj źródła: urzędowe – Główny Urz
 
 Wnioski dla symulatora:
 - Zapis fragmentów i serwowanie statyczne – zgodne z „dowolnym wykorzystaniem” wg stron (21.11.2026). Nazwa licencji i wymóg podania źródła – na stronach nie podano; dalszych poszukiwań teraz nie prowadzić (decyzja z 22.11.2026).
-- **Zasada wyświetlania źródła (decyzja z 22.11.2026):** aplikacja zawsze wyświetla napis „Źródło danych: GUGiK, geoportal.gov.pl, stan na DD.MM.RRRR”, gdzie data = data odczytu danych (`RasterLayer.downloadedAt`).
+- **Zasada wyświetlania źródła (decyzja z 22.11.2026, poprawiona tego samego dnia):** aplikacja zawsze wyświetla napis „Źródło danych: GUGiK, geoportal.gov.pl – NMPT z lat <rok wykonania dla obszaru>, pobrano DD.MM.RRRR” – rok lub zakres lat wykonania danych dla obszaru (`RasterLayer.acquiredYears`) i data pobrania (`RasterLayer.downloadedAt`).
 - Adresy usług WCS – strony odsyłają do wykazu na Geoportalu; przed użyciem potwierdzić przez GetCapabilities. Wyszukiwarka zwróciła starszy przykład `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/StandardResolution` (prezentacja GUGiK, 2023) – niepotwierdzony.
 - Limit WCS: strony PL (21.11.2026) – 7 km²; starsza wersja EN strony ortofotomapy – 10 km² (sprzeczność; obowiązuje bieżąca strona PL).
 
 | Strefy geograficzne – PAŻP (dronemap.pansa.pl) | stan | uwagi |
 |---|---|---|
 | Strefy w formacie ED-269 | nie publikowane do pobrania (informacja właściciela, 21.11.2026) | **nie pobierać automatycznie**; strefy szkoleniowe w symulatorze uzupełnia ręcznie właściciel |
+| Odczyt ręczny właściciela – obszar 1 Przybysławice | 22.11.2026 | punkt 50.155164161, 19.907488367; [strefy-szkoleniowe.md](strefy-szkoleniowe.md); dane szkoleniowe, nie do planowania lotów |
 
 ## Obserwacje własne
 

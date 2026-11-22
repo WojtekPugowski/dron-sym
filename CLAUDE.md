@@ -25,7 +25,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - Zoom to oś wejścia: ekran, spusty pada, pokrętło DJI RC Plus 2 (do sprawdzenia na sprzęcie). RC-N1 nie steruje zoomem.
 - Dron w symulatorze nie wymusza przepisów – pilot sam zna kategorię lotu i limity prawne. Symulator zawsze odwzorowuje lot w UE.
 - Kategoria lotu ćwiczenia: otwarta / szczególna (tylko grupa), wybierana na starcie, niewidoczna w telemetrii; bramka dla sytuacji awaryjnych i profili. Przejście lotu w sytuację A3 zależy od decyzji kursanta – symulator tego nie blokuje.
-- Mapa: Kraków i okolice (dane GUGiK, docs/wiedza/zrodla.md); na start jeden obszar ćwiczeń – obszar 1 Przybysławice; scena 1×1 km z 1.0.0 – obszar testowy. Aplikacja zawsze wyświetla „Źródło danych: GUGiK, geoportal.gov.pl, stan na DD.MM.RRRR” (data odczytu danych).
+- Mapa: Kraków i okolice (dane GUGiK, docs/wiedza/zrodla.md); na start jeden obszar ćwiczeń – obszar 1 Przybysławice; scena 1×1 km z 1.0.0 – obszar testowy. Aplikacja zawsze wyświetla „Źródło danych: GUGiK, geoportal.gov.pl – NMPT z lat <rok wykonania dla obszaru>, pobrano DD.MM.RRRR” (rok lub zakres lat wykonania danych dla obszaru + data pobrania).
 - Współrzędne (dane, konfiguracja, dokumentacja): format Google – stopnie dziesiętne „szer., dł.”, WGS84 (EPSG:4326), np. 50.155191755, 19.907535648. PUWG 1992 (EPSG:2180) – tylko obliczany wewnętrznie do pracy z danymi GUGiK, nigdy jako zapis źródłowy.
 - Strefy geograficzne: nie pobieraj danych z dronemap.pansa.pl automatycznie. Strefy w symulatorze to „dane szkoleniowe, nie do planowania lotów”, uzupełniane ręcznie przez właściciela.
 - Architektura fizyki i plan etapów: docs/architektura-fizyki.md.
@@ -51,6 +51,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - docs/wiedza/przepisy.md – wartości prawne
 - docs/wiedza/pilot-rcn1.md – protokół i kalibracja pilota
 - docs/wiedza/decyzje.md – dziennik decyzji
+- docs/wiedza/strefy-szkoleniowe.md – strefy obszarów ćwiczeń (dane szkoleniowe, nie do planowania lotów)
 - docs/wiedza/zrodla.md – źródła
 
 ## Komunikacja z właścicielem

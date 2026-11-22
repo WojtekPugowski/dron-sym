@@ -2,7 +2,7 @@
 
 **Cel pliku:** dane techniczne modelu „Mini4” używane w symulatorze (`src/profiles.js`, profil `mini4pro`): osiągi, czujniki, bateria, gimbal, kamery.
 
-**Stan na 21.11.2026.** Wartości ze specyfikacji – stan na 20.11.2026.
+**Stan na 22.11.2026.** Wartości ze specyfikacji – stan na 20.11.2026.
 
 > Wartości oznaczone „specyfikacja producenta” zostały podane przez właściciela projektu jako dane ze specyfikacji producenta (w kodzie: komentarz „DJI specs, stan 20.11.2026”). Nie były niezależnie sprawdzane w dokumencie producenta – link do uzupełnienia.
 
@@ -19,6 +19,8 @@
 Wiersze „Maks. pochylenie” i „Maks. prędkość wiatru” nie zależą od trybu (jedna wartość).
 
 **Decyzja z 21.11.2026:** w symulatorze tryb ATTI całkowicie zastępuje C. Kolumna C zostaje jako dane źródłowe – symulator jej nie używa. Prędkości ATTI w „Mini4” = górny limit z trybu N (wznoszenie 5, opadanie 5, poziomo 12 m/s) – **ILUSTRACYJNE** (ATTI to dodatek symulatora, nie funkcja opisana w źródle).
+
+**Decyzja z 22.11.2026:** profil „Mini4” dostępny **tylko w kategorii otwartej** (`DroneProfile.allowedCategories = ['otwarta']`; w kategorii szczególnej wyszarzony z przyczyną). Zakres szkolenia na „Mini4” – decyzja właściciela, nie wartość przepisu ([decyzje.md](decyzje.md), [../architektura-fizyki.md](../architektura-fizyki.md) – sekcja 4.2).
 
 ## Gimbal
 
