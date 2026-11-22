@@ -235,4 +235,18 @@ describe('makieta P2', () => {
     expect(fn).toContain("class: 'ta'");
     expect(fn).not.toContain('badge(');
   });
+
+  it('widok kamery 16:9 na całą szerokość ekranu 3; ograniczenie szerokości tylko na pozostałych ekranach', () => {
+    const css = read('src/makieta/makieta.css');
+    const camera = css.slice(css.indexOf('.camera {'), css.indexOf('}', css.indexOf('.camera {')));
+    expect(camera).toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
+    expect(camera).toMatch(/width:\s*100%/);
+    expect(css).not.toMatch(/min-height:\s*480px/);
+    expect(camera).not.toMatch(/(?<!aspect-)\bheight:\s*\d+px/);
+    expect(css).toMatch(/#app \{[^}]*max-width:\s*1100px/);
+    expect(css).toMatch(/#app\.screen-flight \{[^}]*max-width:\s*none/);
+    expect(mainJs).toContain('root.className = `screen-${state.screen}`');
+    // przyciski kontrolera – osobna kolumna obok kamery
+    expect(css).toMatch(/\.flight \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 220px/);
+  });
 });

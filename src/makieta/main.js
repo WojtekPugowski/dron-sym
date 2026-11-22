@@ -301,6 +301,7 @@ const SCREENS = { exercise: screenExercise, zones: screenZones, flight: screenFl
 function go(id) { state.screen = id; render(); }
 
 function render() {
+  root.className = `screen-${state.screen}`;
   root.replaceChildren(
     h('header', null,
       h('h1', null, UI.title),
