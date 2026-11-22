@@ -1,6 +1,6 @@
 /* Makieta P2 – zmienne kolorów z src/sim/sim.css (:root). */
-/* Jedna zmienna marginesu dla całej makiety: ok. 4% szerokości okna, 32–120 px (boki, góra, dół). */
-:root { --margin: clamp(32px, 4vw, 120px); }
+/* Jedna zmienna marginesu dla ekranów 1, 2, 4, 5: ok. 4% szerokości okna, 32–120 px (boki, góra, dół). Ekran lotu (3) – jak pełny ekran aplikacji: własny, mniejszy margines --margin-lot (16–24 px). */
+:root { --margin: clamp(32px, 4vw, 120px); --margin-lot: clamp(16px, 1.5vw, 24px); }
 html, body { overflow: auto; height: auto; }
 body { background: #0d1014; }
 /* ekrany 1 (wybór ćwiczenia) i 4 (omówienie): wyśrodkowana kolumna do ok. 1600 px; ekrany 2, 3, 5 – na całą szerokość okna */
@@ -9,7 +9,7 @@ body { background: #0d1014; }
 /* ekran 5: jedna kolumna wyśrodkowana, treść max ok. 1200 px */
 #app.screen-instructor { max-width: calc(1200px + 2 * var(--margin)); }
 /* ekran lotu (3): bez ograniczenia szerokości; widok kamery 16:9, nie wyższy niż okno minus nagłówek i pasek stanu (--above) – mieści się w całości, przy szerokim oknie pasy po bokach */
-#app.screen-flight { max-width: none; }
+#app.screen-flight { max-width: none; padding: var(--margin-lot); }
 h1 { font-size: 18px; margin: 0 0 4px; }
 h2 { font-size: 16px; }
 h3 { font-size: 13px; margin: 14px 0 6px; color: var(--note); }
@@ -43,7 +43,7 @@ th { color: var(--muted); font-weight: 600; }
 .statusbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .chip, .tile { background: var(--hud-bg); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; }
 .flight { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 12px; align-items: start; }
-.camera { --above: calc(2 * var(--margin) + 218px); aspect-ratio: 16 / 9; width: min(100%, calc((100dvh - var(--above)) * 16 / 9)); max-height: calc(100dvh - var(--above)); margin-inline: auto; border: 1px dashed var(--border); border-radius: 10px; padding: 10px; position: relative; background: rgba(255, 255, 255, 0.03); }
+.camera { --above: calc(2 * var(--margin-lot) + 218px); aspect-ratio: 16 / 9; width: min(100%, calc((100dvh - var(--above)) * 16 / 9)); max-height: calc(100dvh - var(--above)); margin-inline: auto; border: 1px dashed var(--border); border-radius: 10px; padding: 10px; position: relative; background: rgba(255, 255, 255, 0.03); }
 .buttons { display: flex; flex-direction: column; gap: 6px; }
 .buttons button { text-align: left; }
 /* pas telemetrii w jednym wierszu: WS, SPD, D | kompas | VS, ALT, AMSL */

@@ -411,6 +411,5 @@ export const UI = {
     heading: 'Panel instruktora',
     overlayHeading: 'Nakładka szkoleniowa',
     previewHeading: 'Podgląd obu wariantów (tylko w makiecie)',
-    blocksHeading: 'Zapis lotu i pozostałe pozycje',
   },
 };

@@ -291,15 +291,20 @@ describe('makieta P2', () => {
     expect(camera).toMatch(/margin-inline:\s*auto/);
   });
 
-  it('jedna zmienna marginesu (clamp 32–120 px, ok. 4vw) użyta na wszystkich ekranach i w ograniczeniu kamery', () => {
+  it('marginesy: --margin (32–120 px) na ekranach 1, 2, 4, 5; ekran lotu (3) z osobną --margin-lot (16–24 px)', () => {
     const css = read('src/makieta/makieta.css');
     expect(css.match(/--margin:/g)).toHaveLength(1);
     expect(css).toMatch(/--margin:\s*clamp\(32px,\s*4vw,\s*120px\)/);
-    // #app (wspólny kontener ekranów 1–5) używa marginesu jako paddingu; ekrany nie mają własnego paddingu
+    expect(css.match(/--margin-lot:/g)).toHaveLength(1);
+    expect(css).toMatch(/--margin-lot:\s*clamp\(16px,\s*1\.5vw,\s*24px\)/);
+    // #app (wspólny kontener) – --margin; tylko ekran lotu nadpisuje padding (--margin-lot)
     expect(css).toMatch(/#app \{[^}]*padding:\s*var\(--margin\)/);
-    expect(css).not.toMatch(/#app\.screen-[a-z]+ \{[^}]*padding/);
-    // kamera i mapa uwzględniają marginesy w ograniczeniu wysokości
-    expect(css).toMatch(/--above:\s*calc\(2 \* var\(--margin\)/);
+    expect(css).toMatch(/#app\.screen-flight \{[^}]*padding:\s*var\(--margin-lot\)/);
+    for (const sc of ['exercise', 'zones', 'debrief', 'instructor']) expect(css).not.toMatch(new RegExp(`#app\\.screen-${sc}[^{]*\\{[^}]*padding`));
+    expect(css).not.toMatch(/#app\.screen-flight \{[^}]*padding:\s*var\(--margin\)/);
+    // ograniczenie wysokości kamery liczone z marginesu ekranu 3; mapa ekranu 2 – z --margin
+    expect(css).toMatch(/\.camera \{[^}]*--above:\s*calc\(2 \* var\(--margin-lot\)/);
+    expect(css).not.toMatch(/--above:\s*calc\(2 \* var\(--margin\)/);
     expect(css).toMatch(/\.map svg \{[^}]*var\(--margin\)/);
     expect(mainJs).toContain('root.className = `screen-${state.screen}`');
     // czcionki bez skalowania typografii
@@ -316,6 +321,10 @@ describe('makieta P2', () => {
     expect(iBlocks).toBeGreaterThan(iOverlay);
     expect(fn.indexOf("overlayBlock('open'")).toBeLessThan(iBlocks);
     expect(fn.indexOf("overlayBlock('special'")).toBeLessThan(iBlocks);
+    // pozycje mają własne etykiety – bez dodatkowego nagłówka „Zapis lotu i pozostałe pozycje”
+    expect(data.UI.instructor.blocksHeading).toBeUndefined();
+    expect(fn).not.toContain('blocksHeading');
+    expect(strings(plain).join('|')).not.toContain('Zapis lotu i pozostałe pozycje');
     expect(data.INSTRUCTOR_BLOCKS[0].label).toBe('Zapis lotu – automatyczny');
     expect(data.INSTRUCTOR_BLOCKS.slice(1).map((b) => b.label)).toEqual([
       'Kategoria i profil ćwiczenia', 'Stan drona, czujniki, bateria', 'Komunikaty', 'Dziennik',

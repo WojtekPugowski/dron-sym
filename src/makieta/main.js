@@ -299,7 +299,6 @@ function screenInstructor() {
       h('h3', null, i.previewHeading),
       overlayBlock('open', { preview: true }),
       overlayBlock('special', { preview: true }),
-      h('h3', null, i.blocksHeading),
       INSTRUCTOR_BLOCKS.map(instructorBlock)));
 }
 
