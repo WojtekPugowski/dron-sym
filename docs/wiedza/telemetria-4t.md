@@ -26,7 +26,7 @@ Zasada (decyzja z 22.11.2026): **polski opis pierwszy, skrót w nawiasie**. Skr�
 | Nachylenie gimbala | – | instr.: „Gimbal Tilt” | kąt pochylenia gimbala | ° | do potwierdzenia | nazwa – potwierdzone (s. 61); poza makietą P2. Wartości „0°” z lewej kolumny zrzutu **nie przypisywać** do gimbala (decyzja z 22.11.2026) – do potwierdzenia na sprzęcie |
 | Bateria (poziom, napięcie, czas lotu) – tylko w pasku stanu, bez kafelka w pasie | – | instr.: „Battery Level Indicator Bar”, „Intelligent Flight Battery Level” | poziom, napięcie, pozostały czas lotu | %, V, min | zrzut: „48%”, „15.0V” | potwierdzone (s. 59); pozycja poza grupą wskaźników z skrótami |
 
-Układ w makiecie (decyzje z 22.11.2026): kafelki po lewej (WS, SPD, D) i prawej (VS, ALT, AMSL) stronie kompasu; bateria tylko w pasku stanu na górze (bez kafelka) na środku dolnego pasa ekranu 3; tło kafelków półprzezroczyste (krycie 80%), treść wyśrodkowana.
+Układ w makiecie (decyzje z 22.11.2026): **jeden wiersz na dole widoku kamery: WS, SPD, D | kompas | VS, ALT, AMSL**; bateria tylko w pasku stanu na górze (bez kafelka). Kafelek (wysokość ok. 2/3 wysokości kompasu, tło półprzezroczyste o kryciu 80%, treść wyśrodkowana) pokazuje od góry: mały polski opis (np. „Prędkość wiatru”), wartość z jednostką, skrót w nawiasie (np. „(WS)”). Pełna etykieta, znacznik „atrapa – logika w Pn” i uwagi „do potwierdzenia” – w podpowiedzi po najechaniu, nie w kafelku.
 
 Uwagi:
 - **ALT a AGL.** Instrukcja podaje „altitude relative to the takeoff point” (s. 61, 67). W dokumentacji projektu AGL = wysokość w pionie nad terenem pod dronem ([decyzje.md](decyzje.md), 22.11.2026). ALT nie jest więc AGL. AGL wymaga NMT (P5) i pojawia się **tylko w nakładce szkoleniowej**, nie na ekranie pilota (decyzja z pytania 7).

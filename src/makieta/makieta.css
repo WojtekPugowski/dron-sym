@@ -38,22 +38,24 @@ th { color: var(--muted); font-weight: 600; }
 .camera { min-height: 480px; border: 1px dashed var(--border); border-radius: 10px; padding: 10px; position: relative; background: rgba(255, 255, 255, 0.03); }
 .buttons { display: flex; flex-direction: column; gap: 6px; }
 .buttons button { text-align: left; }
-.band { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: end; }
-.tcol { display: flex; flex-direction: column; gap: 6px; }
-@media (max-width: 760px) { .band { grid-template-columns: 1fr; position: static; } }
+/* pas telemetrii w jednym wierszu: WS, SPD, D | kompas | VS, ALT, AMSL */
+:root { --compass-size: 150px; }
+.band { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 8px; }
+.trow { display: flex; gap: 6px; }
 .tnotes ul { margin: 4px 0; padding-left: 18px; }
 /* kafelki: tło półprzezroczyste (krycie 80%), treść wyśrodkowana */
-.tile { padding: 3px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; font-variant-numeric: tabular-nums; background: rgba(18, 22, 28, 0.8); }
-.tile .tl { color: var(--panel-text); font-size: 12px; }
-.tile b { font-size: 16px; }
-.tile .mock { margin: 0; font-size: 9px; }
+/* kafelki: tło półprzezroczyste (krycie 80%), treść wyśrodkowana; wysokość ok. 2/3 kompasu */
+.tile { box-sizing: border-box; width: 98px; height: calc(var(--compass-size) * 2 / 3); padding: 3px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1px; font-variant-numeric: tabular-nums; background: rgba(18, 22, 28, 0.8); }
+.tile .tl { color: var(--panel-text); font-size: 10.5px; line-height: 1.15; }
+.tile b { font-size: 15px; }
+.tile .ta { color: var(--muted); font-size: 10px; }
 .overlay { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--note); border-radius: 8px; background: var(--hud-bg); }
 .msgs { padding-left: 18px; }
 .msgs li.todo { color: var(--muted); }
 .block { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .settings { margin-top: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg); }
 .compass { display: flex; flex-direction: column; align-items: center; max-width: 200px; }
-.compass svg { width: 150px; height: 150px; }
+.compass svg { width: var(--compass-size); height: var(--compass-size); }
 .compass ul { margin: 4px 0 0; padding-left: 16px; }
 .c-head { font-size: 16px; font-weight: 700; color: var(--ok); }
 .c-bg { fill: rgba(18, 22, 28, 0.8); }

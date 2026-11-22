@@ -172,8 +172,9 @@ describe('makieta P2', () => {
     expect(tile).toMatch(/rgba\([^)]*,\s*0\.8\)/);
     expect(tile).toMatch(/align-items:\s*center/);
     expect(tile).toMatch(/text-align:\s*center/);
-    expect(css).toMatch(/\.compass svg \{ width: 1[0-9]{2}px/);
-    expect(mainJs).toMatch(/class: 'band'[\s\S]*tcol[\s\S]*compass\(\)[\s\S]*tcol/);
+    expect(css).toContain('--compass-size: 150px');
+    expect(css).toMatch(/\.compass svg \{ width: var\(--compass-size\)/);
+    expect(mainJs).toMatch(/class: 'band'[\s\S]*trow[\s\S]*compass\(\)[\s\S]*trow/);
   });
 
   it('kurs 265°: u góry pierścienia W, N po prawej, E na dole, S po lewej (jak na zrzucie)', () => {
@@ -200,5 +201,38 @@ describe('makieta P2', () => {
     expect(re.test('NA')).toBe(true);
     expect(re.test('stan NA w kierunku')).toBe(true);
     for (const w of ['NAD terenem', 'NAPIS', 'na sprzęcie', 'nad poziomem morza']) expect(re.test(w), w).toBe(false);
+  });
+
+  it('pas telemetrii w jednym wierszu: WS, SPD, D | kompas | VS, ALT, AMSL', () => {
+    const band = mainJs.slice(mainJs.indexOf("class: 'band'"), mainJs.indexOf('telemetryNotes(),', mainJs.indexOf("class: 'band'")));
+    const order = [band.indexOf("tiles('left')"), band.indexOf('compass()'), band.indexOf("tiles('right')")];
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(data.TELEMETRY.filter((t) => t.side === 'left').map((t) => t.abbr)).toEqual(['WS', 'SPD', 'D']);
+    expect(data.TELEMETRY.filter((t) => t.side === 'right').map((t) => t.abbr)).toEqual(['VS', 'ALT', 'AMSL']);
+    const css = read('src/makieta/makieta.css');
+    expect(css).toMatch(/\.band \{[^}]*display: flex/);
+    expect(css).toMatch(/\.trow \{[^}]*display: flex/);
+    // wysokość kafelka = 2/3 wysokości kompasu
+    expect(css).toMatch(/\.tile \{[^}]*height: calc\(var\(--compass-size\) \* 2 \/ 3\)/);
+  });
+
+  it('kafelek: polski opis, wartość, skrót w nawiasie; podpowiedź z pełną etykietą i znacznikiem atrapy (nie w kafelku)', () => {
+    for (const t of data.TELEMETRY) {
+      expect(data.tileLabel(t), t.id).toMatch(/^[A-ZĄĆĘŁŃÓŚŹŻ][^()]+$/);
+      expect(data.tileLabel(t)).not.toContain('(');
+      expect(t.value, t.id).toBeTruthy();
+      expect(`${data.tileLabel(t)} (${t.abbr})`).toBe(t.label);
+      const title = data.tileTitle(t);
+      expect(title).toContain(t.label);
+      expect(title).toContain(data.MOCKUP_BADGE(t.logika));
+      expect(title).toMatch(/atrapa – logika w P\d+/);
+    }
+    expect(data.tileTitle(data.TELEMETRY.find((t) => t.id === 'ws'))).toMatch(/^Prędkość wiatru \(WS\) · atrapa – logika w P6/);
+    expect(data.tileTitle(data.TELEMETRY.find((t) => t.id === 'd'))).toContain('do potwierdzenia');
+    const fn = mainJs.slice(mainJs.indexOf('function tiles'), mainJs.indexOf('// ---------- 3 – lot'));
+    expect(fn).toContain('tileTitle(t)');
+    expect(fn).toContain("class: 'ta'");
+    expect(fn).not.toContain('badge(');
   });
 });

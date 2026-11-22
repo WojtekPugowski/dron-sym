@@ -3,7 +3,7 @@ import {
   AREAS, CATEGORIES, CATEGORY_LATER, CONTROLLERS, CONTROLLER_BUTTONS, DEBRIEF_BLOCKS, FLIGHT_BAR,
   GUGIK_NOTICE, INSTRUCTOR_BLOCKS, KK_RPA52_CONDITIONS, KK_RPA52_PROCEDURE, MESSAGES, MOCKUP_BADGE,
   OVERLAY, PROFILES, PROFILE_BASIS_NOTE, SETTINGS, SETTINGS_REF, STAN_NA,
-  COMPASS, TELEMETRY, TELEMETRY_NOTE, TELEMETRY_OTHER, UI, ZONES_AREA1, ZONES_DISCLAIMER, profileAvailability,
+  COMPASS, TELEMETRY, TELEMETRY_NOTE, TELEMETRY_OTHER, tileLabel, tileTitle, UI, ZONES_AREA1, ZONES_DISCLAIMER, profileAvailability,
 } from './data.js';
 
 const state = {
@@ -222,8 +222,8 @@ function telemetryNotes() {
 }
 
 function tiles(side) {
-  return [...TELEMETRY, ...TELEMETRY_OTHER].filter((t) => t.side === side).map((t) => h('div', { class: 'tile', title: t.hint },
-    h('span', { class: 'tl' }, t.label), h('b', null, t.value), badge(t.logika)));
+  return [...TELEMETRY, ...TELEMETRY_OTHER].filter((t) => t.side === side).map((t) => h('div', { class: 'tile', title: tileTitle(t) },
+    h('span', { class: 'tl' }, tileLabel(t)), h('b', null, t.value), h('span', { class: 'ta' }, `(${t.abbr})`)));
 }
 
 // ---------- 3 – lot ----------
@@ -252,9 +252,9 @@ function screenFlight() {
         h('div', { class: 'muted' }, f.camera, ' ', badge('P15')),
         state.overlayEnabled ? overlayBlock(state.category) : null,
         h('div', { class: 'band' },
-          h('div', { class: 'tcol' }, tiles('left')),
+          h('div', { class: 'trow' }, tiles('left')),
           compass(),
-          h('div', { class: 'tcol' }, tiles('right')))),
+          h('div', { class: 'trow' }, tiles('right')))),
       h('div', { class: 'buttons' },
         CONTROLLER_BUTTONS.map((b) => h('button', {
           onclick: b.id === 'settings' ? () => { state.settingsOpen = !state.settingsOpen; render(); } : null,

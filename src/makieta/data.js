@@ -154,6 +154,10 @@ export const TELEMETRY = [
   { id: 'amsl', side: 'right', label: 'Wysokość nad poziomem morza (AMSL)', abbr: 'AMSL', hint: 'w aplikacji: ASL; układ odniesienia do potwierdzenia', value: '— m', logika: 'P12' },
 ];
 
+// Kafelek: mały polski opis (bez skrótu), wartość, skrót w nawiasie; pełna etykieta i znacznik atrapy – w podpowiedzi.
+export const tileLabel = (t) => t.label.replace(/ \([^)]+\)$/, '');
+export const tileTitle = (t) => [t.label, MOCKUP_BADGE(t.logika), t.hint].filter(Boolean).join(' · ');
+
 // Bateria nie ma kafelka w pasie – tylko w pasku stanu na górze (FLIGHT_BAR).
 export const TELEMETRY_OTHER = [];
 
