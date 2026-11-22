@@ -67,7 +67,7 @@ Wnioski dla symulatora:
 | Strefy geograficzne – PAŻP (dronemap.pansa.pl) | stan | uwagi |
 |---|---|---|
 | Strefy w formacie ED-269 | nie publikowane do pobrania (informacja właściciela, 21.11.2026) | **nie pobierać automatycznie**; strefy szkoleniowe w symulatorze uzupełnia ręcznie właściciel |
-| Odczyt ręczny właściciela – obszar 1 Przybysławice | 22.11.2026 | punkt 50.155164161, 19.907488367; [strefy-szkoleniowe.md](strefy-szkoleniowe.md); dane szkoleniowe, nie do planowania lotów |
+| Odczyt ręczny właściciela – obszar 1 Przybysławice | 22.11.2026 | punkt 50.155164161, 19.907488367; opis strefy KK RPA52 (procedura, warunki wg kategorii i progu 100 m AGL); [strefy-szkoleniowe.md](strefy-szkoleniowe.md); dane szkoleniowe, nie do planowania lotów |
 
 ## Obserwacje własne
 

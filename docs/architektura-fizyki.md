@@ -486,15 +486,34 @@ interface TrainingZone {
   lowerM: number | null; upperM: number | null;    // wysokości; odniesienie w polu niżej
   altitudeRef: 'AGL' | 'AMSL' | null;  // jak na mapie PAŻP, przy każdej strefie
   conditions: string;                  // warunki (np. zgoda, godziny) – tekst
+  mapDescription: string | null;       // opis z mapy PAŻP dosłownie, np. „DRA-RH geozone”
+  procedure: string[];                 // kroki z mapy, np. sprawdzić aktywność → check-in → zgłosić koniec lotu
+  rules: ZoneRule[];                   // warunki zależne od kategorii i progu wysokości AGL
+  notes: string[];                     // uwagi z mapy (np. plan misji ≥ 24 h przed lotem)
   validAsOf: string;                   // „stan na” DD.MM.RRRR
   disclaimer: 'dane szkoleniowe, nie do planowania lotów';  // stałe oznaczenie, pokazywane zawsze
   areaId: string;                      // obszar ćwiczeń
 }
+interface ZoneRule {                   // jeden wiersz warunków strefy – zapis jak na mapie, bez interpretacji
+  category: FlightCategory;            // 'otwarta' | 'szczegolna'
+  operation: Array<'VLOS' | 'BVLOS'>;
+  mtomMaxKg: number | null;            // np. 25 (z mapy)
+  altitude: { thresholdM: number; ref: 'AGL'; side: 'do' | 'powyzej' };  // np. 100 m AGL
+  requirements: {
+    missionPlan: 'nie' | 'zatwierdzony';   // plan misji (DRONY.GOV.PL)
+    checkIn: boolean;                      // check-in przed lotem (DroneTower)
+    waitForCheckInAcceptance: boolean;     // czekanie na akceptację check-in
+    reportEndOfFlight: boolean;            // zgłoszenie zakończenia lotu
+    other: string[];                       // np. „kompetencje pilota z kategorii szczególnej (np. STS)”
+  };
+}
 ```
+
+Warunki strefy zależą od kategorii lotu i progu wysokości AGL (`ZoneRule`; decyzja z 22.11.2026) – pierwszy przypadek: KK RPA52 w obszarze 1 ([strefy-szkoleniowe.md](wiedza/strefy-szkoleniowe.md)). Pytania kursanta przed lotem (krok niżej) mogą korzystać z `rules`, `procedure` i `notes` – np. „czy przy planowanej wysokości trzeba czekać na akceptację check-in?”. Symulator tylko pokazuje i pyta – nie wymusza warunków. **Bez implementacji.**
 
 Krok **„sprawdzenie stref przed lotem”**: w przebiegu ćwiczenia przed startem kursant ogląda strefy szkoleniowe obszaru (mapa + lista z oznaczeniem „dane szkoleniowe, nie do planowania lotów”) i potwierdza sprawdzenie (`ExerciseSession.zonesChecked`, zdarzenie `strefy.sprawdzone`). Symulator **nie blokuje** lotu w strefie i nie wymusza ograniczeń (dron nie wymusza przepisów). Domyślnie strefy są widoczne **tylko na mapie przed lotem** – kursant musi znać swoją lokalizację i strefy PRZED startem. Ostrzeżenie o wlocie w strefę w locie – **opcja** włączana przez instruktora albo w ustawieniach (`ExerciseSession.zoneWarningsInFlight`), **domyślnie wyłączona**; treść ostrzeżenia – komunikat własny symulatora z [komunikaty.md](wiedza/komunikaty.md) (tłumaczenie robocze, do zatwierdzenia). Decyzje z 22.11.2026.
 
-Dane stref obszaru 1 (odczyt właściciela z 22.11.2026, w jednym punkcie – bez granic): [strefy-szkoleniowe.md](wiedza/strefy-szkoleniowe.md). Wysokość terenu wyliczona z mapy (ok. 306 m n.p.m.) – punkt kontrolny dla NMT.
+Dane stref obszaru 1 (odczyt właściciela z 22.11.2026, w jednym punkcie – bez granic; opis KK RPA52 z warunkami): [strefy-szkoleniowe.md](wiedza/strefy-szkoleniowe.md). Wysokość terenu wyliczona z mapy (ok. 306 m n.p.m.) – punkt kontrolny dla NMT.
 
 Warstwa 9 pyta teren o wysokość (`heightAt(x, z)` z NMT) i przeszkody; warstwa 4 (wizja, podczerwień 3D) korzysta z tych samych danych do wykrywania przeszkód.
 
@@ -628,7 +647,7 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 - **P13** – Transport (BroadcastChannel za interfejsem) i panel instruktora z poleceniami pojedynczymi.
 - **P14** – Katalog sytuacji awaryjnych z bramkami dostępności (grupa kategorii lotu, wyposażenie; także dla profili), „Samokształcenie” z ukrytym momentem i ziarnem oraz omówienie po locie.
 - **P15** – Grafika: model 3D drona, tekstury terenu z ortofotomapy, przeszkody, oświetlenie i pora dnia zgodne z otoczeniem.
-- **P16** – Strefy szkoleniowe (ręcznie wpisane przez właściciela; typy i odniesienie wysokości jak na mapie PAŻP) i krok „sprawdzenie stref przed lotem” w przebiegu ćwiczenia (strefy tylko na mapie przed lotem); opcjonalne ostrzeżenie o wlocie w strefę w locie, domyślnie wyłączone.
+- **P16** – Strefy szkoleniowe (ręcznie wpisane przez właściciela; typy i odniesienie wysokości jak na mapie PAŻP) i krok „sprawdzenie stref przed lotem” w przebiegu ćwiczenia (strefy tylko na mapie przed lotem); opcjonalne ostrzeżenie o wlocie w strefę w locie, domyślnie wyłączone; warunki strefy zależne od kategorii i progu AGL (`ZoneRule`) jako podstawa pytań kursanta przed lotem.
 
 Poza planem: moduł STS-02 (planowanie trasy, obszar operacji, geo-caging); `WebSocketTransport`.
 
