@@ -88,3 +88,4 @@ Wnioski dla symulatora:
 | Obserwacja | Do czego | Data |
 |---|---|---|
 | Zrzut ramek z pilota (06/01, 06/1e, 06/24, 06/26) narzędziem `tools/rcn1_probe.py --raw` | [pilot-rcn1.md](pilot-rcn1.md) | 20.11.2026 |
+| Zrzut ekranu aplikacji 4T (IMG_20260624_174727.jpg, stan na 24.06.2026 wg nazwy pliku) przekazany przez właściciela – **nie zapisany w repozytorium**; wzór funkcjonalny kompasu i formatu wartości | [telemetria-4t.md](telemetria-4t.md) | 22.11.2026 |

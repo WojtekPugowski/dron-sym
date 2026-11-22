@@ -31,7 +31,7 @@ describe('makieta P2', () => {
   });
 
   it('2. brak nazw producenta w plikach makiety (makieta-p2.html, src/makieta/); etykieta kontrolera bez nazwy', () => {
-    const forbidden = /DJI|Matrice|Mavic|Mini ?4 ?Pro|Pilot ?2|RC ?Plus|RC-N1|Enterprise/i;
+    const forbidden = /DJI|Matrice|Mavic|Mini ?4 ?Pro|Pilot ?2|RC ?Plus|RC-N1|Enterprise|APAS|Advanced Pilot/i;
     for (const f of mockupFiles) expect(read(f), f).not.toMatch(forbidden);
     expect(data.CONTROLLERS.map((c) => c.label)).toContain('kontroler USB (port szeregowy)');
   });
@@ -96,10 +96,45 @@ describe('makieta P2', () => {
   });
 
   it('każdy element atrapy wskazuje krok P albo „brak w planie”; odległość od terenu nie jest w telemetrii pilota', () => {
-    const items = [...data.FLIGHT_BAR, ...data.TELEMETRY, ...data.CONTROLLER_BUTTONS, ...data.SETTINGS, ...data.MESSAGES, ...data.INSTRUCTOR_BLOCKS];
+    const items = [...data.FLIGHT_BAR, ...data.TELEMETRY, ...data.TELEMETRY_OTHER, data.COMPASS, ...data.CONTROLLER_BUTTONS, ...data.SETTINGS, ...data.MESSAGES, ...data.INSTRUCTOR_BLOCKS];
     for (const i of items) expect(i.logika === null || /^P\d+$/.test(i.logika), JSON.stringify(i)).toBe(true);
     expect(data.MOCKUP_BADGE('P3')).toBe('atrapa – logika w P3');
     expect(data.MOCKUP_BADGE(null)).toBe('atrapa – brak w planie');
     for (const t of data.TELEMETRY) expect(t.label.toLowerCase()).not.toContain('teren');
+  });
+
+  it('etykiety telemetrii: polski opis i skrót w nawiasie (decyzja 22.11.2026)', () => {
+    for (const t of data.TELEMETRY) {
+      expect(t.label, t.id).toMatch(/^[A-ZĄĆĘŁŃÓŚŹŻ][^()]*\([A-Z]{1,4}\)$/);
+      expect(t.label.endsWith(`(${t.abbr})`), t.id).toBe(true);
+    }
+    const byId = Object.fromEntries(data.TELEMETRY.map((t) => [t.id, t.label]));
+    expect(byId.vs).toBe('Prędkość pionowa (VS)');
+    expect(byId.spd).toBe('Prędkość pozioma (SPD)');
+    expect(byId.ws).toBe('Prędkość wiatru (WS)');
+    expect(byId.amsl).toBe('Wysokość nad poziomem morza (AMSL)');
+    expect(byId.h).toBe('Wysokość względem startu (H)');
+  });
+
+  it('skrót AGL tylko w nakładce szkoleniowej, nie na ekranie pilota', () => {
+    const pilot = strings([data.FLIGHT_BAR, data.TELEMETRY, data.TELEMETRY_OTHER, data.TELEMETRY_NOTE, data.COMPASS,
+      data.CONTROLLER_BUTTONS, data.OBSTACLE_INDICATOR, data.SETTINGS, data.MESSAGES]);
+    for (const t of pilot) expect(t, t).not.toMatch(/\bAGL\b/);
+    expect(strings(data.OVERLAY.variants.open).join(' ')).toMatch(/\bAGL\b/);
+    expect(strings(data.OVERLAY.variants.special).join(' ')).not.toMatch(/\bAGL\b/);
+    const flight = mainJs.slice(mainJs.indexOf('function screenFlight'), mainJs.indexOf('// ---------- 4'));
+    expect(flight).not.toMatch(/\bAGL\b/);
+  });
+
+  it('kompas: kurs trzycyfrowy, cztery kierunki przeszkód ze stanem NA, polska nazwa trybu omijania', () => {
+    const c = data.COMPASS;
+    expect(String(c.heading).padStart(3, '0')).toMatch(/^\d{3}$/);
+    expect(c.cardinals).toEqual(['N', 'E', 'S', 'W']);
+    expect(c.obstacles).toHaveLength(4);
+    for (const o of c.obstacles) expect(o.state).toBe('NA');
+    expect(c.modeLabel).toBe('Omijanie');
+    expect(c.note).toContain('ILUSTRACYJNE');
+    const flight = mainJs.slice(mainJs.indexOf('function screenFlight'), mainJs.indexOf('// ---------- 4'));
+    expect(flight).toContain('compass()');
   });
 });

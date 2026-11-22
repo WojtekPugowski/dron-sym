@@ -53,6 +53,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - docs/wiedza/przepisy.md – wartości prawne
 - docs/wiedza/pilot-rcn1.md – protokół i kalibracja pilota
 - docs/wiedza/decyzje.md – dziennik decyzji
+- docs/wiedza/telemetria-4t.md – etykiety telemetrii i wskaźnik położenia (kompas)
 - docs/wiedza/strefy-szkoleniowe.md – strefy obszarów ćwiczeń (dane szkoleniowe, nie do planowania lotów)
 - docs/wiedza/zrodla.md – źródła
 

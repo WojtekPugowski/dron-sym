@@ -47,3 +47,17 @@ th { color: var(--muted); font-weight: 600; }
 .msgs li.todo { color: var(--muted); }
 .block { padding: 6px 0; border-bottom: 1px solid var(--border); }
 .settings { margin-top: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg); }
+.compass { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; max-width: 280px; }
+.compass svg { width: 220px; height: 220px; }
+.c-head { font-size: 20px; font-weight: 700; color: var(--ok); }
+.c-bg { fill: rgba(0, 0, 0, 0.55); }
+.c-ring { fill: none; stroke: var(--border); }
+.c-tick { stroke: var(--panel-text); stroke-width: 0.8; }
+.c-card { fill: var(--panel-text); font-size: 9px; font-weight: 700; text-anchor: middle; }
+.c-num { fill: var(--muted); font-size: 7px; text-anchor: middle; }
+.c-drone { fill: #fff; }
+.c-top { fill: var(--ok); }
+.c-na { fill: var(--warn); font-size: 8px; text-anchor: middle; font-weight: 700; }
+.c-mode { fill: var(--panel-text); font-size: 7px; text-anchor: middle; }
+.c-home { fill: var(--note); }
+.c-pilot { fill: #4da3ff; }

@@ -142,17 +142,53 @@ export const FLIGHT_BAR = [
   { id: 'warn', label: 'Ostrzeżenia', value: '—', logika: 'P12' },
 ];
 
+// Etykiety: polski opis pierwszy, skrót w nawiasie (decyzja z 22.11.2026; docs/wiedza/telemetria-4t.md).
+// Wartości „—” – atrapa, bez symulacji. H to wysokość względem startu, nie AGL.
 export const TELEMETRY = [
-  { id: 'h', label: 'H', hint: 'wysokość względem punktu startu', value: '— m', logika: 'P12' },
-  { id: 'd', label: 'D', hint: 'odległość pozioma od punktu startu', value: '— m', logika: 'P12' },
-  { id: 'vh', label: 'Prędkość pozioma', hint: '', value: '— m/s', logika: 'P12' },
-  { id: 'vv', label: 'Prędkość pionowa', hint: '', value: '— m/s', logika: 'P12' },
-  { id: 'hdg', label: 'Kurs', hint: '', value: '—°', logika: 'P12' },
+  { id: 'h', label: 'Wysokość względem startu (H)', abbr: 'H', hint: '', value: '— m', logika: 'P12' },
+  { id: 'amsl', label: 'Wysokość nad poziomem morza (AMSL)', abbr: 'AMSL', hint: '', value: '— m', logika: 'P12' },
+  { id: 'd', label: 'Odległość od punktu startu (D)', abbr: 'D', hint: 'w poziomie', value: '— m', logika: 'P12' },
+  { id: 'spd', label: 'Prędkość pozioma (SPD)', abbr: 'SPD', hint: '', value: '— m/s', logika: 'P12' },
+  { id: 'vs', label: 'Prędkość pionowa (VS)', abbr: 'VS', hint: '', value: '— m/s', logika: 'P12' },
+  { id: 'ws', label: 'Prędkość wiatru (WS)', abbr: 'WS', hint: 'kierunek względem drona', value: '— m/s', logika: 'P6' },
+];
+
+// Pozycje bez skrótu (poza grupą etykiet ze skrótami).
+export const TELEMETRY_OTHER = [
   { id: 'bat-v', label: 'Bateria', hint: 'poziom, napięcie, pozostały czas lotu', value: '— % · — V · — min', logika: 'P10' },
 ];
 
 export const TELEMETRY_NOTE =
   'H i D: wysokość i odległość względem punktu startu, nie względem terenu. Odległość od terenu nie jest pokazywana na ekranie pilota.';
+
+// Wskaźnik położenia (kompas) – atrapa; elementy wg docs/wiedza/telemetria-4t.md.
+// Wartości przykładowe są ILUSTRACYJNE; „NA” = brak danych z czujników przeszkód.
+export const COMPASS = {
+  title: 'Wskaźnik położenia (kompas)',
+  logika: 'P12',
+  heading: 265,
+  headingLabel: 'Kurs',
+  cardinals: ['N', 'E', 'S', 'W'],
+  tickEvery: 10,
+  numberEvery: 30,
+  modeLabel: 'Omijanie',
+  noData: 'NA',
+  obstacles: [
+    { dir: 'przód', state: 'NA' },
+    { dir: 'prawo', state: 'NA' },
+    { dir: 'tył', state: 'NA' },
+    { dir: 'lewo', state: 'NA' },
+  ],
+  home: { label: 'punkt startu', bearing: 120 },
+  pilot: { label: 'kontroler', bearing: 150 },
+  legend: [
+    'Symbol drona w środku: kierunek lotu u góry, pierścień obraca się z kursem.',
+    'NA – brak danych z czujników przeszkód w danym kierunku.',
+    'Żółty znacznik – punkt startu; niebieska kropka – kontroler.',
+    'Napis w środku – nazwa trybu omijania przeszkód (nazwa systemu do uzupełnienia).',
+  ],
+  note: 'Atrapa – wartości przykładowe ILUSTRACYJNE; odległości liczbowe do przeszkód – do potwierdzenia, czy występują.',
+};
 
 export const CONTROLLER_BUTTONS = [
   { id: 'f', label: 'Przełącznik F / N / S', logika: 'P3' },
@@ -273,6 +309,12 @@ export const OVERLAY = {
           value: '— m',
           limit: 'limit 120 m (przepisy.md, do potwierdzenia w EUR-Lex)',
           note: 'atrapa – wymaga NMT (P5)',
+        },
+        {
+          label: 'Wysokość nad terenem (AGL)',
+          value: '— m',
+          limit: '',
+          note: 'atrapa – wymaga NMT (P5); tylko w nakładce, nie na ekranie pilota',
         },
       ],
     },

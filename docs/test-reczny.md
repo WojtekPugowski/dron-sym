@@ -81,10 +81,11 @@ RTH – **nie działa** w tej wersji (brak funkcji; plan: P11).
 | 6 | „Zakończ lot →” (ekran „4. Omówienie”), potem zakładka „5. Panel instruktora”. | Zaślepki bloków omówienia; panel instruktora z blokami, katalogiem sytuacji wyszarzonym („brak przypisanej kategorii”) i odległością od terenu „— m (wymaga NMT)”. |
 | 7 | Nazwy producenta: przejrzyj wszystkie ekrany. | Nigdzie nie ma nazwy producenta ani nazw modeli; etykieta kontrolera: „kontroler USB (port szeregowy)”. |
 | 8 | Panel instruktora → „Włącz nakładkę szkoleniową”. Przejdź na ekran „3. Lot”. Potem wróć i wyłącz. Powtórz dla kategorii „szczególna” (ekran 1). | Domyślnie nakładka **wyłączona**. Po włączeniu na ekranie lotu (na zaślepce kamery) pojawia się ramka: dla otwartej „Odległość od najbliższego punktu terenu — m · limit 120 m” (atrapa – wymaga NMT), dla szczególnej „Obszar operacji” i „Bufor” – „do uzupełnienia”. Telemetria „4T” się nie zmienia. W panelu instruktora zawsze widać podgląd obu wariantów. |
+| 9 | Ekran „3. Lot”: przyjrzyj się kafelkom telemetrii i kompasowi. | Etykiety: „Wysokość względem startu (H)”, „Wysokość nad poziomem morza (AMSL)”, „Odległość od punktu startu (D)”, „Prędkość pozioma (SPD)”, „Prędkość pionowa (VS)”, „Prędkość wiatru (WS)” – polski opis i skrót w nawiasie; nigdzie nie ma skrótu AGL (poza nakładką, krok 8, gdzie jest „Wysokość nad terenem (AGL)”). Kompas: kurs „265” nad pierścieniem, litery N / E / S / W i liczby podziałki obracają się z kursem (przy 265° u góry jest W), symbol drona w środku, napis „Omijanie”, cztery „NA” (przód, prawo, tył, lewo), żółty znacznik punktu startu i niebieska kropka kontrolera; podpis „ILUSTRACYJNE”. Nie ma nazwy producenta ani nazwy jego systemu omijania przeszkód. |
 
 Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odświeżeniu strony wracają ustawienia domyślne.
 
-**Znane ograniczenia makiety P2:** wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; etykiety trybu „F / N / S” w makiecie, a symulator nadal ma C / N / S do P3; `index.html` i podpowiedzi w `app.js` nie zostały zmienione (P3).
+**Znane ograniczenia makiety P2:** kompas to atrapa ze stałym kursem 265° (ILUSTRACYJNE) – nie obraca się w czasie; format liczb i jednostki VS, WS, AMSL – do potwierdzenia ([telemetria-4t.md](wiedza/telemetria-4t.md)); wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; etykiety trybu „F / N / S” w makiecie, a symulator nadal ma C / N / S do P3; `index.html` i podpowiedzi w `app.js` nie zostały zmienione (P3).
 
 ## Znane ograniczenia
 
@@ -103,4 +104,4 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 | Krok P | Co nowego sprawdzić ręcznie |
 |---|---|
 | P1 | nic w przeglądarce – tylko `npm test` (rdzeń niepodłączony do interfejsu) |
-| P2 | makieta interfejsu `/makieta-p2.html` – sekcja „Makieta P2” (kroki 1–8, w tym nakładka szkoleniowa w obu wariantach); symulator (`/`) bez zmian |
+| P2 | makieta interfejsu `/makieta-p2.html` – sekcja „Makieta P2” (kroki 1–9, w tym nakładka szkoleniowa w obu wariantach, etykiety telemetrii i kompas); symulator (`/`) bez zmian |
