@@ -13,16 +13,27 @@ export const KEY_MAP = {
 
 const HANDLED = new Set(Object.values(KEY_MAP).flat());
 
+/**
+ * Zdarzenie ze skrótem przeglądarki / systemu (Cmd, Ctrl, Alt): nie trafia do symulatora i nie jest blokowane
+ * (Cmd+R, Cmd+Opt+J, Cmd+W …).
+ */
+export const hasShortcutModifier = (e) => !!(e.metaKey || e.ctrlKey || e.altKey);
+
 export class KeyboardSource {
   constructor({ target = globalThis } = {}) {
     this.target = target;
     this.down = new Set();
     this._onDown = (e) => {
+      if (hasShortcutModifier(e)) {
+        // Na macOS przy wciśniętym Cmd przeglądarka nie dostaje keyup innych klawiszy – nie zostawiaj „zawieszonych” R/F.
+        this.down.clear();
+        return; // bez preventDefault
+      }
       if (!HANDLED.has(e.code) || isTyping(e)) return;
       this.down.add(e.code);
       e.preventDefault?.();
     };
-    this._onUp = (e) => this.down.delete(e.code);
+    this._onUp = (e) => this.down.delete(e.code); // zwolnienie klawisza zawsze zdejmuje go z listy – także z modyfikatorem
     this._onBlur = () => this.down.clear();
     target.addEventListener?.('keydown', this._onDown);
     target.addEventListener?.('keyup', this._onUp);

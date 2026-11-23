@@ -12,6 +12,7 @@ import {
   regulatorModes, profileOptions, resolveProfile,
 } from '../profiles.js';
 import { FlightSession, sessionStartOptions } from './session.js';
+import { handleSimKey } from './keys.js';
 import { createWorld } from './scene.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
@@ -207,14 +208,21 @@ renderProfileOptions();
 $('profile').addEventListener('change', (e) => applyExercise(category, e.target.value));
 $('accessories').checked = !!settings.accessories;
 // Przyciski trybów: F / N / S („4T”) albo A / N / S („Mini4”) z pozycji przełącznika profilu.
+let shownControls = '';
+/** Odświeża przyciski, gdy stan sesji (przełącznik, pozycja F) różni się od pokazanego – po każdej klatce. */
+function syncControls() {
+  const c = `${session.loop.switchPos}|${session.loop.fPosition}|${profileId}`;
+  if (c !== shownControls) renderModeButtons();
+}
 function renderModeButtons() {
+  shownControls = `${session.loop.switchPos}|${session.loop.fPosition}|${profileId}`;
   [...$('modes').children].forEach((b, i) => {
     b.dataset.mode = PROFILES[profileId].modes[i];
     b.textContent = b.dataset.mode;
     b.classList.toggle('on', b.dataset.mode === session.loop.switchPos); // stan z sesji, nie z osobnej zmiennej
   });
   $('fpos-wrap').hidden = !PROFILES[profileId].modes.includes('F'); // pozycja F tylko w „4T”
-  for (const b of $('fpos').children) b.classList.toggle('on', b.dataset.fpos === fPosition);
+  for (const b of $('fpos').children) b.classList.toggle('on', b.dataset.fpos === session.loop.fPosition);
 }
 
 // Kategorię i profil zmienia się tylko na ziemi: w locie obie listy zablokowane.
@@ -298,8 +306,8 @@ function renderSpec() {
 
 // ---------- UI: tryb, kamera, gimbal ----------
 function setSwitch(pos) {
-  if (session.loop.switchPos !== pos) session.loop.setSwitch(pos); // od następnego kroku, także w locie
-  renderModeButtons();
+  if (session.loop.targetSwitchPos !== pos) session.loop.setSwitch(pos); // od następnego kroku, także w locie; jedno naciśnięcie = jeden wpis
+  // przyciski odświeża pętla po kroku, w którym zmiana obowiązuje (frame → syncControls)
 }
 for (const b of $('modes').children) b.addEventListener('click', () => setSwitch(b.dataset.mode));
 const switchAt = (i) => () => setSwitch(PROFILES[profileId].modes[i]);
@@ -391,12 +399,7 @@ const isTyping = (el) =>
 addEventListener(
   'keydown',
   (e) => {
-    if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-    const handled = { KeyC: nextCamera, KeyT: toggleFPosition, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }[e.code];
-    if (!handled) return;
-    e.stopPropagation();
-    e.preventDefault();
-    if (!e.repeat) handled();
+    handleSimKey(e, { KeyC: nextCamera, KeyT: toggleFPosition, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }, isTyping(e.target));
   },
   { capture: true },
 );
@@ -416,6 +419,7 @@ function frame(t) {
   session.advance(dt, sources[sourceName].getState());
   const m = model();
   const gimbal = session.gimbal;
+  syncControls(); // przyciski i HUD pokazują stan z sesji najpóźniej po kroku, w którym zmiana obowiązuje
   if (session.canChangeExercise() === shownLocked) renderLocks(); // lot ↔ ziemia: blokada list
   if (m.mode !== shownMode) {
     shownMode = m.mode;

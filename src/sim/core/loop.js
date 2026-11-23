@@ -119,6 +119,21 @@ export class SimLoop {
 
   // ---------- ustawienia (stosowane na początku następnego kroku) ----------
 
+  /** Pozycja przełącznika po zastosowaniu oczekujących zmian (ostatnia zgłoszona albo bieżąca). */
+  get targetSwitchPos() {
+    return this._lastPending('switchPos', this.switchPos);
+  }
+
+  /** Pozycja F (T / A) po zastosowaniu oczekujących zmian. */
+  get targetFPosition() {
+    return this._lastPending('fPosition', this.fPosition);
+  }
+
+  _lastPending(key, current) {
+    for (let i = this._pendingSettings.length - 1; i >= 0; i--) if (this._pendingSettings[i].key === key) return this._pendingSettings[i].value;
+    return current;
+  }
+
   /** Przełącznik trybów (F / N / S; „Mini4”: A / N / S) – działa także w locie. */
   setSwitch(pos) {
     const p = this.model.profile;

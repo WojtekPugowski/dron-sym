@@ -111,7 +111,7 @@ export class FlightSession {
   /** Klawisz T: przełączenie pozycji F T↔A (względem pozycji bieżącej). */
   toggleFPosition() {
     if (!this.running) return { ok: false, position: null };
-    return this.setFPosition(this.loop.fPosition === 'A' ? 'T' : 'A');
+    return this.setFPosition(this.loop.targetFPosition === 'A' ? 'T' : 'A'); // względem ostatniej zgłoszonej (dwa T przed krokiem = T i A)
   }
 
   /** Tryb gimbala – przez ustawienia pętli (strumień `settings`), od następnego kroku. */
