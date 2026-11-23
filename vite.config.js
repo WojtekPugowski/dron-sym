@@ -1,25 +1,11 @@
-import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
-
-/**
- * Rewizja modelu do nagłówka dziennika (format 2): `git rev-parse --short HEAD` + „-dirty”, gdy są
- * niezatwierdzone zmiany (także nowe pliki). Bez gita – „nieznana”. Liczona raz przy starcie Vite / Vitest.
- */
-function modelRevision() {
-  try {
-    const opts = { cwd: import.meta.dirname, stdio: ['ignore', 'pipe', 'ignore'] };
-    const hash = execSync('git rev-parse --short HEAD', opts).toString().trim();
-    const dirty = execSync('git status --porcelain', opts).toString().trim() !== '';
-    return hash ? hash + (dirty ? '-dirty' : '') : 'nieznana';
-  } catch {
-    return 'nieznana';
-  }
-}
+import { modelRevision } from './tools/model-revision.mjs';
 
 export default defineConfig({
   define: {
-    __MODEL_REVISION__: JSON.stringify(modelRevision()),
+    // rewizja modelu = ostatni commit zmieniający pliki symulacji (tools/model-revision.mjs), liczona przy starcie Vite / Vitest
+    __MODEL_REVISION__: JSON.stringify(modelRevision({ cwd: import.meta.dirname })),
   },
   build: {
     rollupOptions: {

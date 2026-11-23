@@ -1,8 +1,8 @@
 # Zmiany
 
-## Niewydane – P3 (23.11.2026)
+## Niewydane – P3 (23.11.2026), zamknięte
 
-Numer wersji nadaje właściciel; kod pozostaje w wersji 1.0.0.
+Numer wersji nadaje właściciel; kod pozostaje w wersji 1.0.0. **P3 zaakceptowane 23.11.2026** (test ręczny właściciela, kroki 1–15; kontrola determinizmu Chrome = Node – zaliczona po poprawce dmath).
 
 ### Dodano
 - **Pętla rdzenia P1 w symulatorze** (`src/sim/session.js`, `src/sim/app.js`): stały krok 120 Hz przez `SimLoop`, gimbal liczony w kroku symulacji (widok kamery da się odtworzyć z dziennika), sesja ćwiczenia z ziarnem (`crypto.getRandomValues` albo `?seed=N`), zapis lotu w pamięci karty (ostatnie 5 sesji z lotem; dostęp z konsoli `__sim.logs`, `__sim.logJson(i)`).
@@ -11,6 +11,7 @@ Numer wersji nadaje właściciel; kod pozostaje w wersji 1.0.0.
 - Rdzeń: `setSwitch`, `setFPosition` (na ziemi i w locie, od następnego kroku; przy przełączniku w N/S odrzucane), `setGimbalMode`, pole `sposob` w `tryb.zmiana`, rozszerzony nagłówek dziennika (`init`), walidacja profilu względem kategorii.
 - Test z pliku dziennika (`test/replay-file.test.js`, zmienna `DZIENNIK`) do kontroli determinizmu odtwarzania.
 - **Deterministyczna matematyka** (`src/sim/core/dmath.js`): `sin`, `cos`, `atan2`, `exp`, `hypot` z działań podstawowych – lot nagrany w Chrome odtwarza się bitowo w Node (wcześniej `Math.sin/cos/atan2` różniły się w ostatnim bicie). Testy: dokładność (≤ 2 ulp), scenariusz „jak w przeglądarce” z podmienionymi `Math.*`, miejsce na dziennik wzorcowy z Chrome (`test/fixtures/`).
+- **Dziennik wzorcowy z Chrome** (`test/fixtures/dziennik-chrome.json`, `test/chrome-log.test.js`) odtwarzany w każdym `npm test`; przy innej rewizji modelu – pominięty z ostrzeżeniem. Rewizja modelu = ostatni commit zmieniający pliki symulacji (`tools/model-revision.mjs`).
 - **Dziennik – format 2**: pole `meta.modelRevision` (rewizja modelu: skrót commita, `-dirty` przy niezatwierdzonych zmianach); dzienniki formatu 1 odrzucane z komunikatem; inna rewizja przy odtwarzaniu – ostrzeżenie.
 - Dokumentacja: decyzje z 23.11.2026, sytuacja awaryjna „Utrata GNSS – automatyczne przejście w ATTI” (tylko katalog), wynik wyszukiwania prędkości trybu N w instrukcji (brak), test-reczny.md.
 
