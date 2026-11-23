@@ -2,7 +2,7 @@
 
 **Cel pliku:** instrukcja ręcznego sprawdzenia symulatora w przeglądarce. Aktualizowana po każdym kroku P (zasada w `CLAUDE.md`).
 
-**Stan na 22.11.2026.** Wersja 1.0.0 + rdzeń P1 (commit 1a16f9c) + makieta P2 (osobna strona, sekcja „Makieta P2” niżej). Sterowanie: **tylko klawiatura**, bez kontrolera. Przypisania klawiszy odczytane z kodu (plik:linia).
+**Stan na 23.11.2026.** Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu). Sterowanie: **tylko klawiatura**, bez kontrolera. Przypisania klawiszy odczytane z kodu (plik).
 
 ## Uruchomienie (MacBook)
 
@@ -13,17 +13,19 @@ npm install
 npm run dev
 ```
 
-W przeglądarce otwórz adres podany przez serwer – domyślnie <http://localhost:5173/> (jeśli port jest zajęty, Vite poda następny).
+W przeglądarce otwórz adres podany przez serwer – domyślnie <http://localhost:5173/> (jeśli port jest zajęty, Vite poda następny). **Kontrola determinizmu (krok 14) tylko w Chrome.**
 
 - HTTPS **nie jest potrzebny**: `localhost` to bezpieczny kontekst. HTTPS lub localhost wymaga tylko Web Serial (pilot USB, Chrome/Edge) – do testu klawiaturą wystarczy dowolna nowoczesna przeglądarka.
 - Zatrzymanie serwera: Ctrl+C w terminalu.
 - Testy automatyczne przed testem ręcznym: `npm test`.
+- **Stałe ziarno sesji:** `http://localhost:5173/?seed=12345` – ziarno 1…4294967295 trafia do nagłówka dziennika (`meta.seed`) i jest takie samo w każdej sesji na tej stronie (reset też). Błędne ziarno (np. `?seed=abc`, `?seed=0`) – ostrzeżenie po polsku w konsoli i ziarno losowe (`crypto.getRandomValues`).
 
 ## Przygotowanie
 
-1. W panelu po lewej: **Wejście → „Klawiatura”** (domyślne, jeśli wcześniej nie wybrano innego źródła – `src/sim/app.js:38`).
-2. **Profil → „Mini4”** (domyślny – `src/sim/app.js:41`). Mini4 ma komplet prędkości dla C/N/S, więc łatwo sprawdzić wartości. „4T” w trybach C i N używa wartości S (brak danych; HUD pokazuje informację).
-3. Kliknij w obszar sceny, żeby klawisze nie trafiały do pól formularza (pola tekstowe przechwytują klawisze – `src/input/keyboard.js:61–66`, `src/sim/app.js:276`).
+1. W panelu po lewej: **Wejście → „Klawiatura”** (domyślne, jeśli wcześniej nie wybrano innego źródła – `src/sim/app.js`).
+2. **Kategoria lotu → „otwarta (A1 / A2 / A3)”** (domyślna). **Profil → „Mini4”** (domyślny; „Mini4” ma komplet prędkości dla A / N / S, więc łatwo sprawdzić wartości).
+3. Kliknij w obszar sceny, żeby klawisze nie trafiały do pól formularza (pola tekstowe i listy przechwytują klawisze – `src/input/keyboard.js`, `src/sim/app.js`).
+4. Zapisane w przeglądarce ustawienia z wersji sprzed P3 (np. tryb „C”) są zamieniane na N.
 
 ## Klawisze
 
@@ -31,39 +33,54 @@ Lewy drążek / prawy drążek – Mode 2. Klawisz daje pełne wychylenie (±1),
 
 | Klawisz | Działanie w symulatorze | Odpowiednik na kontrolerze „4T” | Źródło |
 |---|---|---|---|
-| W / S | gaz: wznoszenie / opadanie | lewy drążek w górę / w dół | `src/input/keyboard.js:7` |
-| D / A | obrót w prawo / w lewo | lewy drążek w prawo / w lewo | `src/input/keyboard.js:8` |
-| ↑ / ↓ | lot do przodu / do tyłu | prawy drążek w górę / w dół | `src/input/keyboard.js:9` |
-| → / ← | lot w prawo / w lewo | prawy drążek w prawo / w lewo | `src/input/keyboard.js:10` |
-| R / F | gimbal w górę / w dół (tryb „prędkość”: kąt zostaje po puszczeniu; tryb „kąt”: wraca do środka) | kółko gimbala (RC-N1: kółko CAM; RC Plus 2 – do sprawdzenia) | `src/input/keyboard.js:11` |
-| W (przytrzymany, na ziemi) | start: gaz > 0,5 podnosi drona (bez kombinacji drążków) | w dronie: kombinacja drążków (CSC), potem gaz w górę | `src/sim/flightModel.js:21, 127` |
-| S (przytrzymany, przy ziemi) | lądowanie: poniżej 0,3 m i gaz < −0,5 → dron siada i staje | gaz w dół do zatrzymania silników | `src/sim/flightModel.js:19–20, 146, 205` |
-| 1 / 2 / 3 | tryb C / N / S | przełącznik trybów (docelowo F / N / S) | `src/sim/app.js:285` |
-| C | następna kamera: pościgowa → z drona (gimbal) → pilot | – (funkcja symulatora) | `src/sim/app.js:285`, `src/sim/cameras.js:6` |
+| W / S | gaz: wznoszenie / opadanie | lewy drążek w górę / w dół | `src/input/keyboard.js` |
+| D / A | obrót w prawo / w lewo | lewy drążek w prawo / w lewo | `src/input/keyboard.js` |
+| ↑ / ↓ | lot do przodu / do tyłu | prawy drążek w górę / w dół | `src/input/keyboard.js` |
+| → / ← | lot w prawo / w lewo | prawy drążek w prawo / w lewo | `src/input/keyboard.js` |
+| R / F | gimbal w górę / w dół (tryb „prędkość”: kąt zostaje po puszczeniu; tryb „kąt”: wraca do środka) | kółko gimbala (RC-N1: kółko CAM; RC Plus 2 – do sprawdzenia) | `src/input/keyboard.js` |
+| W (przytrzymany, na ziemi) | start: gaz > 0,5 podnosi drona (bez kombinacji drążków) | w dronie: kombinacja drążków (CSC), potem gaz w górę | `src/sim/flightModel.js` |
+| S (przytrzymany, przy ziemi) | lądowanie: poniżej 0,3 m i gaz < −0,5 → dron siada i staje | gaz w dół do zatrzymania silników | `src/sim/flightModel.js` |
+| 1 / 2 / 3 | pozycja przełącznika: **F / N / S** („4T”) albo **A / N / S** („Mini4”) – także w locie | przełącznik trybów F / N / S | `src/sim/app.js` |
+| T | pozycja F: **T ↔ A** („4T”; domyślnie A) – **tylko na ziemi**; w locie zmiana odrzucona, w HUD „[do uzupełnienia]”; w „Mini4” klawisz nic nie robi | ustawienie pozycji F w aplikacji (przed lotem) | `src/sim/app.js` |
+| C | następna kamera: pościgowa → z drona (gimbal) → pilot | – (funkcja symulatora) | `src/sim/app.js`, `src/sim/cameras.js` |
 
-Przyciski na ekranie (bez klawisza): tryb C/N/S, kamera, tryb gimbala „prędkość”/„kąt”, parametry ilustracyjne, **„Reset na punkt startu”** (`src/sim/app.js:263`; klawisz R zajęty przez gimbal – `src/sim/app.js:280`).
+Przyciski na ekranie (bez klawisza): kategoria lotu, profil, pole „z akcesoriami (wznoszenie/opadanie 6 m/s)” (tylko „4T”; niezależne od „4T + zestaw C5”), przyciski pozycji F (T / A), tryb gimbala „prędkość” / „kąt”, parametry ilustracyjne, **„Reset na punkt startu”** (klawisz R zajęty przez gimbal).
 
 **Klawisze, które istnieją w kodzie, ale nic nie robią:**
-- W/S/A/D, strzałki, R/F – gdy wybrane źródło to „Pilot USB” albo „Gamepad”: klawiatura nadal przechwytuje te klawisze (`src/input/keyboard.js:20–24`), ale symulator czyta tylko wybrane źródło (`src/sim/app.js` – pętla `frame`). Poza tym każdy przypisany klawisz działa.
+- W/S/A/D, strzałki, R/F – gdy wybrane źródło to „Pilot USB” albo „Pad”: klawiatura nadal przechwytuje te klawisze, ale symulator czyta tylko wybrane źródło.
 
-**Brak w tej wersji** (nie ma klawisza ani przycisku): RTH, pauza lotu, zoom, kombinacja drążków (CSC), tryby F/N/S, reset z klawiatury.
+**Brak w tej wersji** (nie ma klawisza ani przycisku): RTH, pauza lotu, zoom, kombinacja drążków (CSC), reset z klawiatury.
 
-## Kroki testu
+## Kroki testu – symulator (po P3)
 
-Wartości dla profilu „Mini4” (`src/profiles.js:27–32`, specyfikacja producenta). Odczyt w HUD: ALT (wysokość), H.SPD / V.SPD (prędkość pozioma / pionowa), kurs u góry, TRYB, STAN.
+Wartości dla „Mini4” (`src/profiles.js`, specyfikacja producenta): N 12 m/s poziomo, 5 m/s wznoszenie i opadanie; S 16 m/s; A – 12 / 5 / 5 (**ILUSTRACYJNE**, dodatek symulatora). Odczyt w HUD: ALT, H.SPD / V.SPD, kurs u góry, TRYB (kod i nazwa), STAN, informacja o braku danych (żółta notatka w prawym panelu).
 
 | # | Krok | Co powinno się stać |
 |---|---|---|
-| 1 | Tryb N (klawisz 2). Przytrzymaj **W** ok. 4 s, puść. | STAN „w locie”; V.SPD rośnie do ok. +5,0 m/s; po puszczeniu V.SPD spada do 0 w ok. 2–3 s, ALT się ustala (zawis). |
-| 2 | Przytrzymaj **D** ok. 2 s, potem **A**. | Kurs rośnie ok. 90°/s (wartość ilustracyjna), potem maleje. Dron obraca się w miejscu. |
-| 3 | Przytrzymaj **↑** ok. 6 s, puść. | H.SPD rośnie do ok. 12,0 m/s; po puszczeniu hamuje do 0 (zawis), DIST rośnie, a potem stoi. |
-| 4 | Powtórz z **↓**, **→**, **←**. | W każdym kierunku do ok. 12,0 m/s, po puszczeniu hamowanie do zawisu. |
-| 5 | Tryb S (**3**), **↑** ok. 6 s. Potem tryb C (**1**), **↑** i **W**. | S: H.SPD do ok. 16,0 m/s. C: poziomo ok. 12,0 m/s, wznoszenie ok. +3,0 m/s. TRYB w HUD zmienia się od razu. Wróć do N (**2**). |
-| 6 | **C** aż KAMERA = „Gimbal (z drona)”; **R** i **F**. | GIMBAL w HUD zmienia się w zakresie −90…+60°; widok kamery pochyla się. |
-| 7 | Przytrzymaj **S** do ziemi, puść. | V.SPD ok. −5,0 m/s; dron dochodzi do ziemi z pełną prędkością opadania (ok. 5 m/s) i od razu staje – brak zwalniania przy ziemi (P9). STAN „na ziemi”, prędkości 0. |
-| 8 | Kliknij **„Reset na punkt startu”**. Opcjonalnie: profil „4T”, tryb N. | Dron wraca na punkt H. „4T” w N: HUD pokazuje „Brak danych trybu N (…) – użyto wartości S (max)”. |
+| 1 | Start strony (kategoria „otwarta”, profil „Mini4”, tryb N). Przytrzymaj **W** ok. 4 s, puść. | STAN „w locie”; V.SPD rośnie do ok. +5,0 m/s; po puszczeniu spada do 0 w ok. 2–3 s, ALT się ustala (zawis). |
+| 2 | **D**, potem **A** po ok. 2 s; **↑**, **↓**, **→**, **←** po ok. 6 s (każdy z puszczeniem). | Kurs zmienia się ok. 90°/s (ilustracyjne). Lot w każdym kierunku do ok. 12,0 m/s, po puszczeniu hamowanie do zawisu. |
+| 3 | **Kategoria i filtr profili.** Na ziemi (klawisz S do ziemi, „na ziemi”) otwórz listę „Kategoria lotu”, wybierz „szczególna (STS-01)”. Otwórz listę „Profil”. | „Mini4 – tylko kategoria otwarta” wyszarzone i niewybieralne; wybrany profil przełącza się na „4T” (pierwszy dostępny); „4T + zestaw C5” dostępne. Po zmianie dron wraca na punkt startu (reset, nowa sesja). Wróć do „otwarta”: „4T + zestaw C5 – tylko kategoria szczególna (STS-01)” wyszarzone; „4T” i „Mini4” dostępne; profilu z klasą C6 nie ma. |
+| 4 | **Blokada list w locie.** Wystartuj (**W**). | Listy „Kategoria lotu” i „Profil” oraz przyciski pozycji F są nieaktywne, pod kategorią napis „Kategorię i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).”. Po lądowaniu (**S** do ziemi) listy znów aktywne. |
+| 5 | **Zmiana na ziemi = reset.** Wystartuj, wyląduj w innym miejscu niż punkt startu, wybierz inny profil. | Dron wraca na punkt startu (ALT 0, DIST 0), nowa sesja; zmiana nie jest możliwa w locie. |
+| 6 | **Tryby „Mini4” A / N / S.** Profil „Mini4”: przyciski trybu to **A / N / S**; **1** (A), **2** (N), **3** (S). W locie: **↑** po ok. 6 s w każdym trybie. | Przycisków „F” i „C” nie ma; blok „Pozycja F” ukryty. A i N: H.SPD ok. 12,0 m/s; S: ok. 16,0 m/s; pionowo w A, N, S ok. 5 m/s. HUD: TRYB „A – ATTI” (A), „N – normalny”, „S – sportowy”. Klawisz **T** w „Mini4” nic nie robi. Tryb A nie ma dryfu ani innego zachowania niż N (**znane ograniczenie – P8**). |
+| 7 | **Tryby „4T”.** Wybierz profil „4T” (kategoria otwarta lub szczególna). Na ziemi: przyciski trybu **F / N / S**, widoczny blok „Pozycja F: T / A (domyślnie A), klawisz T”; domyślnie podświetlone **A**. | HUD przy trybie N: TRYB „N – normalny”. Po **1** (F) przy pozycji A: TRYB „F·A – ATTI”. |
+| 8 | **4T – F·T.** Na ziemi klawisz **T** (pozycja F → T), potem **1** (F), start **W** do ok. 20 m i **↑** po ok. 6 s. | HUD: TRYB „F·T – niska prędkość”; H.SPD ok. **2,8 m/s** (tryb niskiej prędkości, instr. s. 25); wznoszenie do 10 m/s, opadanie do 8 m/s (pion „wg N” – N bez danych, więc wartość S). Żółta notatka: „Brak danych trybu T (ascent, descent) – użyto wartości S (max)”. |
+| 9 | **4T – F·A i N.** Na ziemi **T** (pozycja F → A), **1** (F). Lot **↑** po ok. 6 s; potem **2** (N), **↑**; potem **3** (S). | F·A i N: H.SPD do ok. 21 m/s (wartość S – brak danych N i A, **do uzupełnienia / ILUSTRACYJNE**), notatka „Brak danych trybu A (horizontal, ascent, descent) – użyto wartości S (max)” / „…trybu N…”; S – bez notatki, 21 m/s, wznoszenie 10 m/s. Przełącznik **1/2/3** działa także w locie (zmiana od następnego kroku). Pole „z akcesoriami (6/6 m/s)” zaznaczone: wznoszenie i opadanie ograniczone do 6 m/s (także w „4T + zestaw C5”; wybór niezależny od profilu). |
+| 10 | **Pozycja F: na ziemi przyjęta, w locie odrzucona.** Na ziemi **T** kilka razy. W locie (po starcie) **T**. | Na ziemi przyciski T / A w panelu przełączają się, pozycja jest zapamiętana. W locie pozycja się nie zmienia, w HUD (prawy panel) przez ok. 3 s napis **„[do uzupełnienia]”** (treść komunikatu – do uzupełnienia w komunikaty.md; tekstu nie wymyślamy). |
+| 11 | **Gimbal.** **C** do kamery „Gimbal (z drona)”; **R** i **F**; przełącz „prędkość” / „kąt”. | GIMBAL w HUD zmienia się w zakresie −90…+60° („Mini4”) lub −90…+70° („4T”, wartość niezweryfikowana); tryb „prędkość”: kąt zostaje, „kąt”: wraca do środka. Zachowanie jak przed P3 (teraz liczone w krokach symulacji, nie w czasie klatki). |
+| 12 | **Kilka startów w jednej sesji.** Wystartuj, wyląduj, wystartuj ponownie (bez resetu). | Dron startuje i ląduje, sesja jest ta sama (bez resetu). |
+| 13 | **Dziennik po resecie.** Kliknij **„Reset na punkt startu”**. W konsoli (F12 → Console): `__sim.logs.length`, `__sim.logs[0].events.filter(e => e.type === 'lot.start').length`, `__sim.logs[0].meta`. | Reset zamyka sesję: `__sim.logs.length` ≥ 1 (tylko sesje z co najmniej jednym startem; ostatnie 5), w `meta`: `seed`, `exercise` (profil, kategoria, obszar `test-1x1`), `init`, `savedAt`; liczba `lot.start` odpowiada liczbie startów. Sesja bez startu nie zostawia dziennika. W interfejsie nie ma żadnego przycisku dziennika. |
+| 14 | **Kontrola determinizmu na macOS (Chrome).** Profil „4T”: na ziemi **T**, **1**, start, lot ze zmianą **1/2/3** i ruchem gimbala, lądowanie, ponowny start i lądowanie; potem **„Reset na punkt startu”**. W konsoli: `copy(__sim.logJson(0))`. Potem w terminalu (poniżej). | Test wypisuje liczbę kroków i próbek oraz „Porównane próbki: N z N”, kąt gimbala po odtworzeniu; `Tests 1 passed`, **bez rozbieżności** (tick / oczekiwany / otrzymany). Przy rozbieżności test się nie powiedzie i wypisze listę. |
+| 15 | **Kamery, lądowanie i reset (bez zmian).** **C** przełącza kamery; **S** do ziemi; **„Reset na punkt startu”**. | Kamery: pościgowa → z drona → pilot. Lądowanie: V.SPD ok. −5,0 m/s („Mini4”), dron dochodzi do ziemi z pełną prędkością opadania i od razu staje – brak zwalniania przy ziemi (**znane ograniczenie – P9**). Reset: dron na punkcie startu. |
 
-Opcjonalnie: wznoszenie powyżej 120 m nad startem – ostrzeżenie „WYSOKOŚĆ > 120 m NAD STARTEM” (`src/sim/hud.js:12, 48`). To wysokość nad punktem startu, nie limit z przepisów (rozbieżność – [architektura-fizyki.md](architektura-fizyki.md) §10, pkt 6).
+[MacBook-terminal] krok 14 – odtworzenie dziennika:
+```bash
+cd ~/dev/sym_temp/dron-sym
+pbpaste > ~/lot-p3.json
+DZIENNIK=~/lot-p3.json npx vitest run test/replay-file.test.js
+```
+
+Opcjonalnie: wznoszenie powyżej 120 m nad startem – ostrzeżenie „WYSOKOŚĆ > 120 m NAD STARTEM” (`src/sim/hud.js`). To wysokość nad punktem startu, nie limit z przepisów (rozbieżność – [architektura-fizyki.md](architektura-fizyki.md) §10, pkt 6).
 
 RTH – **nie działa** w tej wersji (brak funkcji; plan: P11).
 
@@ -88,19 +105,23 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 
 **Wynik testu 22.11.2026 (Wojtek): OK – kroki 1–10.** Makieta P2 zaakceptowana (commit `cbe5064` – stan zaakceptowany).
 
-**Znane ograniczenia makiety P2:** funkcje fotograficzne (ekspozycja, zdjęcie, nagrywanie) – poza zakresem („może kiedyś”); „Pobierz dziennik” i „Odtwórz” to atrapy (logika w P13 / P14); kompas to atrapa ze stałym kursem 265° (ILUSTRACYJNE) – pierścień nie obraca się w czasie; elementy przeszkód wrócą w P11; format liczb i jednostki VS, WS, AMSL – do potwierdzenia ([telemetria-4t.md](wiedza/telemetria-4t.md)); wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; etykiety trybu „F / N / S” w makiecie, a symulator nadal ma C / N / S do P3; `index.html` i podpowiedzi w `app.js` nie zostały zmienione (P3).
+**Znane ograniczenia makiety P2:** funkcje fotograficzne (ekspozycja, zdjęcie, nagrywanie) – poza zakresem („może kiedyś”); „Pobierz dziennik” i „Odtwórz” to atrapy (logika w P13 / P14); kompas to atrapa ze stałym kursem 265° (ILUSTRACYJNE) – pierścień nie obraca się w czasie; elementy przeszkód wrócą w P11; format liczb i jednostki VS, WS, AMSL – do potwierdzenia ([telemetria-4t.md](wiedza/telemetria-4t.md)); wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; symulator (`/`) ma od P3 tryby F / N / S („Mini4”: A / N / S) i polskie podpowiedzi; makieta nie została przeniesiona do symulatora (etap 6).
 
 ## Znane ograniczenia
 
-- Tryby **C / N / S** zamiast F / N / S (T/A) – zmiana w P3.
-- **Rdzeń P1** (`src/sim/core/`: pętla z ziarnem, dziennik, odtwarzanie) **nie jest podłączony do interfejsu** – w przeglądarce nie da się go sprawdzić; sprawdzają go testy automatyczne (`npm test`, `test/core.test.js`). Podłączenie – początek P3.
-- **Lądowanie bez zwalniania przy ziemi** (zgłoszenie z 22.11.2026): dron uderza w ziemię z pełną prędkością opadania (Mini4, N: ok. 4,8 m/s) i staje w jednym kroku; brak twardego lądowania i rozbicia. Poprawa w P9.
+- **Tryb A** (ATTI): w P3 tylko nazwa i limity – bez dryfu i samoczynnego hamowania (P8). Limity A: „4T” – wartość S (**ILUSTRACYJNE**), „Mini4” – 12 / 5 / 5 m/s (**ILUSTRACYJNE**).
+- **„4T” w trybie N** i **pion w trybie T** – brak danych w instrukcji i na stronie spec. (**do uzupełnienia**): w symulatorze wartość S z informacją w HUD.
+- **Lądowanie bez zwalniania przy ziemi** (zgłoszenie z 22.11.2026): dron uderza w ziemię z pełną prędkością opadania („Mini4”, N: ok. 4,8 m/s) i staje w jednym kroku; brak twardego lądowania i rozbicia. Poprawa w P9 (przypadek bez zmian po P3).
 - Model nie ma stanu silników – „na ziemi” oznacza zatrzymane silniki (stan silników osobno – P9).
+- **Dziennik lotu tylko w pamięci karty** (ostatnie 5 sesji z lotem, ILUSTRACYJNE) – ginie po odświeżeniu strony; dostęp tylko z konsoli (`__sim.logs`, `__sim.logJson(i)`). **Bez pobierania w interfejsie (P13) i bez odtwarzania w interfejsie (P14).**
+- **Kontrola determinizmu odtwarzania** – test, nie funkcja interfejsu; sprawdzona tylko dla dzienników z **Chrome** (Safari i Firefox mogą liczyć funkcje matematyczne inaczej).
+- Komunikat dla odrzuconej zmiany pozycji F w locie: **„[do uzupełnienia]”** (treść – brak w źródłach).
+- Wybór kategorii i profilu to stary panel boczny (przeniesienie makiety – etap 6); HUD jak w 1.0.0, tylko z nowymi nazwami trybów – przebudowa w P12.
+- **Zoom** – brak (P4); oś zoomu w dzienniku zawsze 0.
 - Brak RTH, pauzy, zoomu, CSC, baterii, wiatru, czujników, komunikatów 4T.
 - Teren: scena testowa 1×1 km bez georeferencji (obszar 1 Przybysławice – P5).
 - Stałe czasowe, prędkość obrotu i progi startu/lądowania – **ilustracyjne**.
-- Gimbal liczony z czasem klatki, nie z krokiem symulacji.
-- Ustawienia (źródło, profil, tryb, kamera, parametry) są zapamiętywane w przeglądarce (`localStorage`) – po ponownym otwarciu strona wraca do ostatnich ustawień.
+- Ustawienia (źródło, kategoria, profil, tryb, pozycja F, kamera, parametry) są zapamiętywane w przeglądarce (`localStorage`) – po ponownym otwarciu strona wraca do ostatnich ustawień.
 
 ## Nowe do sprawdzenia po krokach P
 
@@ -108,3 +129,4 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 |---|---|
 | P1 | nic w przeglądarce – tylko `npm test` (rdzeń niepodłączony do interfejsu) |
 | P2 | makieta interfejsu `/makieta-p2.html` – sekcja „Makieta P2” (kroki 1–10, w tym nakładka szkoleniowa w obu wariantach, etykiety telemetrii i kompas); symulator (`/`) bez zmian – **sprawdzone 22.11.2026 (Wojtek): OK, kroki 1–10** |
+| P3 | symulator (`/`) – sekcja „Kroki testu – symulator (po P3)” (kroki 1–15: kategoria i filtr profili, blokada list w locie, tryby F / N / S i A / N / S, pozycja F i klawisz T, gimbal, dziennik w konsoli, kontrola determinizmu z `test/replay-file.test.js`) |

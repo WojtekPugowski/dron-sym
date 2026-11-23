@@ -4,7 +4,7 @@
 
 **Stan na 23.11.2026.** Model „4T” – według instrukcji producenta (seria Matrice 4, v1.0 2025.01; „s.” = strona instrukcji). Model „Mini4” – do uzupełnienia.
 
-> **Kod a decyzja (P3 etap 1, 23.11.2026):** profile i rdzeń mają pozycje przełącznika **F / N / S** („Mini4”: A / N / S) i tryby regulatora T / A / N / S (`src/profiles.js`, `src/sim/core/loop.js`); pozycja F – T albo A, domyślnie A, zmieniana tylko na ziemi (decyzje z 21.11.2026 i 23.11.2026, [decyzje.md](decyzje.md)). Interfejs (klawisze 1 / 2 / 3 i T, przełącznik T / A) – kolejne etapy P3. Tryb A ma w P3 tylko nazwę i limity – bez dryfu (P8).
+> **Stan kodu po P3 (23.11.2026):** profile i rdzeń mają pozycje przełącznika **F / N / S** („Mini4”: A / N / S) i tryby regulatora T / A / N / S (`src/profiles.js`, `src/sim/core/loop.js`); pozycja F – T albo A, domyślnie A, zmieniana tylko na ziemi (decyzje z 21.11.2026 i 23.11.2026, [decyzje.md](decyzje.md)). Interfejs symulatora: klawisze 1 / 2 / 3 = F / N / S (A / N / S), klawisz T i przyciski T / A = pozycja F. Tryb A ma w P3 tylko nazwę i limity – bez dryfu (P8).
 
 ## „4T” – przełącznik trybów
 
@@ -194,13 +194,14 @@ Ochrona przy lądowaniu i lądowanie precyzyjne – [start-ladowanie.md](start-l
 - Strefa wysokości (szara): przy silnym GNSS nie da się przekroczyć limitu; po przejściu GNSS ze słabego na silny powyżej limitu – odliczanie 100 s i zejście pod limit. [s. 14]
 - Dane stref w UE (UGZ) – aktualizacja przez pilota; przy słabym GNSS funkcja ograniczona. [s. 103–106]
 
-## Jak tryby działają w obecnym modelu lotu (wersja 1.0.0)
+## Jak tryby działają w obecnym modelu lotu (po P3)
 
-Opis implementacji, nie zachowania BSP (README, `src/sim/flightModel.js`):
-- tryb pozycyjny: drążki zadają prędkość docelową, dojście filtrem I rzędu, puszczone drążki = hamowanie do zawisu – odpowiada trybom N/S/T, **nie** trybowi ATTI,
-- tryb wpływa wyłącznie na limity prędkości z profilu; brak danych → wartości max i komunikat w HUD,
+Opis implementacji, nie zachowania BSP (`src/sim/flightModel.js`, `src/profiles.js`, `src/sim/core/loop.js`):
+- tryb pozycyjny: drążki zadają prędkość docelową, dojście filtrem I rzędu, puszczone drążki = hamowanie do zawisu – odpowiada trybom N / S / T; **tryb A (ATTI) działa tak samo** (bez dryfu i bez samoczynnego hamowania – znane ograniczenie do P8),
+- tryb regulatora wyznaczają: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T albo A, domyślnie A); przełącznik działa także w locie, pozycja F – tylko na ziemi,
+- tryb wpływa wyłącznie na limity prędkości z profilu: T – 2,8 m/s poziomo (pion wg N), N i A „4T” – brak danych → wartość S (łańcuch T → N → S) i komunikat w HUD, „Mini4” A = limity N (ILUSTRACYJNE),
 - brak wiatru, oporu powietrza, kolizji, RTH i modelu czujników,
-- docelowo przełącznik trybów na ekranie (decyzja z 21.11.2026) – na razie klawisze 1 / 2 / 3.
+- zmiana trybu jest zapisywana w dzienniku jako `tryb.zmiana` z polem `sposob` (`reczna` / `automatyczna`; automatyczna – od P8).
 
 ## „Mini4”
 

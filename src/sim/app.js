@@ -145,9 +145,9 @@ $('btn-disconnect').addEventListener('click', () => rc.disconnect().then(renderI
 rc.addEventListener('state', renderInput);
 
 const HINTS = {
-  rc: 'Tryb 2 (Mode 2). Kalibracja i odwracanie osi: strona testu wejścia.',
+  rc: 'Układ drążków: Mode 2. Kalibracja i odwracanie osi: strona testu wejścia.',
   gamepad:
-    'Tryb 2 (Mode 2): lewy drążek – gaz (throttle) i obrót (yaw), prawy – pochylenie (pitch) i przechylenie (roll); prawy spust − lewy spust (RT − LT) – gimbal.',
+    'Układ drążków: Mode 2: lewy drążek – gaz (throttle) i obrót (yaw), prawy – pochylenie (pitch) i przechylenie (roll); prawy spust − lewy spust (RT − LT) – gimbal.',
   keyboard:
     'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A (tylko na ziemi).',
 };

@@ -1,5 +1,24 @@
 # Zmiany
 
+## Niewydane – P3 (23.11.2026)
+
+Numer wersji nadaje właściciel; kod pozostaje w wersji 1.0.0.
+
+### Dodano
+- **Pętla rdzenia P1 w symulatorze** (`src/sim/session.js`, `src/sim/app.js`): stały krok 120 Hz przez `SimLoop`, gimbal liczony w kroku symulacji (widok kamery da się odtworzyć z dziennika), sesja ćwiczenia z ziarnem (`crypto.getRandomValues` albo `?seed=N`), zapis lotu w pamięci karty (ostatnie 5 sesji z lotem; dostęp z konsoli `__sim.logs`, `__sim.logJson(i)`).
+- **Kategoria lotu** (otwarta / szczególna) i filtr profili: „Mini4” – tylko otwarta; „4T” – obie; nowy profil „4T + zestaw C5” (model + akcesorium, źródło wtórne) – tylko szczególna; zmiana kategorii i profilu tylko na ziemi.
+- **Tryby „4T”: F / N / S** z pozycją F = T (tryb niskiej prędkości, 2,8 m/s) albo A (ATTI), domyślnie A; klawisz T i przyciski. „Mini4”: A / N / S.
+- Rdzeń: `setSwitch`, `setFPosition` (tylko na ziemi), `setGimbalMode`, pole `sposob` w `tryb.zmiana`, rozszerzony nagłówek dziennika (`init`), walidacja profilu względem kategorii.
+- Test z pliku dziennika (`test/replay-file.test.js`, zmienna `DZIENNIK`) do kontroli determinizmu odtwarzania.
+- Dokumentacja: decyzje z 23.11.2026, sytuacja awaryjna „Utrata GNSS – automatyczne przejście w ATTI” (tylko katalog), wynik wyszukiwania prędkości trybu N w instrukcji (brak), test-reczny.md.
+
+### Zmieniono
+- Tryby C / N / S → F / N / S („Mini4”: A / N / S); klawisze 1 / 2 / 3 = pozycje przełącznika. Dane trybu C „Mini4” usunięte z kodu (zostają w `docs/wiedza/bsp-mini4.md`).
+- Polskie podpowiedzi wejścia i nazwy trybów w HUD; „Pad (Gamepad API)”; „pad połączony” zamiast identyfikatora urządzenia.
+
+### Znane ograniczenia
+- Tryb A bez dryfu (P8); lądowanie bez zwalniania przy ziemi (P9); prędkości „4T” w trybie N i pion w trybie T – do uzupełnienia (wartość S); dziennik tylko w pamięci karty (pobieranie – P13, odtwarzanie w interfejsie – P14).
+
 ## 1.0.0 – 20.11.2026
 
 Pierwsza wersja robocza.

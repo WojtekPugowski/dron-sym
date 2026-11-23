@@ -124,7 +124,9 @@ Własne komunikaty symulatora – **nie** są odwzorowaniem komunikatów produce
 | Treść w HUD | Status PL | Warunek wyzwolenia | Gdzie w kodzie |
 |---|---|---|---|
 | „WYSOKOŚĆ > 120 m NAD STARTEM” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wysokość nad punktem startu > 120 m | `src/sim/hud.js`, stała `ALT_LIMIT` w `src/sim/scene.js` |
-| „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb nie ma danych w profilu (`null`) | `src/sim/hud.js` |
+| „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb (T, A, N) nie ma danych w profilu (`null`) | `src/sim/hud.js` |
+| „[do uzupełnienia]” (zamiast treści komunikatu) | brak treści w źródłach – tekstu nie wymyślamy (decyzja z 23.11.2026) | próba zmiany pozycji F (T / A) w locie – zmiana odrzucona, napis w HUD przez ok. 3 s | `src/sim/session.js` (`MSG_F_POSITION_REJECTED`), `src/sim/hud.js` |
+| etykiety trybu: „F·A – ATTI”, „F·T – niska prędkość”, „N – normalny”, „S – sportowy”, „A – ATTI” („Mini4”) | nazwy własne symulatora (nie komunikaty drona), do zatwierdzenia przez Wojtka | zawsze – pole „TRYB” w HUD | `src/profiles.js` (`modeDisplay`), `src/sim/hud.js` |
 
 Podstawa prawna wartości 120 m – [przepisy.md](przepisy.md), sekcja „Kategoria otwarta – limit 120 m” (do potwierdzenia w EUR-Lex). Uwaga: przepis mówi o odległości od najbliższego punktu powierzchni Ziemi, a tekst HUD – o wysokości nad startem.
 

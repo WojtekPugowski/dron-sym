@@ -35,7 +35,8 @@ describe('teksty interfejsu symulatora (P3 etap 3)', () => {
     expect(html).toContain('data-mode="F"');
     expect(html).not.toContain('data-mode="C"');
     expect(html).toContain('Kategoria lotu');
-    expect(html).toMatch(/Pozycja F: T \/ A[\s\S]*\(domyślnie A\) \(T\)/);
+    expect(html).toMatch(/Pozycja F: T \/ A[\s\S]*\(domyślnie A\), klawisz T/);
+    expect(html).not.toContain('(domyślnie A) (T)');
     // kategoria nad profilem
     expect(html.indexOf('id="category"')).toBeLessThan(html.indexOf('id="profile"'));
   });
@@ -43,10 +44,11 @@ describe('teksty interfejsu symulatora (P3 etap 3)', () => {
   it('podpowiedzi: polskie terminy (angielskie w nawiasie), T – pozycja F tylko na ziemi', () => {
     const app = read('src/sim/app.js');
     const hints = app.slice(app.indexOf('const HINTS'), app.indexOf('function renderInput'));
-    for (const t of ['gaz (throttle)', 'obrót (yaw)', 'pochylenie (pitch)', 'przechylenie (roll)', 'Tryb 2 (Mode 2)', 'T – pozycja F: T/A (tylko na ziemi)', '1/2/3 – tryb F/N/S (Mini4: A/N/S)']) {
+    for (const t of ['gaz (throttle)', 'obrót (yaw)', 'pochylenie (pitch)', 'przechylenie (roll)', 'Układ drążków: Mode 2', 'T – pozycja F: T/A (tylko na ziemi)', '1/2/3 – tryb F/N/S (Mini4: A/N/S)']) {
       expect(hints, t).toContain(t);
     }
     expect(hints).not.toMatch(/'W\/S throttle|lewy drążek throttle\/yaw/);
+    expect(hints).not.toContain('Tryb 2 (Mode 2)'); // nie mylić z trybami lotu F/N/S
   });
 
   it('identyfikator pada niewyświetlany: „pad połączony”', () => {
