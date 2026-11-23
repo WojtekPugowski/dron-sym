@@ -1,4 +1,5 @@
 // Symulator v1: wejście (bez zmian w src/input/) → sesja (SimLoop 120 Hz + gimbal na krok) → scena, kamery, HUD.
+// P3 etap 3: wybór kategorii lotu i filtr profili, tryby F/N/S (A/N/S), pozycja F (klawisz T), polskie teksty.
 // P3 etap 2: pętla rdzenia P1 (src/sim/core/loop.js) przez src/sim/session.js; zapis lotu automatyczny,
 // dzienniki w pamięci karty – dostęp tylko z konsoli (__sim.logs, __sim.logJson(i)).
 import * as THREE from 'three';
@@ -6,7 +7,10 @@ import { RCN1WebSerial } from '../input/rcn1-webserial.js';
 import { GamepadSource } from '../input/gamepad.js';
 import { KeyboardSource } from '../input/keyboard.js';
 import { Calibration } from '../input/calibration.js';
-import { PROFILES, SPEC_SOURCE, DEFAULT_SWITCH, DEFAULT_F_POSITION, regulatorModes } from '../profiles.js';
+import {
+  PROFILES, SPEC_SOURCE, DEFAULT_SWITCH, DEFAULT_F_POSITION, F_POSITIONS, FLIGHT_CATEGORIES, CATEGORY_LABELS,
+  regulatorModes, profileOptions, resolveProfile,
+} from '../profiles.js';
 import { FlightSession } from './session.js';
 import { createWorld } from './scene.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
@@ -40,17 +44,19 @@ let sourceName = sources[settings.source] ? settings.source : 'keyboard';
 const SOURCE_LABELS = { rc: 'pilot USB', gamepad: 'gamepad', keyboard: 'klawiatura' };
 
 // ---------- profil, model, gimbal ----------
-let profileId = PROFILES[settings.profile] ? settings.profile : 'mini4pro';
-// P3 etap 1 – zgodność z profilami F / N / S (A / N / S): zapisany tryb C z 1.0.0 → N.
-// Pozycja F na razie zawsze domyślna (A) – przełączanie T/A i nowa pętla w etapach 2–3.
+// Kategoria lotu pochodzi wyłącznie z wyboru użytkownika (domyślnie otwarta); profil niedostępny w kategorii
+// → pierwszy dostępny. Zapisany tryb C z 1.0.0 → N.
+let category = FLIGHT_CATEGORIES.includes(settings.category) ? settings.category : 'otwarta';
+let profileId = resolveProfile(PROFILES[settings.profile] ? settings.profile : 'mini4pro', category);
+settings.category = category;
+settings.profile = profileId;
+let fPosition = F_POSITIONS.includes(settings.fPosition) ? settings.fPosition : DEFAULT_F_POSITION;
 if (!PROFILES[profileId].modes.includes(settings.switchPos)) {
   settings.switchPos = PROFILES[profileId].modes.includes(settings.mode) && settings.mode !== 'A' ? settings.mode : DEFAULT_SWITCH;
 }
 delete settings.mode;
 let switchPos = settings.switchPos;
 const gimbalModeSetting = () => (settings.gimbalMode === 'angle' ? 'angle' : 'rate');
-// Kategoria lotu: wybór w interfejsie – etap 3; do tego czasu otwarta (profil spoza kategorii → szczególna).
-const categoryFor = (id) => (PROFILES[id].allowedCategories.includes('otwarta') ? 'otwarta' : 'szczegolna');
 
 // ---------- ziarno (poza rdzeniem – decyzja z 23.11.2026) ----------
 const SEED_MAX = 4294967295;
@@ -77,10 +83,10 @@ function startSession() {
   session.start(
     {
       profileId,
-      flightCategory: categoryFor(profileId),
+      flightCategory: category,
       seed: newSeed(),
       switchPos,
-      fPosition: DEFAULT_F_POSITION, // przełączanie T/A w interfejsie – etap 3
+      fPosition,
       gimbalMode: gimbalModeSetting(),
       withAccessories: !!settings.accessories,
       params: settings.params[profileId],
@@ -139,9 +145,11 @@ $('btn-disconnect').addEventListener('click', () => rc.disconnect().then(renderI
 rc.addEventListener('state', renderInput);
 
 const HINTS = {
-  rc: 'Mode 2. Kalibracja i odwracanie osi: strona testu wejścia.',
-  gamepad: 'Mode 2: lewy drążek throttle/yaw, prawy pitch/roll, RT−LT gimbal.',
-  keyboard: 'W/S throttle, A/D yaw, ↑/↓ pitch, ←/→ roll, R/F gimbal w górę / w dół.',
+  rc: 'Tryb 2 (Mode 2). Kalibracja i odwracanie osi: strona testu wejścia.',
+  gamepad:
+    'Tryb 2 (Mode 2): lewy drążek – gaz (throttle) i obrót (yaw), prawy – pochylenie (pitch) i przechylenie (roll); prawy spust − lewy spust (RT − LT) – gimbal.',
+  keyboard:
+    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A (tylko na ziemi).',
 };
 
 function renderInput() {
@@ -164,7 +172,7 @@ function renderInput() {
     $('btn-disconnect').disabled = !rc.connected;
   } else if (sourceName === 'gamepad') {
     const g = sources.gamepad;
-    text = g.connected ? g.name : 'brak gamepada – naciśnij przycisk';
+    text = g.connected ? 'pad połączony' : 'brak pada – naciśnij przycisk';
     cls = g.connected ? 'ok' : '';
   } else {
     text = 'klawiatura aktywna';
@@ -174,23 +182,52 @@ function renderInput() {
   el.className = `status ${cls}`;
 }
 
-// ---------- UI: profil ----------
-for (const p of Object.values(PROFILES)) {
+// ---------- UI: kategoria i profil ----------
+for (const c of FLIGHT_CATEGORIES) {
   const o = document.createElement('option');
-  o.value = p.id;
-  o.textContent = p.label;
-  $('profile').append(o);
+  o.value = c;
+  o.textContent = CATEGORY_LABELS[c];
+  $('category').append(o);
 }
-$('profile').value = profileId;
-$('profile').addEventListener('change', (e) => setProfile(e.target.value));
+$('category').value = category;
+$('category').addEventListener('change', (e) => applyExercise(e.target.value, profileId));
+
+// Niedostępne profile wyszarzone, z przyczyną w etykiecie (profileAvailability).
+function renderProfileOptions() {
+  const sel = $('profile');
+  sel.innerHTML = '';
+  for (const p of profileOptions(category)) {
+    const o = document.createElement('option');
+    o.value = p.id;
+    o.textContent = p.text;
+    o.disabled = !p.available;
+    sel.append(o);
+  }
+  sel.value = profileId;
+}
+renderProfileOptions();
+$('profile').addEventListener('change', (e) => applyExercise(category, e.target.value));
 $('accessories').checked = !!settings.accessories;
-// Przyciski trybów: etykiety z pozycji przełącznika profilu (index.html – etap 3).
+// Przyciski trybów: F / N / S („4T”) albo A / N / S („Mini4”) z pozycji przełącznika profilu.
 function renderModeButtons() {
   [...$('modes').children].forEach((b, i) => {
     b.dataset.mode = PROFILES[profileId].modes[i];
     b.textContent = b.dataset.mode;
     b.classList.toggle('on', b.dataset.mode === switchPos);
   });
+  $('fpos-wrap').hidden = !PROFILES[profileId].modes.includes('F'); // pozycja F tylko w „4T”
+  for (const b of $('fpos').children) b.classList.toggle('on', b.dataset.fpos === fPosition);
+}
+
+// Kategorię i profil zmienia się tylko na ziemi: w locie obie listy zablokowane.
+let shownLocked = null;
+function renderLocks() {
+  const locked = !session.canChangeExercise();
+  shownLocked = locked;
+  $('category').disabled = locked;
+  $('profile').disabled = locked;
+  $('exercise-lock').hidden = !locked;
+  for (const b of $('fpos').children) b.disabled = locked; // pozycja F – tylko na ziemi
 }
 $('accessories').addEventListener('change', (e) => {
   session.loop.setAccessories(e.target.checked); // od następnego kroku
@@ -199,20 +236,51 @@ $('accessories').addEventListener('change', (e) => {
   renderSpec();
 });
 
-function setProfile(id) {
+/**
+ * Zmiana kategorii lub profilu – tylko na ziemi. Profil niedostępny w nowej kategorii → pierwszy dostępny.
+ * Zmiana = reset na punkt startu i nowa sesja (poprzednia zamknięta).
+ */
+function applyExercise(newCategory, newProfileId) {
+  const id = resolveProfile(newProfileId, newCategory);
+  if (!session.canChangeExercise() || id === null) {
+    $('category').value = category; // w locie – bez zmiany
+    $('profile').value = profileId;
+    renderLocks();
+    return;
+  }
   const idx = Math.max(0, PROFILES[profileId].modes.indexOf(switchPos));
+  category = newCategory;
   profileId = id;
+  settings.category = category;
   settings.profile = id;
   switchPos = PROFILES[id].modes[idx]; // ta sama pozycja fizycznego przełącznika (F ↔ A w „Mini4”)
   settings.switchPos = switchPos;
   save();
+  $('category').value = category;
+  renderProfileOptions();
   startSession(); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
   renderModeButtons();
+  renderLocks();
   rig.setFov(PROFILES[id].fovDeg);
   renderSpec();
   renderParams();
 }
+
+// Pozycja F (T / A) – tylko na ziemi; w locie rdzeń odrzuca zmianę, pilot widzi komunikat z komunikaty.md.
+let pilotMsg = { text: null, until: 0 };
+function showFResult(r, now = performance.now()) {
+  if (r.ok) {
+    fPosition = r.position; // zmiana obowiązuje od następnego kroku
+    settings.fPosition = fPosition;
+    save();
+    renderModeButtons();
+  } else if (r.message) {
+    pilotMsg = { text: r.message, until: now + 3000 };
+  }
+}
+const toggleFPosition = () => showFResult(session.toggleFPosition());
+for (const b of $('fpos').children) b.addEventListener('click', () => showFResult(session.setFPosition(b.dataset.fpos)));
 
 function renderSpec() {
   const p = PROFILES[profileId];
@@ -334,7 +402,7 @@ addEventListener(
   'keydown',
   (e) => {
     if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-    const handled = { KeyC: nextCamera, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }[e.code];
+    const handled = { KeyC: nextCamera, KeyT: toggleFPosition, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }[e.code];
     if (!handled) return;
     e.stopPropagation();
     e.preventDefault();
@@ -358,6 +426,7 @@ function frame(t) {
   session.advance(dt, sources[sourceName].getState());
   const m = model();
   const gimbal = session.gimbal;
+  if (session.canChangeExercise() === shownLocked) renderLocks(); // lot ↔ ziemia: blokada list i pozycji F
   if (m.mode !== shownMode) {
     shownMode = m.mode;
     renderSpec(); // limity zmieniają się od następnego kroku po przełączeniu
@@ -372,7 +441,9 @@ function frame(t) {
     telemetry: m.telemetry(),
     gimbalPitch: gimbal.pitch,
     gimbalError: gimbal.error,
+    profileId,
     profileLabel: PROFILES[profileId].label,
+    message: t < pilotMsg.until ? pilotMsg.text : null,
     cameraLabel: CAMERA_LABELS[rig.mode],
     inputLabel: SOURCE_LABELS[sourceName],
   });
@@ -384,6 +455,7 @@ function frame(t) {
 }
 
 setSwitch(switchPos);
+renderLocks();
 setGimbalMode(gimbalModeSetting());
 renderInput();
 renderSpec();

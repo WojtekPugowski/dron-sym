@@ -18,6 +18,12 @@ import { gimbalProfiles } from '../profiles.js';
 /** Ile ostatnich dzienników trzymać w pamięci karty – ILUSTRACYJNE (decyzja z 23.11.2026). */
 export const KEEP_LOGS = 5;
 
+/**
+ * Komunikat dla pilota przy odrzuconej zmianie pozycji F w locie – treść „do uzupełnienia”
+ * (komunikaty.md, decyzja z 23.11.2026); nie wymyślamy tekstu.
+ */
+export const MSG_F_POSITION_REJECTED = '[do uzupełnienia]';
+
 /** Obszar ćwiczeń do P5 – scena testowa 1×1 km. */
 export const DEFAULT_AREA = 'test-1x1';
 
@@ -78,6 +84,33 @@ export class FlightSession {
     const n = this.loop.clock.advance(frameDt);
     for (let i = 0; i < n; i++) this.stepTick(frame);
     return n;
+  }
+
+  /**
+   * Zmiana kategorii lub profilu ćwiczenia jest dozwolona tylko na ziemi (decyzja z 23.11.2026);
+   * bez trwającej sesji – zawsze. Interfejs blokuje w locie obie listy.
+   */
+  canChangeExercise() {
+    return !this.running || this.loop.model.landed;
+  }
+
+  /**
+   * Pozycja F (T / A) – tylko na ziemi, tylko w profilu z pozycją F. Zwraca { ok, position, message }:
+   * `position` – przyjęta pozycja (gdy ok);
+   * w locie rdzeń odrzuca zmianę bez zmiany stanu, a `message` to tekst dla pilota
+   * (MSG_F_POSITION_REJECTED); w profilu bez pozycji F nic się nie dzieje (message: null).
+   */
+  setFPosition(pos) {
+    if (!this.running || !this.loop.model.profile.modes.includes('F')) return { ok: false, position: null, message: null };
+    const inFlight = !this.loop.model.landed;
+    const r = this.loop.setFPosition(pos);
+    return { ok: r.ok, position: r.ok ? pos : null, message: !r.ok && inFlight ? MSG_F_POSITION_REJECTED : null };
+  }
+
+  /** Klawisz T: przełączenie pozycji F T↔A (względem pozycji bieżącej). */
+  toggleFPosition() {
+    if (!this.running) return { ok: false, position: null, message: null };
+    return this.setFPosition(this.loop.fPosition === 'A' ? 'T' : 'A');
   }
 
   /** Tryb gimbala – przez ustawienia pętli (strumień `settings`), od następnego kroku. */

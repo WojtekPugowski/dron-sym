@@ -216,6 +216,36 @@ export function profileAvailability(profileId, category, profiles = PROFILES) {
   return { available: false, reason: only };
 }
 
+/**
+ * Lista profili dla wyboru w interfejsie przy danej kategorii: każdy profil z dostępnością i przyczyną
+ * (`text` = etykieta z przyczyną, gdy niedostępny). Kolejność jak w PROFILES.
+ */
+export function profileOptions(category, profiles = PROFILES) {
+  return Object.values(profiles).map((p) => {
+    const a = profileAvailability(p.id, category, profiles);
+    return { id: p.id, label: p.label, available: a.available, reason: a.reason, text: a.available ? p.label : `${p.label} – ${a.reason}` };
+  });
+}
+
+/** Profil po zmianie kategorii: ten sam, gdy dostępny, inaczej pierwszy dostępny (null, gdy brak). */
+export function resolveProfile(profileId, category, profiles = PROFILES) {
+  if (profiles[profileId] && profileAvailability(profileId, category, profiles).available) return profileId;
+  return Object.keys(profiles).find((id) => profileAvailability(id, category, profiles).available) ?? null;
+}
+
+/**
+ * Nazwa trybu regulatora w interfejsie (HUD): „4T” – F·T niska prędkość, F·A ATTI, N normalny, S sportowy;
+ * „Mini4” – A ATTI (dodatek symulatora), N, S. Polski termin pierwszy (decyzja z 23.11.2026).
+ */
+export function modeDisplay(profile, mode) {
+  const viaF = profile.modes.includes('F');
+  if (mode === 'T') return { code: 'F·T', name: 'niska prędkość' };
+  if (mode === 'A') return { code: viaF ? 'F·A' : 'A', name: 'ATTI' };
+  if (mode === 'N') return { code: 'N', name: 'normalny' };
+  if (mode === 'S') return { code: 'S', name: 'sportowy' };
+  throw new Error(`Nieznany tryb regulatora: ${mode}`);
+}
+
 /** Profile w formacie GimbalController (src/input/gimbal.js), bez zmian w module wejścia. */
 export function gimbalProfiles() {
   const out = {};

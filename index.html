@@ -20,7 +20,7 @@
           <h2>Wejście</h2>
           <select id="source">
             <option value="rc">Pilot USB (Web Serial)</option>
-            <option value="gamepad">Gamepad</option>
+            <option value="gamepad">Pad (Gamepad API)</option>
             <option value="keyboard">Klawiatura</option>
           </select>
           <div id="rc-controls" class="row">
@@ -34,6 +34,12 @@
         </section>
 
         <section>
+          <h2>Kategoria lotu</h2>
+          <select id="category" aria-label="Kategoria lotu"></select>
+          <p class="muted small" id="exercise-lock" hidden>Kategorię i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).</p>
+        </section>
+
+        <section>
           <h2>Profil</h2>
           <select id="profile"></select>
           <label class="check" id="acc-wrap"><input type="checkbox" id="accessories" /> z akcesoriami (wznoszenie/opadanie 6 m/s)</label>
@@ -44,7 +50,14 @@
         <section>
           <h2>Tryb lotu <span class="muted small">(1 / 2 / 3)</span></h2>
           <div class="seg" id="modes">
-            <button data-mode="C">C</button><button data-mode="N">N</button><button data-mode="S">S</button>
+            <button data-mode="F">F</button><button data-mode="N">N</button><button data-mode="S">S</button>
+          </div>
+          <div id="fpos-wrap">
+            <h2>Pozycja F: T / A <span class="muted small">(domyślnie A) (T)</span></h2>
+            <div class="seg" id="fpos">
+              <button data-fpos="T">T – niska prędkość</button><button data-fpos="A">A – ATTI</button>
+            </div>
+            <p class="muted small">Pozycję F zmienia się tylko na ziemi, przed startem.</p>
           </div>
           <p class="muted small">Docelowo przełącznik na pilocie – na razie bez mapowania.</p>
         </section>
@@ -62,7 +75,7 @@
         </section>
 
         <section>
-          <h2>Parametry ilustracyjne <span class="tag">verified: false</span></h2>
+          <h2>Parametry ilustracyjne <span class="tag">niezweryfikowane (verified: false)</span></h2>
           <div class="params" id="params"></div>
           <button id="btn-params-reset" class="small-btn">Przywróć domyślne</button>
         </section>

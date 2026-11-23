@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   PROFILES, ACCESSORIES, FLIGHT_CATEGORIES, REGULATOR_MODES, F_POSITIONS, DEFAULT_F_POSITION, DEFAULT_SWITCH,
-  FALLBACK_CHAIN, effectiveMode, regulatorModes, profileAvailability, composeProfile, gimbalProfiles,
+  FALLBACK_CHAIN, effectiveMode, regulatorModes, profileAvailability, composeProfile, gimbalProfiles, profileOptions, resolveProfile,
 } from '../src/profiles.js';
 import * as makieta from '../src/makieta/data.js';
 
@@ -120,5 +120,26 @@ describe('profile × kategoria lotu (decyzja 22.11.2026)', () => {
       }
     }
     expect(makieta.PROFILES.filter((p) => p.later).map((p) => p.id)).toEqual(['c6']);
+  });
+});
+
+describe('filtr profili według kategorii (interfejs)', () => {
+  it('profileOptions: niedostępne z przyczyną w etykiecie, dostępne bez', () => {
+    const open = profileOptions('otwarta');
+    expect(open.map((o) => [o.id, o.available])).toEqual([['mini4pro', true], ['m4t', true], ['m4t-c5', false]]);
+    expect(open.find((o) => o.id === 'm4t-c5').text).toBe('4T + zestaw C5 – tylko kategoria szczególna (STS-01)');
+    expect(open.find((o) => o.id === 'm4t').text).toBe('4T');
+    const special = profileOptions('szczegolna');
+    expect(special.map((o) => [o.id, o.available])).toEqual([['mini4pro', false], ['m4t', true], ['m4t-c5', true]]);
+    expect(special[0].text).toBe('Mini4 – tylko kategoria otwarta');
+    expect(profileOptions('otwarta').some((o) => /C6/.test(o.label))).toBe(false);
+  });
+
+  it('resolveProfile: ten sam profil, gdy dostępny; inaczej pierwszy dostępny', () => {
+    expect(resolveProfile('m4t', 'otwarta')).toBe('m4t');
+    expect(resolveProfile('m4t', 'szczegolna')).toBe('m4t');
+    expect(resolveProfile('mini4pro', 'szczegolna')).toBe('m4t'); // Mini4 niedostępny w szczególnej
+    expect(resolveProfile('m4t-c5', 'otwarta')).toBe('mini4pro'); // C5 niedostępny w otwartej
+    expect(resolveProfile('nie-ma', 'otwarta')).toBe('mini4pro');
   });
 });

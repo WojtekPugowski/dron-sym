@@ -5,7 +5,7 @@ import { DT, PHYS_HZ } from '../src/sim/flightModel.js';
 import { createRng } from '../src/sim/core/rng.js';
 import { exportLog, importLog } from '../src/sim/core/flightLog.js';
 import { replay } from '../src/sim/core/loop.js';
-import { FlightSession, KEEP_LOGS, DEFAULT_AREA, gimbalFromLog } from '../src/sim/session.js';
+import { FlightSession, KEEP_LOGS, DEFAULT_AREA, gimbalFromLog, MSG_F_POSITION_REJECTED } from '../src/sim/session.js';
 
 const opts = (o = {}) => ({ profileId: 'm4t', flightCategory: 'otwarta', seed: 11, ...o });
 const newSession = (o) => {
@@ -205,5 +205,71 @@ describe('sesja – nagranie jak w przeglądarce → eksport → import → odtw
     expect(r.finalHash).toBe(log.end.hash);
     expect(r.loop.log.events).toEqual(log.events);
     expect(gimbalFromLog(back)).toBe(pitch);
+  });
+});
+
+describe('sesja – zmiana ćwiczenia i pozycji F (interfejs, bez DOM)', () => {
+  it('kategoria lotu w nagłówku z wyboru użytkownika (bez automatycznej zmiany dla m4t-c5)', () => {
+    const s = new FlightSession({ profiles: PROFILES });
+    expect(() => s.start(opts({ profileId: 'm4t-c5', flightCategory: 'otwarta' }))).toThrow(/tylko kategoria szczególna/);
+    s.start(opts({ profileId: 'm4t-c5', flightCategory: 'szczegolna' }));
+    expect(s.loop.log.meta.exercise).toMatchObject({ profileId: 'm4t-c5', flightCategory: 'szczegolna' });
+  });
+
+  it('canChangeExercise: na ziemi tak, w locie nie, po lądowaniu znów tak', () => {
+    const s = newSession();
+    expect(s.canChangeExercise()).toBe(true);
+    fly(s, 60);
+    expect(s.loop.model.landed).toBe(false);
+    expect(s.canChangeExercise()).toBe(false);
+    for (let i = 0; i < 20 * PHYS_HZ && !s.loop.model.landed; i++) s.stepTick({ throttle: -1 });
+    expect(s.canChangeExercise()).toBe(true);
+    s.finish();
+    expect(s.canChangeExercise()).toBe(true);
+  });
+
+  it('pozycja F na ziemi: przyjęta od następnego kroku; klawisz T przełącza T↔A', () => {
+    const s = newSession();
+    expect(s.toggleFPosition()).toEqual({ ok: true, position: 'T', message: null });
+    expect(s.loop.fPosition).toBe('A');
+    s.stepTick({});
+    expect(s.loop.fPosition).toBe('T');
+    expect(s.toggleFPosition()).toEqual({ ok: true, position: 'A', message: null });
+    s.stepTick({});
+    expect(s.loop.fPosition).toBe('A');
+  });
+
+  it('pozycja F w locie: odrzucona bez zmiany stanu, komunikat dla pilota „[do uzupełnienia]”', () => {
+    expect(MSG_F_POSITION_REJECTED).toBe('[do uzupełnienia]');
+    const s = newSession();
+    fly(s, 60);
+    const before = s.loop.hash();
+    expect(s.toggleFPosition()).toEqual({ ok: false, position: null, message: '[do uzupełnienia]' });
+    expect(s.setFPosition('T').message).toBe('[do uzupełnienia]');
+    expect(s.loop.hash()).toBe(before);
+    s.stepTick({ throttle: 1 });
+    expect(s.loop.fPosition).toBe('A');
+  });
+
+  it('„Mini4”: klawisz T nic nie robi (bez zmiany i bez komunikatu)', () => {
+    const s = newSession({ profileId: 'mini4pro' });
+    const before = s.loop.hash();
+    expect(s.toggleFPosition()).toEqual({ ok: false, position: null, message: null });
+    expect(s.setFPosition('T')).toEqual({ ok: false, position: null, message: null });
+    expect(s.loop.hash()).toBe(before);
+    fly(s, 30);
+    expect(s.toggleFPosition().message).toBeNull();
+  });
+
+  it('zmiana kategorii/profilu na ziemi = nowa sesja z resetem; zamknięta sesja z lotem trafia do dzienników', () => {
+    const s = newSession();
+    fly(s, 60);
+    for (let i = 0; i < 20 * PHYS_HZ && !s.loop.model.landed; i++) s.stepTick({ throttle: -1 });
+    expect(s.canChangeExercise()).toBe(true);
+    s.start(opts({ profileId: 'm4t-c5', flightCategory: 'szczegolna', seed: 99 }), { savedAt: 'zmiana' });
+    expect(s.logs.map((l) => l.meta.savedAt)).toEqual(['zmiana']);
+    expect(s.loop.tick).toBe(0);
+    expect(s.loop.model.landed).toBe(true);
+    expect(s.loop.log.meta.exercise.flightCategory).toBe('szczegolna');
   });
 });
