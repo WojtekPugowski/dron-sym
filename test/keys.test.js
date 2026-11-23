@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { KeyboardSource, hasShortcutModifier } from '../src/input/keyboard.js';
-import { handleSimKey } from '../src/sim/keys.js';
+import { handleSimKey, fPositionButtons } from '../src/sim/keys.js';
 import { PROFILES } from '../src/profiles.js';
 import { FlightSession, sessionStartOptions } from '../src/sim/session.js';
 
@@ -102,7 +102,7 @@ describe('klawisze symulatora (C, T, 1/2/3)', () => {
 
   it('app.js obsługuje klawisze przez handleSimKey (bez własnej kopii logiki)', () => {
     const app = readFileSync('src/sim/app.js', 'utf8');
-    expect(app).toContain("import { handleSimKey } from './keys.js'");
+    expect(app).toContain("import { handleSimKey, fPositionButtons } from './keys.js'");
     expect(app).toMatch(/handleSimKey\(e, \{[^}]*Digit1: switchAt\(0\)/);
   });
 });
@@ -135,7 +135,9 @@ describe('jedno naciśnięcie = jedna zmiana (przypadek a: odświeżanie interfe
   });
 
   it('klawisz T: kolejne naciśnięcia przed krokiem liczą się względem ostatniej zgłoszonej pozycji (A → T → A)', () => {
-    const s = start();
+    const s = start({ switchPos: 'F' });
+    s.loop.setSwitch('F');
+    s.stepTick({});
     expect(s.toggleFPosition().position).toBe('T');
     expect(s.toggleFPosition().position).toBe('A');
     s.stepTick({});
@@ -150,6 +152,23 @@ describe('jedno naciśnięcie = jedna zmiana (przypadek a: odświeżanie interfe
     const app = readFileSync('src/sim/app.js', 'utf8');
     expect(app).toMatch(/session\.advance\(.*\);[\s\S]{0,200}syncControls\(\)/);
     expect(app).toContain('targetSwitchPos');
-    expect(app).toMatch(/dataset\.fpos === session\.loop\.fPosition/);
+    expect(app).toContain('fPositionButtons(session.loop.switchPos, session.loop.fPosition)');
+  });
+});
+
+describe('przyciski T/A: stan z sesji (decyzja 23.11.2026)', () => {
+  it('N / S: nieaktywne, niepodświetlone, z podpisem; F: aktywne, podświetlona bieżąca pozycja', () => {
+    for (const sw of ['N', 'S']) for (const f of ['T', 'A']) expect(fPositionButtons(sw, f)).toEqual({ active: false, on: { T: false, A: false }, noteVisible: true });
+    expect(fPositionButtons('F', 'T')).toEqual({ active: true, on: { T: true, A: false }, noteVisible: false });
+    expect(fPositionButtons('F', 'A')).toEqual({ active: true, on: { T: false, A: true }, noteVisible: false });
+  });
+
+  it('interfejs: podpis „Dostępne tylko w pozycji F przełącznika”, etykieta bez zmian, przyciski ze stanu sesji', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toContain('id="fpos-note" hidden>Dostępne tylko w pozycji F przełącznika</p>');
+    expect(html).toContain('Pozycja F: T / A <span class="muted small">(domyślnie A), klawisz T</span>');
+    const app = readFileSync('src/sim/app.js', 'utf8');
+    expect(app).toContain('fPositionButtons(session.loop.switchPos, session.loop.fPosition)');
+    expect(app).toMatch(/\$\('fpos-note'\)\.hidden = !fb\.noteVisible/);
   });
 });

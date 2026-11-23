@@ -290,19 +290,41 @@ describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
     expect(MODE_CHANGE_WAYS).toEqual(['reczna', 'automatyczna']);
   });
 
-  it('pozycja F na ziemi: przyjęta od następnego kroku; przy przełączniku w N – bez tryb.zmiana', () => {
+  it('pozycja F przy przełączniku w N / S: odrzucona bez zmiany stanu i dziennika; zapamiętana pozycja obowiązuje po przełączeniu na F', () => {
+    for (const sw of ['N', 'S']) {
+      const loop = new SimLoop({ ...base, seed: 1, switchPos: sw });
+      takeOff(loop);
+      const before = loop.hash();
+      const nSettings = loop.log.settings.length;
+      const nEvents = loop.log.events.length;
+      const r = loop.setFPosition('T');
+      expect(r.ok).toBe(false);
+      expect(r.przyczyna).toMatch(/tylko przy przełączniku w F/);
+      expect(loop.hash()).toBe(before);
+      settle(loop, 1, { throttle: 1 });
+      expect(loop.fPosition).toBe('A');
+      expect(loop.log.settings.length).toBe(nSettings);
+      expect(loop.log.events.length).toBe(nEvents);
+      expect(loop.model.mode).toBe(sw);
+      loop.setSwitch('F'); // zapamiętana pozycja F (domyślnie A) obowiązuje po przełączeniu na F
+      settle(loop, 1, { throttle: 1 });
+      expect(loop.model.mode).toBe('A');
+    }
+  });
+
+  it('pozycja F z przełącznikiem w F: przyjęta od następnego kroku; limit T = 2,8 m/s; zgłoszone F w tym samym kroku liczy się (targetSwitchPos)', () => {
     const loop = new SimLoop({ ...base, seed: 1 });
-    expect(loop.setFPosition('T')).toEqual({ ok: true });
+    loop.setSwitch('F');
+    expect(loop.setFPosition('T')).toEqual({ ok: true }); // przełącznik zgłoszony w tym samym kroku
     expect(loop.fPosition).toBe('A');
     settle(loop);
     expect(loop.fPosition).toBe('T');
-    expect(loop.model.mode).toBe('N');
-    expect(types(loop)).not.toContain('tryb.zmiana');
-    expect(loop.log.events.at(-1)).toMatchObject({ type: 'ustawienia.zmiana', data: { klucz: 'pozycjaF', stara: 'A', nowa: 'T' } });
-    loop.setSwitch('F');
-    settle(loop);
     expect(loop.model.mode).toBe('T');
     expect(loop.model.limits.forward).toBe(2.8);
+    loop.setSwitch('N');
+    settle(loop);
+    expect(loop.setFPosition('A').ok).toBe(false);
+    expect(loop.fPosition).toBe('T'); // pozycja zapamiętana
   });
 
   it('pozycja F przy przełączniku w F, na ziemi: zmiana trybu regulatora A → T', () => {
@@ -335,22 +357,8 @@ describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
     expect(loop.model.mode).toBe('A');
   });
 
-  it('zmiana T/A w locie przy przełączniku w N lub S: tylko zapis w settings, bez tryb.zmiana', () => {
-    for (const sw of ['N', 'S']) {
-      const loop = new SimLoop({ ...base, seed: 1, switchPos: sw });
-      takeOff(loop);
-      const nTryb = types(loop).filter((t) => t === 'tryb.zmiana').length;
-      expect(loop.setFPosition('T').ok).toBe(true);
-      settle(loop, 1, { throttle: 1 });
-      expect(loop.fPosition).toBe('T');
-      expect(loop.model.mode).toBe(sw);
-      expect(types(loop).filter((t) => t === 'tryb.zmiana').length).toBe(nTryb);
-      expect(loop.log.settings.at(-1)).toMatchObject({ key: 'fPosition', value: 'T' });
-    }
-  });
-
-  it('pozycja F po wylądowaniu nadal dozwolona (kolejny start w tej samej sesji)', () => {
-    const loop = new SimLoop({ ...base, seed: 1 });
+  it('pozycja F po wylądowaniu nadal dozwolona przy przełączniku w F (kolejny start w tej samej sesji)', () => {
+    const loop = new SimLoop({ ...base, seed: 1, switchPos: 'F' });
     takeOff(loop);
     settle(loop, 20 * PHYS_HZ, { throttle: -1 });
     expect(loop.model.landed).toBe(true);
@@ -392,13 +400,14 @@ describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
 
   it('nagranie z przełącznikiem, pozycją F i gimbalem → odtworzenie: te same skróty, zdarzenia i ustawienia', () => {
     const rec = new SimLoop({ ...base, profileId: 'm4t-c5', flightCategory: 'szczegolna', seed: 2024, fPosition: 'T' });
+    let rejectedInS = null;
     for (let t = 1; t <= 14 * PHYS_HZ; t++) {
-      if (t === 2) rec.setFPosition('A');
-      if (t === 3) rec.setSwitch('F');
+      if (t === 2) rec.setSwitch('F');
+      if (t === 3) rec.setFPosition('A');
       if (t === 300) rec.setSwitch('S');
-      if (t === 500) rec.setFPosition('T'); // w locie (przełącznik w S → tylko zapis)
-      if (t === 650) rec.setFPosition('A'); // w locie, przełącznik w F → tryb.zmiana T→A
-      if (t === 760) rec.setFPosition('T'); // w locie, przełącznik w F → tryb.zmiana A→T
+      if (t === 500) rejectedInS = rec.setFPosition('T').ok; // w locie, przełącznik w S → odrzucone, bez wpisu
+      if (t === 650) rec.setFPosition('T'); // w locie, przełącznik w F → tryb.zmiana A→T
+      if (t === 760) rec.setFPosition('A'); // w locie, przełącznik w F → tryb.zmiana T→A
       if (t === 600) rec.setSwitch('F');
       if (t === 700) rec.setGimbalMode('angle');
       if (t === 800) rec.setSwitch('N');
@@ -412,9 +421,10 @@ describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
     expect(back.loop.log.settings).toEqual(rec.log.settings);
     expect(back.loop.log.meta.init).toEqual(rec.log.meta.init);
     expect(back.loop.gimbalMode).toBe('angle');
-    expect(rec.log.settings.filter((s) => s.key === 'fPosition' && s.t > 2).map((s) => [s.t, s.value])).toEqual([[500, 'T'], [650, 'A'], [760, 'T']]);
+    expect(rejectedInS).toBe(false);
+    expect(rec.log.settings.filter((s) => s.key === 'fPosition' && s.t > 3).map((s) => [s.t, s.value])).toEqual([[650, 'T'], [760, 'A']]);
     const inFlight = rec.log.events.filter((e) => e.type === 'tryb.zmiana' && e.t > 600 && e.data.przelacznik === 'F');
-    expect(inFlight.map((e) => [e.data.z, e.data.do, e.data.sposob])).toEqual([['T', 'A', 'reczna'], ['A', 'T', 'reczna']]);
+    expect(inFlight.map((e) => [e.data.z, e.data.do, e.data.sposob])).toEqual([['A', 'T', 'reczna'], ['T', 'A', 'reczna']]);
   });
 
   it('import: dziennik bez init.switchPos – błąd po polsku', () => {

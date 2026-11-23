@@ -12,7 +12,7 @@ import {
   regulatorModes, profileOptions, resolveProfile,
 } from '../profiles.js';
 import { FlightSession, sessionStartOptions } from './session.js';
-import { handleSimKey } from './keys.js';
+import { handleSimKey, fPositionButtons } from './keys.js';
 import { createWorld } from './scene.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
@@ -222,7 +222,13 @@ function renderModeButtons() {
     b.classList.toggle('on', b.dataset.mode === session.loop.switchPos); // stan z sesji, nie z osobnej zmiennej
   });
   $('fpos-wrap').hidden = !PROFILES[profileId].modes.includes('F'); // pozycja F tylko w „4T”
-  for (const b of $('fpos').children) b.classList.toggle('on', b.dataset.fpos === session.loop.fPosition);
+  // T/A tylko przy przełączniku w F: w N / S przyciski nieaktywne i niepodświetlone (stan z sesji)
+  const fb = fPositionButtons(session.loop.switchPos, session.loop.fPosition);
+  for (const b of $('fpos').children) {
+    b.disabled = !fb.active;
+    b.classList.toggle('on', fb.on[b.dataset.fpos]);
+  }
+  $('fpos-note').hidden = !fb.noteVisible;
 }
 
 // Kategorię i profil zmienia się tylko na ziemi: w locie obie listy zablokowane.

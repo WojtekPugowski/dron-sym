@@ -22,3 +22,12 @@ export function handleSimKey(e, actions, typing = false) {
   if (!e.repeat) action();
   return true;
 }
+
+/**
+ * Stan przycisków „T – niska prędkość” / „A – ATTI” wyliczany z sesji (decyzja z 23.11.2026): aktywne i z podświetloną
+ * bieżącą pozycją tylko przy przełączniku w F; w N / S nieaktywne i niepodświetlone, z podpisem poniżej.
+ */
+export function fPositionButtons(switchPos, fPosition) {
+  const active = switchPos === 'F';
+  return { active, on: { T: active && fPosition === 'T', A: active && fPosition === 'A' }, noteVisible: !active };
+}

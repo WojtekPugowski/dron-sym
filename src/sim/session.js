@@ -98,9 +98,9 @@ export class FlightSession {
   }
 
   /**
-   * Pozycja F (T / A) – na ziemi i w locie (decyzja z 23.11.2026), tylko w profilu z pozycją F; obowiązuje od
-   * następnego kroku. Zwraca { ok, position }: `position` – przyjęta pozycja (gdy ok); w profilu bez pozycji F
-   * nic się nie dzieje (ok: false).
+   * Pozycja F (T / A) – na ziemi i w locie, ale tylko przy przełączniku w F i w profilu z pozycją F
+   * (decyzja z 23.11.2026); obowiązuje od następnego kroku. Zwraca { ok, position }: `position` – przyjęta
+   * pozycja (gdy ok); przy N / S i w profilu bez pozycji F nic się nie dzieje (ok: false, bez komunikatu).
    */
   setFPosition(pos) {
     if (!this.running || !this.loop.model.profile.modes.includes('F')) return { ok: false, position: null };

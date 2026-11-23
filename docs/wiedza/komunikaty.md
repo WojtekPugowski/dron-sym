@@ -127,6 +127,7 @@ Własne komunikaty symulatora – **nie** są odwzorowaniem komunikatów produce
 | „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb (T, A, N) nie ma danych w profilu (`null`) | `src/sim/hud.js` |
 | „[do uzupełnienia]” (zamiast treści komunikatu) | **nieużywane (zmiana decyzji 23.11.2026)** – stała `MSG_F_POSITION_REJECTED` i element HUD usunięte z kodu | dawniej: próba zmiany pozycji F (T / A) w locie | – |
 | etykiety trybu: „F·A – ATTI”, „F·T – niska prędkość”, „N – normalny”, „S – sportowy”, „A – ATTI” („Mini4”) | nazwy własne symulatora (nie komunikaty drona), do zatwierdzenia przez Wojtka | zawsze – pole „TRYB” w HUD | `src/profiles.js` (`modeDisplay`), `src/sim/hud.js` |
+| „Dostępne tylko w pozycji F przełącznika” | podpis w interfejsie symulatora (nie komunikat drona), treść podana przez Wojtka 23.11.2026 | przełącznik w N lub S – pod przyciskami „T – niska prędkość” / „A – ATTI” (profil „4T”) | `index.html` (`fpos-note`) |
 
 Podstawa prawna wartości 120 m – [przepisy.md](przepisy.md), sekcja „Kategoria otwarta – limit 120 m” (do potwierdzenia w EUR-Lex). Uwaga: przepis mówi o odległości od najbliższego punktu powierzchni Ziemi, a tekst HUD – o wysokości nad startem.
 

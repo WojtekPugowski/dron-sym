@@ -162,8 +162,8 @@ describe('sesja – nagranie jak w przeglądarce → eksport → import → odtw
       const sec = t / PHYS_HZ;
       let input = {};
       if (phase === 'ziemia') {
-        once('fT', () => expect(s.loop.setFPosition('T').ok).toBe(true));
         once('swF', () => s.loop.setSwitch('F'));
+        once('fT', () => expect(s.loop.setFPosition('T').ok).toBe(true));
         if (sec > 1) phase = 'lot1';
       } else if (phase === 'lot1') {
         input = { throttle: sec < 4 ? 1 : 0, pitch: sec > 4 && sec < 9 ? 0.8 : 0, yaw: sec > 5 && sec < 7 ? 0.5 : 0, gimbal: Math.sin(sec) * 0.6 };
@@ -176,8 +176,8 @@ describe('sesja – nagranie jak w przeglądarce → eksport → import → odtw
         input = { throttle: -1, gimbal: -0.3 };
         if (m.landed) phase = 'ziemia2';
       } else if (phase === 'ziemia2') {
-        once('fA', () => expect(s.loop.setFPosition('A').ok).toBe(true));
         once('swF2', () => s.loop.setSwitch('F'));
+        once('fA', () => expect(s.loop.setFPosition('A').ok).toBe(true));
         once('gRate', () => s.setGimbalMode('rate'));
         input = { gimbal: 0.4 };
         phase = 'lot2';
@@ -194,8 +194,8 @@ describe('sesja – nagranie jak w przeglądarce → eksport → import → odtw
     expect(frames).toBeGreaterThan(1000);
     expect(log.events.filter((e) => e.type === 'lot.start')).toHaveLength(2);
     expect(log.events.filter((e) => e.type === 'lot.przyziemienie')).toHaveLength(1);
-    expect(log.events.filter((e) => e.type === 'tryb.zmiana').map((e) => e.data.do)).toEqual(['T', 'A', 'S', 'N', 'A']); // T→A – zmiana pozycji F w locie przy przełączniku w F
-    expect(log.settings.map((e) => e.key)).toEqual(['fPosition', 'switchPos', 'fPosition', 'switchPos', 'gimbalMode', 'switchPos', 'fPosition', 'switchPos', 'gimbalMode']);
+    expect(log.events.filter((e) => e.type === 'tryb.zmiana').map((e) => e.data.do)).toEqual(['A', 'T', 'A', 'S', 'N', 'A']); // F (A), pozycja T, w locie T→A, S, N, ponowne F (A)
+    expect(log.settings.map((e) => e.key)).toEqual(['switchPos', 'fPosition', 'fPosition', 'switchPos', 'gimbalMode', 'switchPos', 'switchPos', 'fPosition', 'gimbalMode']);
 
     const back = importLog(exportLog(log));
     expect(back.meta.savedAt).toBe('2026-11-23T12:00:00.000Z');
@@ -228,8 +228,15 @@ describe('sesja – zmiana ćwiczenia i pozycji F (interfejs, bez DOM)', () => {
     expect(s.canChangeExercise()).toBe(true);
   });
 
-  it('pozycja F na ziemi: przyjęta od następnego kroku; klawisz T przełącza T↔A', () => {
-    const s = newSession();
+  const inF = (o) => {
+    const s = newSession(o);
+    s.loop.setSwitch('F');
+    s.stepTick({});
+    return s;
+  };
+
+  it('pozycja F przy przełączniku w F, na ziemi: przyjęta od następnego kroku; klawisz T przełącza T↔A', () => {
+    const s = inF();
     expect(s.toggleFPosition()).toEqual({ ok: true, position: 'T' });
     expect(s.loop.fPosition).toBe('A');
     s.stepTick({});
@@ -239,8 +246,8 @@ describe('sesja – zmiana ćwiczenia i pozycji F (interfejs, bez DOM)', () => {
     expect(s.loop.fPosition).toBe('A');
   });
 
-  it('pozycja F w locie: przyjęta od następnego kroku (decyzja 23.11.2026), klawisz T działa w locie', () => {
-    const s = newSession();
+  it('pozycja F w locie przy F: przyjęta od następnego kroku (decyzja 23.11.2026), klawisz T działa w locie', () => {
+    const s = inF();
     fly(s, 60);
     expect(s.loop.model.landed).toBe(false);
     expect(s.toggleFPosition()).toEqual({ ok: true, position: 'T' });
@@ -250,6 +257,24 @@ describe('sesja – zmiana ćwiczenia i pozycji F (interfejs, bez DOM)', () => {
     expect(s.setFPosition('A')).toEqual({ ok: true, position: 'A' });
     s.stepTick({ throttle: 1 });
     expect(s.loop.fPosition).toBe('A');
+  });
+
+  it('przełącznik w N / S: T/A i klawisz T ignorowane (bez zmiany stanu, bez dziennika, bez komunikatu); po F obowiązuje zapamiętana pozycja', () => {
+    for (const sw of ['N', 'S']) {
+      const s = newSession({ switchPos: sw });
+      fly(s, 60);
+      const before = s.loop.hash();
+      const n = s.loop.log.settings.length;
+      expect(s.toggleFPosition()).toEqual({ ok: false, position: null });
+      expect(s.setFPosition('T')).toEqual({ ok: false, position: null });
+      expect(s.loop.hash()).toBe(before);
+      s.stepTick({ throttle: 1 });
+      expect(s.loop.fPosition).toBe('A');
+      expect(s.loop.log.settings.length).toBe(n);
+      s.loop.setSwitch('F');
+      s.stepTick({ throttle: 1 });
+      expect(s.loop.model.mode).toBe('A');
+    }
   });
 
   it('„Mini4”: klawisz T nic nie robi (bez zmiany)', () => {

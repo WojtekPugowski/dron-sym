@@ -142,15 +142,17 @@ export class SimLoop {
   }
 
   /**
-   * Pozycja F (T / A) – na ziemi i w locie, od następnego kroku (decyzja z 23.11.2026, zmiana po teście ręcznym;
-   * zastępuje wcześniejsze „tylko na ziemi”). Przy przełączniku w F zmiana T↔A daje `tryb.zmiana`
-   * (sposob: 'reczna'); przy N / S – tylko zapis w `settings`. Zwraca { ok: true } albo { ok: false, przyczyna }
-   * (profil bez pozycji F, nieprawidłowa wartość).
+   * Pozycja F (T / A) – wybierana tylko przy przełączniku w F (decyzja z 23.11.2026, po teście ręcznym), na ziemi
+   * i w locie, od następnego kroku; zmiana T↔A daje `tryb.zmiana` (sposob: 'reczna'). Przy przełączniku w N / S
+   * zmiana jest odrzucana bez zmiany stanu i dziennika; zapamiętana pozycja (domyślnie A) obowiązuje po
+   * przełączeniu na F. Przełącznik oceniany po oczekujących zmianach (targetSwitchPos).
+   * Zwraca { ok: true } albo { ok: false, przyczyna }.
    */
   setFPosition(pos) {
     const p = this.model.profile;
     if (!p.modes.includes('F')) return { ok: false, przyczyna: `profil „${p.label}” nie ma pozycji F` };
     if (!F_POSITIONS.includes(pos)) return { ok: false, przyczyna: `pozycja F musi być „T” albo „A”, otrzymano: ${pos}` };
+    if (this.targetSwitchPos !== 'F') return { ok: false, przyczyna: 'pozycję F (T / A) można wybrać tylko przy przełączniku w F' };
     this._pendingSettings.push({ key: 'fPosition', value: pos });
     return { ok: true };
   }
