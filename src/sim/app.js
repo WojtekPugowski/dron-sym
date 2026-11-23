@@ -1,12 +1,13 @@
-// Symulator v1: wejście (bez zmian w src/input/) → model lotu 120 Hz → scena, kamery, HUD.
+// Symulator v1: wejście (bez zmian w src/input/) → sesja (SimLoop 120 Hz + gimbal na krok) → scena, kamery, HUD.
+// P3 etap 2: pętla rdzenia P1 (src/sim/core/loop.js) przez src/sim/session.js; zapis lotu automatyczny,
+// dzienniki w pamięci karty – dostęp tylko z konsoli (__sim.logs, __sim.logJson(i)).
 import * as THREE from 'three';
 import { RCN1WebSerial } from '../input/rcn1-webserial.js';
 import { GamepadSource } from '../input/gamepad.js';
 import { KeyboardSource } from '../input/keyboard.js';
 import { Calibration } from '../input/calibration.js';
-import { GimbalController } from '../input/gimbal.js';
-import { PROFILES, SPEC_SOURCE, DEFAULT_SWITCH, DEFAULT_F_POSITION, effectiveMode, regulatorModes, gimbalProfiles } from '../profiles.js';
-import { FlightModel } from './flightModel.js';
+import { PROFILES, SPEC_SOURCE, DEFAULT_SWITCH, DEFAULT_F_POSITION, regulatorModes } from '../profiles.js';
+import { FlightSession } from './session.js';
 import { createWorld } from './scene.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
@@ -47,18 +48,48 @@ if (!PROFILES[profileId].modes.includes(settings.switchPos)) {
 }
 delete settings.mode;
 let switchPos = settings.switchPos;
-const modeOf = (id, pos) => effectiveMode(PROFILES[id], pos, DEFAULT_F_POSITION);
-const model = new FlightModel({
-  profile: PROFILES[profileId],
-  mode: modeOf(profileId, switchPos),
-  params: settings.params[profileId],
-  withAccessories: !!settings.accessories,
-});
-const gimbal = new GimbalController({
-  profiles: gimbalProfiles(),
-  profile: profileId,
-  mode: settings.gimbalMode === 'angle' ? 'angle' : 'rate',
-});
+const gimbalModeSetting = () => (settings.gimbalMode === 'angle' ? 'angle' : 'rate');
+// Kategoria lotu: wybór w interfejsie – etap 3; do tego czasu otwarta (profil spoza kategorii → szczególna).
+const categoryFor = (id) => (PROFILES[id].allowedCategories.includes('otwarta') ? 'otwarta' : 'szczegolna');
+
+// ---------- ziarno (poza rdzeniem – decyzja z 23.11.2026) ----------
+const SEED_MAX = 4294967295;
+function urlSeed() {
+  const raw = new URLSearchParams(location.search).get('seed');
+  if (raw === null) return null;
+  const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (Number.isInteger(n) && n >= 1 && n <= SEED_MAX) return n;
+  console.warn(`Nieprawidłowe ziarno w adresie („seed=${raw}”) – dozwolone liczby całkowite od 1 do ${SEED_MAX}; użyto ziarna losowego.`);
+  return null;
+}
+const fixedSeed = urlSeed();
+function newSeed() {
+  if (fixedSeed !== null) return fixedSeed;
+  let v = 0;
+  while (v === 0) v = crypto.getRandomValues(new Uint32Array(1))[0]; // 0 odrzucane (xorshift32)
+  return v;
+}
+const nowIso = () => new Date().toISOString(); // savedAt – metadana poza symulacją
+
+// ---------- sesja ----------
+const session = new FlightSession({ profiles: PROFILES });
+function startSession() {
+  session.start(
+    {
+      profileId,
+      flightCategory: categoryFor(profileId),
+      seed: newSeed(),
+      switchPos,
+      fPosition: DEFAULT_F_POSITION, // przełączanie T/A w interfejsie – etap 3
+      gimbalMode: gimbalModeSetting(),
+      withAccessories: !!settings.accessories,
+      params: settings.params[profileId],
+    },
+    { savedAt: nowIso() },
+  );
+}
+startSession();
+const model = () => session.loop.model;
 
 // ---------- scena ----------
 const canvas = $('view');
@@ -152,7 +183,7 @@ for (const p of Object.values(PROFILES)) {
 }
 $('profile').value = profileId;
 $('profile').addEventListener('change', (e) => setProfile(e.target.value));
-$('accessories').checked = model.withAccessories;
+$('accessories').checked = !!settings.accessories;
 // Przyciski trybów: etykiety z pozycji przełącznika profilu (index.html – etap 3).
 function renderModeButtons() {
   [...$('modes').children].forEach((b, i) => {
@@ -162,7 +193,7 @@ function renderModeButtons() {
   });
 }
 $('accessories').addEventListener('change', (e) => {
-  model.setAccessories(e.target.checked);
+  session.loop.setAccessories(e.target.checked); // od następnego kroku
   settings.accessories = e.target.checked;
   save();
   renderSpec();
@@ -175,10 +206,9 @@ function setProfile(id) {
   switchPos = PROFILES[id].modes[idx]; // ta sama pozycja fizycznego przełącznika (F ↔ A w „Mini4”)
   settings.switchPos = switchPos;
   save();
-  model.setProfile(PROFILES[id], settings.params[id]);
-  model.setMode(modeOf(id, switchPos));
+  startSession(); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
+  rig.snap();
   renderModeButtons();
-  gimbal.setProfile(id);
   rig.setFov(PROFILES[id].fovDeg);
   renderSpec();
   renderParams();
@@ -186,7 +216,7 @@ function setProfile(id) {
 
 function renderSpec() {
   const p = PROFILES[profileId];
-  const L = model.limits;
+  const L = model().limits;
   const MODES = regulatorModes(p);
   const fmtMode = (t) => MODES.map((m) => `${m}:${t[m] ?? '—'}`).join(' ');
   $('acc-wrap').hidden = !p.accessoryLimits;
@@ -196,7 +226,7 @@ function renderSpec() {
     <dt>wznoszenie</dt><dd${v('ascent')}>${fmtMode(p.ascent)} m/s</dd>
     <dt>opadanie</dt><dd${v('descent')}>${fmtMode(p.descent)} m/s</dd>
     <dt>poziomo</dt><dd${v('horizontal')}>${MODES.map((m) => `${m}:${h(p.horizontal[m])}`).join(' ')} m/s</dd>
-    <dt>teraz (${model.mode})</dt><dd>${L.forward}/${L.backward}/${L.sideways} ↑${L.up} ↓${L.down} m/s</dd>
+    <dt>teraz (${model().mode})</dt><dd>${L.forward}/${L.backward}/${L.sideways} ↑${L.up} ↓${L.down} m/s</dd>
     <dt>max pochylenie</dt><dd${v('maxTiltDeg')}>${p.maxTiltDeg}°</dd>
     <dt>gimbal</dt><dd${v('gimbalTilt')}>${p.gimbalTilt[0]}…${p.gimbalTilt[1]}°, ${p.gimbalRateDeg}°/s</dd>
     <dt>FOV</dt><dd${v('fovDeg')}>${p.fovDeg}°</dd>
@@ -210,11 +240,10 @@ function renderSpec() {
 // ---------- UI: tryb, kamera, gimbal ----------
 function setSwitch(pos) {
   switchPos = pos;
-  model.setMode(modeOf(profileId, pos));
+  if (session.loop.switchPos !== pos) session.loop.setSwitch(pos); // od następnego kroku, także w locie
   settings.switchPos = pos;
   save();
   renderModeButtons();
-  renderSpec();
 }
 for (const b of $('modes').children) b.addEventListener('click', () => setSwitch(b.dataset.mode));
 const switchAt = (i) => () => setSwitch(PROFILES[profileId].modes[i]);
@@ -232,7 +261,7 @@ function nextCamera() {
 $('btn-camera').addEventListener('click', nextCamera);
 
 function setGimbalMode(m) {
-  gimbal.setMode(m);
+  if (session.loop.gimbalMode !== m) session.setGimbalMode(m); // strumień settings, od następnego kroku
   settings.gimbalMode = m;
   save();
   for (const b of $('gimbal-modes').children) b.classList.toggle('on', b.dataset.gm === m);
@@ -247,7 +276,7 @@ const PARAM_DEFS = [
   ['tauYaw', 'τ obrotu [s]', 0.01, 0.01],
   ['tauTilt', 'τ pochylenia [s]', 0.01, 0.01],
 ];
-function renderParams() {
+function renderParams(values = { ...model().params, ...(settings.params[profileId] ?? {}) }) {
   const box = $('params');
   box.innerHTML = '';
   for (const [k, label, step, min] of PARAM_DEFS) {
@@ -257,14 +286,14 @@ function renderParams() {
     i.type = 'number';
     i.step = step;
     i.min = min;
-    i.value = model.params[k];
+    i.value = values[k];
     i.addEventListener('change', () => {
       const v = Number(i.value);
       if (!(v >= min)) {
-        i.value = model.params[k];
+        i.value = settings.params[profileId]?.[k] ?? model().params[k];
         return;
       }
-      model.setParams({ [k]: v });
+      session.loop.setParams({ [k]: v }); // od następnego kroku
       (settings.params[profileId] ??= {})[k] = v;
       save();
     });
@@ -274,14 +303,13 @@ function renderParams() {
 $('btn-params-reset').addEventListener('click', () => {
   delete settings.params[profileId];
   save();
-  model.setProfile(PROFILES[profileId]);
-  renderParams();
+  session.loop.setParams({ ...PROFILES[profileId].params });
+  renderParams({ ...PROFILES[profileId].params });
 });
 
 // ---------- reset, panel, klawisze ----------
 function reset() {
-  model.reset();
-  gimbal.pitch = 0;
+  startSession(); // zamyka sesję (dziennik, gdy był start) i zaczyna nową na punkcie startu
   rig.snap();
 }
 $('btn-reset').addEventListener('click', reset);
@@ -318,22 +346,30 @@ addEventListener(
 for (const s of document.querySelectorAll('select')) s.addEventListener('change', () => s.blur());
 
 // ---------- pętla ----------
+// Wejście czytane raz na klatkę; akumulator i limit nadrabiania (MAX_FRAME_DT = 0,25 s → maks. 30 kroków)
+// w FixedStepClock pętli; w każdym kroku stepTick, potem gimbal z tą samą ramką (session.js).
+// Renderowanie z czasem klatki, bez interpolacji (jak w 1.0.0).
 let last = performance.now();
 let lastUi = 0;
+let shownMode = null;
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.25);
   last = t;
-  const input = sources[sourceName].getState();
-  model.advance(input, dt);
-  gimbal.update(input.gimbal, dt);
+  session.advance(dt, sources[sourceName].getState());
+  const m = model();
+  const gimbal = session.gimbal;
+  if (m.mode !== shownMode) {
+    shownMode = m.mode;
+    renderSpec(); // limity zmieniają się od następnego kroku po przełączeniu
+  }
 
   const scale = PROFILES[profileId].visualScale;
-  world.updateDrone(model, scale, dt);
-  rig.update(model, gimbal.pitch, scale, world.drone.cameraOffset, dt);
+  world.updateDrone(m, scale, dt);
+  rig.update(m, gimbal.pitch, scale, world.drone.cameraOffset, dt);
   renderer.render(world.scene, rig.active);
 
   hud.update({
-    telemetry: model.telemetry(),
+    telemetry: m.telemetry(),
     gimbalPitch: gimbal.pitch,
     gimbalError: gimbal.error,
     profileLabel: PROFILES[profileId].label,
@@ -348,12 +384,26 @@ function frame(t) {
 }
 
 setSwitch(switchPos);
-setGimbalMode(gimbal.mode);
+setGimbalMode(gimbalModeSetting());
 renderInput();
 renderSpec();
 renderParams();
 renderCamera();
 requestAnimationFrame(frame);
 
-// do debugowania w konsoli
-window.__sim = { model, gimbal, rig, world, sources };
+// Zamknięcie karty: zamknij sesję (dziennik zostaje w pamięci tylko do rozładowania strony).
+// Powrót z pamięci podręcznej przeglądarki (bfcache) – nowa sesja.
+addEventListener('pagehide', () => session.finish({ savedAt: nowIso() }));
+addEventListener('pageshow', (e) => {
+  if (e.persisted && !session.running) startSession();
+});
+
+// do debugowania w konsoli; dzienniki lotów – tylko stąd (bez interfejsu do P13)
+window.__sim = {
+  get model() { return model(); },
+  get gimbal() { return session.gimbal; },
+  get loop() { return session.loop; },
+  get logs() { return session.logs; },
+  logJson: (i = 0) => session.logJson(i),
+  session, rig, world, sources,
+};

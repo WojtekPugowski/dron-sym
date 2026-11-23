@@ -407,6 +407,7 @@ describe('reguła determinizmu w kodzie symulacji', () => {
   const files = [
     ...readdirSync('src/sim/core').filter((f) => f.endsWith('.js')).map((f) => join('src/sim/core', f)),
     'src/sim/flightModel.js',
+    'src/sim/session.js',
   ];
   const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   for (const f of files) {

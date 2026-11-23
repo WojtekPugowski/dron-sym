@@ -64,6 +64,10 @@ describe('profile – model + akcesoria', () => {
     expect(ACCESSORIES['zestaw-c5']).toMatchObject({ massDeltaG: 185, uasClass: 'C5', verified: false });
     expect(ACCESSORIES['zestaw-c5'].source).toMatch(/wtórne/);
     expect(Object.values(ACCESSORIES['zestaw-c5'].params)).toEqual([null, null, null, null]); // do uzupełnienia
+    // FTS – niezweryfikowane (przykład z architektury §2.3, do potwierdzenia w 2019/945 część 16)
+    expect(ACCESSORIES['zestaw-c5'].equipmentVerified).toBe(false);
+    expect(ACCESSORIES['zestaw-c5'].equipmentSource).toMatch(/architektury §2\.3.*2019\/945 część 16/);
+    expect(c5.verified.equipment).toBe(false);
   });
 
   it('zestaw C5 nie zmienia osiągów; limity „z akcesoriami” 6/6 – osobne pole (decyzja 23.11.2026)', () => {

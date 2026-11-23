@@ -53,6 +53,9 @@ export const ACCESSORIES = Object.freeze({
     massDeltaG: 185, // g – źródło wtórne (oferta megadron.pl, bsp-4t.md / decyzje.md 21.11.2026)
     uasClass: 'C5', // źródło wtórne; podstawa w przepisy.md – do sprawdzenia
     equipment: Object.freeze(['FTS']),
+    // Wyposażenie FTS – niezweryfikowane: przykład z architektury §2.3, do potwierdzenia: 2019/945 część 16 (EUR-Lex).
+    equipmentSource: 'przykład z architektury §2.3, do potwierdzenia: 2019/945 część 16 (EUR-Lex)',
+    equipmentVerified: false,
     emergencies: Object.freeze([]), // własne sytuacje – szkic (P14)
     // do uzupełnienia z dokumentacji producenta spadochronu (decyzje.md 21.11.2026)
     params: Object.freeze({ triggerAltitudeM: null, minAltitudeM: null, descentSpeedMs: null, mtomG: null }),
@@ -171,6 +174,8 @@ export function composeProfile(base, { id, label, accessoryIds, allowedCategorie
     massG: base.massG === null ? null : base.massG + acc.reduce((s, a) => s + a.massDeltaG, 0),
     uasClass: last('uasClass') ?? base.uasClass,
     equipment: [...new Set([...base.equipment, ...acc.flatMap((a) => a.equipment)])],
+    // Wyposażenie z akcesoriów – niezweryfikowane, gdy którekolwiek akcesorium ma equipmentVerified: false.
+    verified: { ...base.verified, equipment: acc.every((a) => a.equipmentVerified !== false) },
     allowedCategories,
   };
 }
