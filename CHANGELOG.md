@@ -6,9 +6,9 @@ Numer wersji nadaje właściciel; kod pozostaje w wersji 1.0.0.
 
 ### Dodano
 - **Pętla rdzenia P1 w symulatorze** (`src/sim/session.js`, `src/sim/app.js`): stały krok 120 Hz przez `SimLoop`, gimbal liczony w kroku symulacji (widok kamery da się odtworzyć z dziennika), sesja ćwiczenia z ziarnem (`crypto.getRandomValues` albo `?seed=N`), zapis lotu w pamięci karty (ostatnie 5 sesji z lotem; dostęp z konsoli `__sim.logs`, `__sim.logJson(i)`).
-- **Kategoria lotu** (otwarta / szczególna) i filtr profili: „Mini4” – tylko otwarta; „4T” – obie; nowy profil „4T + zestaw C5” (model + akcesorium, źródło wtórne) – tylko szczególna; zmiana kategorii i profilu tylko na ziemi (pozycję F T/A można zmienić także w locie – zmiana decyzji z 23.11.2026 po teście ręcznym).
-- **Tryby „4T”: F / N / S** z pozycją F = T (tryb niskiej prędkości, 2,8 m/s) albo A (ATTI), domyślnie A; klawisz T i przyciski. „Mini4”: A / N / S.
-- Rdzeń: `setSwitch`, `setFPosition` (na ziemi i w locie, od następnego kroku), `setGimbalMode`, pole `sposob` w `tryb.zmiana`, rozszerzony nagłówek dziennika (`init`), walidacja profilu względem kategorii.
+- **Kategoria lotu** (otwarta / szczególna) i filtr profili: „Mini4” – tylko otwarta; „4T” – obie; nowy profil „4T + zestaw C5” (model + akcesorium, źródło wtórne) – tylko szczególna; zmiana kategorii i profilu tylko na ziemi (pozycja F (T/A) – zmiana na ziemi i w locie, wyłącznie przy przełączniku w F; w N/S niedostępna (decyzja 23.11.2026)).
+- **Tryby „4T”: F / N / S** z pozycją F = T (tryb niskiej prędkości, 2,8 m/s) albo A (ATTI), domyślnie A; klawisz T i przyciski – pozycja F (T/A) – zmiana na ziemi i w locie, wyłącznie przy przełączniku w F; w N/S niedostępna (decyzja 23.11.2026). „Mini4”: A / N / S.
+- Rdzeń: `setSwitch`, `setFPosition` (na ziemi i w locie, od następnego kroku; przy przełączniku w N/S odrzucane), `setGimbalMode`, pole `sposob` w `tryb.zmiana`, rozszerzony nagłówek dziennika (`init`), walidacja profilu względem kategorii.
 - Test z pliku dziennika (`test/replay-file.test.js`, zmienna `DZIENNIK`) do kontroli determinizmu odtwarzania.
 - Dokumentacja: decyzje z 23.11.2026, sytuacja awaryjna „Utrata GNSS – automatyczne przejście w ATTI” (tylko katalog), wynik wyszukiwania prędkości trybu N w instrukcji (brak), test-reczny.md.
 

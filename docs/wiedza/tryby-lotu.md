@@ -4,7 +4,7 @@
 
 **Stan na 23.11.2026.** Model „4T” – według instrukcji producenta (seria Matrice 4, v1.0 2025.01; „s.” = strona instrukcji). Model „Mini4” – do uzupełnienia.
 
-> **Stan kodu po P3 (23.11.2026):** profile i rdzeń mają pozycje przełącznika **F / N / S** („Mini4”: A / N / S) i tryby regulatora T / A / N / S (`src/profiles.js`, `src/sim/core/loop.js`); pozycja F – T albo A, domyślnie A, zmieniana na ziemi i w locie (decyzje z 21.11.2026 i 23.11.2026 – zmiana po teście ręcznym, [decyzje.md](decyzje.md)). Interfejs symulatora: klawisze 1 / 2 / 3 = F / N / S (A / N / S), klawisz T i przyciski T / A = pozycja F. Tryb A ma w P3 tylko nazwę i limity – bez dryfu (P8).
+> **Stan kodu po P3 (23.11.2026):** profile i rdzeń mają pozycje przełącznika **F / N / S** („Mini4”: A / N / S) i tryby regulatora T / A / N / S (`src/profiles.js`, `src/sim/core/loop.js`); pozycja F – T albo A, domyślnie A; pozycja F (T/A) – zmiana na ziemi i w locie, wyłącznie przy przełączniku w F; w N/S niedostępna (decyzja 23.11.2026) ([decyzje.md](decyzje.md)). Zapamiętana pozycja obowiązuje po przełączeniu na F. Interfejs symulatora: klawisze 1 / 2 / 3 = F / N / S (A / N / S), klawisz T i przyciski T / A = pozycja F (tylko przy przełączniku w F). Tryb A ma w P3 tylko nazwę i limity – bez dryfu (P8).
 
 ## „4T” – przełącznik trybów
 
@@ -198,7 +198,7 @@ Ochrona przy lądowaniu i lądowanie precyzyjne – [start-ladowanie.md](start-l
 
 Opis implementacji, nie zachowania BSP (`src/sim/flightModel.js`, `src/profiles.js`, `src/sim/core/loop.js`):
 - tryb pozycyjny: drążki zadają prędkość docelową, dojście filtrem I rzędu, puszczone drążki = hamowanie do zawisu – odpowiada trybom N / S / T; **tryb A (ATTI) działa tak samo** (bez dryfu i bez samoczynnego hamowania – znane ograniczenie do P8),
-- tryb regulatora wyznaczają: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T albo A, domyślnie A); przełącznik i pozycja F działają także w locie (od następnego kroku),
+- tryb regulatora wyznaczają: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T albo A, domyślnie A); przełącznik działa także w locie; pozycja F (T/A) – zmiana na ziemi i w locie, wyłącznie przy przełączniku w F; w N/S niedostępna (decyzja 23.11.2026); zmiany obowiązują od następnego kroku,
 - tryb wpływa wyłącznie na limity prędkości z profilu: T – 2,8 m/s poziomo (pion wg N), N i A „4T” – brak danych → wartość S (łańcuch T → N → S) i komunikat w HUD, „Mini4” A = limity N (ILUSTRACYJNE),
 - brak wiatru, oporu powietrza, kolizji, RTH i modelu czujników,
 - zmiana trybu jest zapisywana w dzienniku jako `tryb.zmiana` z polem `sposob` (`reczna` / `automatyczna`; automatyczna – od P8).
