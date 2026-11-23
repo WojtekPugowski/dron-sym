@@ -16,6 +16,8 @@
 //   Model nie ma osobnego stanu silników (wymaganie P9).
 // - Stały krok 120 Hz, niezależny od klatek (akumulator w advance()).
 
+import { FALLBACK_CHAIN } from '../profiles.js';
+
 export const PHYS_HZ = 120;
 export const DT = 1 / PHYS_HZ;
 export const G = 9.81;
@@ -29,24 +31,35 @@ const DEG = Math.PI / 180;
 const alpha = (dt, tau) => (tau > 0 ? 1 - Math.exp(-dt / tau) : 1);
 const wrap360 = (d) => ((d % 360) + 360) % 360;
 
-/** Limity prędkości dla profilu i trybu. null w trybie → wartość z S + wpis w `fallback`. */
+/**
+ * Limity prędkości dla profilu i trybu regulatora (T / A / N / S).
+ * null w trybie → kolejne tryby z FALLBACK_CHAIN (src/profiles.js); wartość wzięta z S zamiast
+ * brakującej → wpis w `fallback` (informacja w HUD).
+ */
 export function resolveLimits(profile, mode, { withAccessories = false } = {}) {
+  if (!FALLBACK_CHAIN[mode] || !(mode in profile.horizontal)) throw new Error(`Tryb ${mode} nie istnieje w profilu „${profile.label}”`);
   const fallback = [];
   const pick = (field) => {
     let v = profile[field][mode];
     if (v === null || v === undefined) {
-      v = profile[field].S;
-      fallback.push(field);
+      for (const m of FALLBACK_CHAIN[mode]) {
+        v = profile[field][m];
+        if (v !== null && v !== undefined) {
+          if (m === 'S') fallback.push(field);
+          break;
+        }
+      }
     }
+    if (v === null || v === undefined) throw new Error(`Brak wartości ${field} dla trybu ${mode} w profilu „${profile.label}”`);
     return v;
   };
   const h = pick('horizontal');
   const hz = typeof h === 'number' ? { forward: h, backward: h, sideways: h } : h;
   let up = pick('ascent');
   let down = pick('descent');
-  if (withAccessories && profile.accessories) {
-    up = Math.min(up, profile.accessories.ascent);
-    down = Math.min(down, profile.accessories.descent);
+  if (withAccessories && profile.accessoryLimits) {
+    up = Math.min(up, profile.accessoryLimits.ascent);
+    down = Math.min(down, profile.accessoryLimits.descent);
   }
   return { forward: hz.forward, backward: hz.backward, sideways: hz.sideways, up, down, fallback };
 }

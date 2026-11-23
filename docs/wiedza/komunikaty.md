@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 22.11.2026.** Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 23.11.2026.** Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -63,6 +63,7 @@ Wskaźniki baterii (poziom, napięcie, temperatura, pozostały czas lotu) to ele
 | do uzupełnienia | do uzupełnienia | – | podłoże uznane za nieodpowiednie do lądowania (ochrona przy lądowaniu) – dron zawisa i czeka | s. 44, 49, 100 |
 | do uzupełnienia (przycisk: „Confirm”, s. 44) | do uzupełnienia; przycisk: „Potwierdź” | przycisk: tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | ochrona przy lądowaniu nie działa, dron zszedł na 0,5 m nad ziemię – komunikat lądowania | s. 44 |
 | do uzupełnienia | do uzupełnienia | – | start zablokowany (np. niska bateria) – kontrolka miga powoli na czerwono, szczegóły w aplikacji | s. 27 |
+| do uzupełnienia | do uzupełnienia | – | próba zmiany pozycji F (T / A) w locie – symulator odrzuca zmianę (decyzja z 23.11.2026; pozycję F ustawia się na ziemi, przed startem); treść komunikatu – brak w źródłach | decyzje.md (23.11.2026) |
 
 ### Strefy GEO
 

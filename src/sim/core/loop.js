@@ -6,6 +6,8 @@
 // - Kolejność w kroku: zmiany ustawień → polecenia z kolejki → wejście → model lotu → zdarzenia
 //   z obserwacji stanu → flush szyny → próbka co N kroków.
 // - Model lotu (src/sim/flightModel.js) bez zmian zachowania – pętla woła model.step(frame, DT).
+// - P3: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T / A, tylko na ziemi)
+//   wyznaczają tryb regulatora; tryb gimbala (poza stanem symulacji) w strumieniu `settings`.
 
 import { FlightModel, PHYS_HZ, DT, MAX_FRAME_DT } from '../flightModel.js';
 import { createRng, normalizeSeed } from './rng.js';
@@ -14,6 +16,7 @@ import { CommandQueue, validateCommand } from './commands.js';
 import { FixedStepClock } from './clock.js';
 import { stateHash } from './hash.js';
 import { createLog } from './flightLog.js';
+import { effectiveMode, profileAvailability, F_POSITIONS, DEFAULT_F_POSITION, DEFAULT_SWITCH } from '../../profiles.js';
 import { APP_VERSION } from './appVersion.js';
 
 /** Co ile kroków próbka stanu ze skrótem – ILUSTRACYJNE (1 s przy 120 Hz). */
@@ -34,6 +37,18 @@ export function normalizeFrame(input = {}) {
 }
 const sameFrame = (a, b) => a && b && JSON.stringify(a) === JSON.stringify(b);
 
+/**
+ * Sposób zmiany trybu w zdarzeniu `tryb.zmiana`:
+ *   'reczna'       – pilot (przełącznik F / N / S, pozycja F),
+ *   'automatyczna' – symulator (np. utrata GNSS → ATTI – P8); nie zmienia pozycji przełącznika
+ *                    ani pozycji F wybranej przez pilota. W P3 brak wyzwalacza automatycznego.
+ * @typedef {'reczna'|'automatyczna'} ModeChangeWay
+ */
+export const MODE_CHANGE_WAYS = Object.freeze(['reczna', 'automatyczna']);
+
+/** Tryby gimbala (src/input/gimbal.js) – poza stanem symulacji, zapisywane do odtworzenia widoku. */
+export const GIMBAL_MODES = Object.freeze(['rate', 'angle']);
+
 export class SimLoop {
   /**
    * @param {object} o
@@ -42,16 +57,27 @@ export class SimLoop {
    * @param {number} o.seed – liczba całkowita (uint32)
    * @param {'otwarta'|'szczegolna'} o.flightCategory
    * @param {string} [o.areaId]
-   * @param {string} [o.mode]
+   * @param {string} [o.switchPos] – pozycja przełącznika (profil.modes), domyślnie N
+   * @param {'T'|'A'} [o.fPosition] – pozycja F, domyślnie A
+   * @param {'rate'|'angle'} [o.gimbalMode] – tryb gimbala, domyślnie 'rate'
    * @param {boolean} [o.withAccessories]
    * @param {object} [o.params] – nadpisania parametrów ilustracyjnych
    * @param {Record<string, Function>} [o.handlers] – obsługa poleceń: (args, loop) → przyczyna odrzucenia | undefined
    * @param {number} [o.sampleEvery]
    */
-  constructor({ profiles, profileId, seed, flightCategory, areaId = 'test-1x1', mode = 'N', withAccessories = false, params, handlers = {}, sampleEvery = SAMPLE_EVERY }) {
+  constructor({
+    profiles, profileId, seed, flightCategory, areaId = 'test-1x1',
+    switchPos = DEFAULT_SWITCH, fPosition = DEFAULT_F_POSITION, gimbalMode = 'rate',
+    withAccessories = false, params, handlers = {}, sampleEvery = SAMPLE_EVERY,
+  }) {
     const profile = profiles?.[profileId];
     if (!profile) throw new Error(`Nieznany profil drona: ${profileId}`);
     if (!['otwarta', 'szczegolna'].includes(flightCategory)) throw new Error('Kategoria lotu musi być „otwarta” albo „szczegolna”');
+    const avail = profileAvailability(profileId, flightCategory, profiles);
+    if (!avail.available) throw new Error(`Profil „${profile.label}” niedostępny w kategorii ${flightCategory}: ${avail.reason}`);
+    if (!F_POSITIONS.includes(fPosition)) throw new Error(`Pozycja F musi być „T” albo „A”, otrzymano: ${fPosition}`);
+    if (!GIMBAL_MODES.includes(gimbalMode)) throw new Error(`Nieznany tryb gimbala: ${gimbalMode}`);
+    const mode = effectiveMode(profile, switchPos, fPosition); // błąd po polsku, gdy pozycji nie ma w profilu
     this.profiles = profiles;
     this.hz = PHYS_HZ;
     this.tick = 0;
@@ -62,6 +88,9 @@ export class SimLoop {
     this.clock = new FixedStepClock({ hz: PHYS_HZ, maxFrameDt: MAX_FRAME_DT });
     this.handlers = { ...handlers };
     this.model = new FlightModel({ profile, mode, params, withAccessories });
+    this.switchPos = switchPos;
+    this.fPosition = fPosition;
+    this.gimbalMode = gimbalMode;
     this._pendingSettings = [];
     this._lastFrame = normalizeFrame();
     this._lastRecordedFrame = null;
@@ -73,7 +102,7 @@ export class SimLoop {
       hz: PHYS_HZ,
       sampleEvery,
       exercise: { profileId, flightCategory, areaId },
-      init: { mode, withAccessories, params: structuredClone(this.model.params) },
+      init: { switchPos, fPosition, mode, gimbalMode, withAccessories, params: structuredClone(this.model.params) },
       savedAt: null,
     });
 
@@ -90,10 +119,31 @@ export class SimLoop {
 
   // ---------- ustawienia (stosowane na początku następnego kroku) ----------
 
-  setMode(mode) {
+  /** Przełącznik trybów (F / N / S; „Mini4”: A / N / S) – działa także w locie. */
+  setSwitch(pos) {
     const p = this.model.profile;
-    if (!(mode in p.horizontal)) throw new Error(`Tryb ${mode} nie istnieje w profilu ${p.id}`);
-    this._pendingSettings.push({ key: 'mode', value: mode });
+    if (!p.modes.includes(pos)) throw new Error(`Pozycja przełącznika ${pos} nie istnieje w profilu „${p.label}” (dostępne: ${p.modes.join(' / ')})`);
+    this._pendingSettings.push({ key: 'switchPos', value: pos });
+  }
+
+  /**
+   * Pozycja F (T / A) – tylko na ziemi, przed startem (decyzja z 23.11.2026).
+   * W locie odrzucane bez zmiany stanu. Zwraca { ok: true } albo { ok: false, przyczyna }.
+   * Komunikat dla pilota – do uzupełnienia (komunikaty.md).
+   */
+  setFPosition(pos) {
+    const p = this.model.profile;
+    if (!p.modes.includes('F')) return { ok: false, przyczyna: `profil „${p.label}” nie ma pozycji F` };
+    if (!F_POSITIONS.includes(pos)) return { ok: false, przyczyna: `pozycja F musi być „T” albo „A”, otrzymano: ${pos}` };
+    if (!this.model.landed) return { ok: false, przyczyna: 'pozycję F można zmienić tylko na ziemi, przed startem' };
+    this._pendingSettings.push({ key: 'fPosition', value: pos });
+    return { ok: true };
+  }
+
+  /** Tryb gimbala – poza stanem symulacji, zapis do odtworzenia widoku kamery. */
+  setGimbalMode(mode) {
+    if (!GIMBAL_MODES.includes(mode)) throw new Error(`Nieznany tryb gimbala: ${mode}`);
+    this._pendingSettings.push({ key: 'gimbalMode', value: mode });
   }
 
   setParams(patch) {
@@ -108,10 +158,22 @@ export class SimLoop {
 
   _applySetting({ key, value }) {
     const m = this.model;
-    if (key === 'mode') {
-      const old = m.mode;
-      m.setMode(value);
-      this.bus.emit('tryb.zmiana', { z: old, do: value, sposob: 'reczna' });
+    if (key === 'switchPos' || key === 'fPosition') {
+      const old = { switchPos: this.switchPos, fPosition: this.fPosition };
+      if (key === 'switchPos') this.switchPos = value;
+      else this.fPosition = value;
+      const mode = effectiveMode(m.profile, this.switchPos, this.fPosition);
+      if (mode !== m.mode) {
+        const z = m.mode;
+        m.setMode(mode);
+        this.bus.emit('tryb.zmiana', { z, do: mode, sposob: 'reczna', przelacznik: this.switchPos, pozycjaF: this.fPosition });
+      } else {
+        this.bus.emit('ustawienia.zmiana', { klucz: key === 'switchPos' ? 'przelacznik' : 'pozycjaF', stara: old[key], nowa: value });
+      }
+    } else if (key === 'gimbalMode') {
+      const old = this.gimbalMode;
+      this.gimbalMode = value;
+      this.bus.emit('ustawienia.zmiana', { klucz: 'gimbal', stara: old, nowa: value });
     } else if (key === 'params') {
       const old = Object.fromEntries(Object.keys(value).map((k) => [k, m.params[k] ?? null]));
       m.setParams(value);
@@ -210,6 +272,7 @@ export class SimLoop {
       rng: this.rng.getState(),
       seq: this.bus.seq,
       frame: this._lastFrame,
+      controls: { switchPos: this.switchPos, fPosition: this.fPosition },
       model: {
         pos: m.pos, vel: m.vel, heading: m.heading, yawRate: m.yawRate, tilt: m.tilt, accel: m.accel,
         landed: m.landed, time: m.time, mode: m.mode, withAccessories: m.withAccessories, params: m.params,
@@ -239,7 +302,9 @@ export function replay(log, { profiles, handlers = {} } = {}) {
     seed: meta.seed,
     flightCategory: meta.exercise.flightCategory,
     areaId: meta.exercise.areaId,
-    mode: meta.init.mode,
+    switchPos: meta.init.switchPos,
+    fPosition: meta.init.fPosition,
+    gimbalMode: meta.init.gimbalMode,
     withAccessories: meta.init.withAccessories,
     params: meta.init.params,
     sampleEvery: meta.sampleEvery ?? SAMPLE_EVERY,

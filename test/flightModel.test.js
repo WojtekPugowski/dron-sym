@@ -21,19 +21,40 @@ const run = (m, inp, seconds) => {
 const hSpeed = (m) => Math.hypot(m.vel.x, m.vel.z);
 
 describe('resolveLimits', () => {
-  it('Mini 4 Pro: C/N/S bez podziału na kierunki', () => {
+  it('Mini4: A/N/S bez podziału na kierunki; A = górny limit N (ilustracyjne); brak trybu C', () => {
     const p = PROFILES.mini4pro;
-    expect(resolveLimits(p, 'C')).toMatchObject({ forward: 12, backward: 12, sideways: 12, up: 3, down: 3, fallback: [] });
+    expect(resolveLimits(p, 'A')).toMatchObject({ forward: 12, backward: 12, sideways: 12, up: 5, down: 5, fallback: [] });
     expect(resolveLimits(p, 'N')).toMatchObject({ forward: 12, up: 5, down: 5 });
     expect(resolveLimits(p, 'S')).toMatchObject({ forward: 16, backward: 16, sideways: 16, up: 5, down: 5 });
+    expect(() => resolveLimits(p, 'C')).toThrow(/Tryb C nie istnieje/);
+    expect(() => resolveLimits(p, 'T')).toThrow(/Tryb T nie istnieje/);
   });
 
-  it('M4T: kierunkowe w S, brak danych w N → wartości S i flaga fallback', () => {
+  it('4T: kierunkowe w S, brak danych w N → wartości S i flaga fallback', () => {
     const p = PROFILES.m4t;
     expect(resolveLimits(p, 'S')).toMatchObject({ forward: 21, backward: 18, sideways: 19, up: 10, down: 8, fallback: [] });
     const n = resolveLimits(p, 'N');
     expect(n).toMatchObject({ forward: 21, backward: 18, sideways: 19 });
     expect(n.fallback).toEqual(['horizontal', 'ascent', 'descent']);
+  });
+
+  it('4T T: 2,8 m/s we wszystkich kierunkach, pion wg N → brak danych N → S z flagą', () => {
+    const t = resolveLimits(PROFILES.m4t, 'T');
+    expect(t).toMatchObject({ forward: 2.8, backward: 2.8, sideways: 2.8, up: 10, down: 8 });
+    expect(t.fallback).toEqual(['ascent', 'descent']);
+  });
+
+  it('4T T: pion bierze N, gdy N ma dane (bez flagi)', () => {
+    const p = structuredClone(PROFILES.m4t);
+    p.ascent.N = 4;
+    p.descent.N = 3;
+    expect(resolveLimits(p, 'T')).toMatchObject({ forward: 2.8, up: 4, down: 3, fallback: [] });
+  });
+
+  it('4T A: brak danych → S (ilustracyjne) z flagą', () => {
+    const a = resolveLimits(PROFILES.m4t, 'A');
+    expect(a).toMatchObject({ forward: 21, backward: 18, sideways: 19, up: 10, down: 8 });
+    expect(a.fallback).toEqual(['horizontal', 'ascent', 'descent']);
   });
 
   it('M4T z akcesoriami: wznoszenie/opadanie 6 m/s', () => {
@@ -64,13 +85,23 @@ describe('FlightModel – przycinanie prędkości', () => {
     expect(hSpeed(d)).toBeLessThanOrEqual(12 + 1e-9);
   });
 
-  it('Mini 4 Pro S: 16 m/s; C: 12 m/s', () => {
+  it('Mini4 S: 16 m/s; A: 12 m/s', () => {
     const s = airborne(PROFILES.mini4pro, 'S');
     run(s, input({ pitch: 1 }), 10);
     expect(hSpeed(s)).toBeCloseTo(16, 3);
-    const c = airborne(PROFILES.mini4pro, 'C');
-    run(c, input({ pitch: 1 }), 10);
-    expect(hSpeed(c)).toBeCloseTo(12, 3);
+    const a = airborne(PROFILES.mini4pro, 'A');
+    run(a, input({ pitch: 1 }), 10);
+    expect(hSpeed(a)).toBeCloseTo(12, 3);
+  });
+
+  it('4T T: pełny drążek do przodu i po przekątnej → 2,8 m/s', () => {
+    const f = airborne(PROFILES.m4t, 'T');
+    run(f, input({ pitch: 1 }), 10);
+    expect(f.bodyVelocity().forward).toBeCloseTo(2.8, 3);
+    const d = airborne(PROFILES.m4t, 'T');
+    run(d, input({ pitch: -1, roll: 1 }), 10);
+    expect(hSpeed(d)).toBeCloseTo(2.8, 3);
+    expect(hSpeed(d)).toBeLessThanOrEqual(2.8 + 1e-9);
   });
 
   it('prędkość nigdy nie przekracza limitu w trakcie rozpędzania', () => {
@@ -81,15 +112,15 @@ describe('FlightModel – przycinanie prędkości', () => {
     }
   });
 
-  it('pionowo: Mini N wznoszenie 5, opadanie 5; Mini C 3', () => {
+  it('pionowo: Mini4 N wznoszenie 5, opadanie 5; Mini4 A 5', () => {
     const m = airborne(PROFILES.mini4pro, 'N', 200);
     run(m, input({ throttle: 1 }), 10);
     expect(m.vel.y).toBeCloseTo(5, 3);
     run(m, input({ throttle: -1 }), 10);
     expect(m.vel.y).toBeCloseTo(-5, 3);
-    const c = airborne(PROFILES.mini4pro, 'C', 200);
-    run(c, input({ throttle: 1 }), 10);
-    expect(c.vel.y).toBeCloseTo(3, 3);
+    const a = airborne(PROFILES.mini4pro, 'A', 200);
+    run(a, input({ throttle: 1 }), 10);
+    expect(a.vel.y).toBeCloseTo(5, 3);
   });
 });
 

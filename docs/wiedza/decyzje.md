@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 22.11.2026.**
+**Stan na 23.11.2026.**
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -91,6 +91,29 @@ Decyzje Wojtka z 22.11.2026 do etapu P2 (makieta interfejsu; plan: [../plan-p2.m
 | 22.11.2026 | **Wymaganie do P5:** etykiety mapy (ekran 2) mają mieć stały rozmiar, niezależny od powiększenia mapy (w makiecie napisy w SVG skalują się razem z mapą). | Czytelność przy dużych monitorach. | polecenie właściciela, 22.11.2026 |
 | 22.11.2026 | **Ekran 4 (omówienie)** – ocena układu w P14 (w makiecie to atrapa z kilkoma pozycjami). | Układ zależy od prawdziwych danych. | polecenie właściciela, 22.11.2026 |
 
+## 23.11.2026 – P3 (odpowiedzi na pytania planu)
+
+Odpowiedzi Wojtka z 23.11.2026 na pytania 1–14 planu P3 (plan zaakceptowany; wykonanie etapami – etap 1: rdzeń i profile). Wersja zostaje 1.0.0.
+
+| Data | Decyzja | Uzasadnienie | Źródło |
+|---|---|---|---|
+| 23.11.2026 | 1. **Klawisze trybów:** 1 / 2 / 3 = pozycje przełącznika F / N / S („Mini4”: A / N / S); **T** = przełączanie pozycji F między T i A. Litery F i S są zajęte (F – gimbal w dół, S – gaz w dół). | Bez kolizji z istniejącymi klawiszami sterowania. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 2. **Pozycja F (T / A) – tylko na ziemi, przed startem** (zmiana względem propozycji planu – decyzja Wojtka). W locie `SimLoop.setFPosition` jest odrzucane bez zmiany stanu (wynik `{ ok: false, przyczyna }`, bez wpisu w dzienniku); komunikat dla pilota – „do uzupełnienia” w [komunikaty.md](komunikaty.md). Przełącznik F / N / S działa także w locie (fizyczny przełącznik). Na ziemi zmiana obowiązuje od następnego kroku. | Pozycję F ustawia się w aplikacji przed lotem; przełącznik jest elementem kontrolera. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 3. Pole wyboru **„z akcesoriami (6/6 m/s)”** niezależne od profilu „4T + zestaw C5”, domyślnie wyłączone, dla obu profili „4T”. Powiązanie limitów 6/6 m/s z zestawem C5 – **do uzupełnienia** (dokumentacja zestawu C5; strona spec. nie podaje, których akcesoriów dotyczą). | Bez zgadywania. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 4. **Sesja = ćwiczenie:** od załadowania strony / resetu do resetu, zmiany profilu lub kategorii albo zamknięcia karty; może zawierać kilka startów (wymiana baterii po wylądowaniu – zakres fizyki 4T). Zachowywane tylko sesje z co najmniej jednym `lot.start`. | Dziennik obejmuje całe ćwiczenie. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 5. Zmiana profilu lub kategorii lotu – **tylko na ziemi**, z resetem na punkt startu i nową sesją. | Profil i kategoria są w nagłówku dziennika – nie zmieniają się w trakcie sesji. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 6. **Ziarno sesji:** `crypto.getRandomValues` w `app.js` (poza rdzeniem; 0 odrzucane), opcjonalnie `?seed=N` w adresie strony. | Rdzeń nie ma dostępu do losowości spoza generatora z ziarnem. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 7. **Przechowywanie dzienników:** pamięć karty, ostatnie 5 dzienników (liczba ILUSTRACYJNE), dostęp tylko z konsoli przeglądarki. IndexedDB – P13. | Brak interfejsu pobierania do P13; `localStorage` ma za mały limit. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 8. **Kontrola determinizmu odtwarzania:** test automatyczny (sesja jak w przeglądarce → eksport → import → odtworzenie) oraz test z pliku dziennika uruchamiany ze zmienną `DZIENNIK` (vitest); krok w docs/test-reczny.md. | Test, nie funkcja interfejsu (decyzja z 22.11.2026). | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 9. **Ustawienia w P3:** tylko pozycja F. Wymuszenie „Multiple Flight Modes” (bez tej opcji nie można przejść z N do innego trybu – instr. 4T s. 25–26) – **P10** (wpis w architekturze §9). | Pozostałe ustawienia mają logikę w P10/P11. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 10. **Identyfikatory profili:** `mini4pro`, `m4t`, **`m4t-c5`** („4T + zestaw C5”); obszar `test-1x1`. Ujednolicenie identyfikatorów z makietą P2 (`mini4`, `4t`, `4t-c5`, `test`) – etap 6. Zgodność macierzy profil × kategoria z makietą sprawdza test (`test/profiles.test.js`). | Bez znaku „+” w identyfikatorze. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 11. **Nazwy trybów w HUD:** „F·A – ATTI”, „F·T – niska prędkość”, „N – normalny”, „S – sportowy”, „A – ATTI” („Mini4”). | Polski termin pierwszy; T = tryb niskiej prędkości (decyzja z 21.11.2026). | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 12. **Pad:** interfejs pokazuje „pad połączony” zamiast identyfikatora urządzenia z Gamepad API (identyfikator zawiera zwykle nazwę producenta). | Interfejs bez nazw producenta. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 13. **Format dziennika:** `LOG_FORMAT` zostaje 1 (rozszerzone `meta.init`: `switchPos`, `fPosition`, `mode`, `gimbalMode`). **Zasada od P3: każda zmiana formatu dziennika = nowy numer formatu** (także komentarz przy `LOG_FORMAT` w `src/sim/core/flightLog.js`). | Dzienników P1 nikt nie przechowuje; od P3 dzienniki powstają w aplikacji. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | 14. **Tryb A w P3:** wyłącznie nazwa i limity – bez dryfu i bez samoczynnego hamowania; **znane ograniczenie do P8**. | Model 1.0.0 to tryb pozycyjny; ATTI wymaga regulatora z P8. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | **Nowa sytuacja awaryjna „Utrata GNSS – automatyczne przejście w ATTI”** (decyzja Wojtka): dostępna w samokształceniu i do wywołania przez instruktora. Fizyka (źródło pozycji GNSS → wizja → ATTI, dryf) – **P8**; katalog, wyzwalanie, trudność, kryteria oceny – **P14**. Kategoria sytuacji: otwarta i szczególna – **do potwierdzenia przez Wojtka**. W P3 tylko dokumentacja ([../architektura-fizyki.md](../architektura-fizyki.md) §4.1, §9) oraz rozróżnienie w rdzeniu: zdarzenie `tryb.zmiana` ma pole `sposob: 'reczna' | 'automatyczna'`; przejście automatyczne nie zmienia pozycji przełącznika ani pozycji F wybranej przez pilota. W P3 bez wyzwalacza automatycznego (`sposob: 'reczna'` przy przełączniku i pozycji F – test w `test/core.test.js`). | Instrukcja 4T (s. 25): automatyczne ATTI przy niedostępnej wizji i słabym GNSS lub zakłóconym kompasie; ćwiczenie reakcji pilota. | polecenie właściciela, 23.11.2026 |
+| 23.11.2026 | **Wyszukiwanie prędkości N i pionu T (23.11.2026):** instrukcja 4T (v1.0 2025.01, pełny tekst, 109 stron) i strona spec. **nie podają** prędkości w trybie N (poziomo, wznoszenie, opadanie) ani prędkości pionowej w trybie T poza zdaniem z s. 25 („there is no limit for the ascent or descent speed”). Wartości N zostają „do uzupełnienia” (w kodzie – wartość S z flagą w HUD); pion T = wg N (łańcuch T → N → S). Szczegóły: [tryby-lotu.md](tryby-lotu.md), [bsp-4t.md](bsp-4t.md). | Nie zgadujemy liczb. | Claude Code, 23.11.2026 (instrukcja i strona spec.) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -115,6 +138,10 @@ Decyzje Wojtka z 22.11.2026 do etapu P2 (makieta interfejsu; plan: [../plan-p2.m
 | 22.11.2026 | Macierz profil × kategoria (C5 i C6 tylko w kategorii szczególnej; „Mini4” tylko otwarta) – podstawa prawna: 2019/945, 2019/947 część A – do potwierdzenia w EUR-Lex (decyzja Wojtka 22.11.2026). | [przepisy.md](przepisy.md) | otwarte |
 | 22.11.2026 | Nakładka szkoleniowa, kategoria szczególna: obszar operacji i bufor dla STS-01 – wartości do uzupełnienia w przepisy.md (teraz „do uzupełnienia”). | [przepisy.md](przepisy.md) | otwarte |
 | 22.11.2026 | Funkcje fotograficzne (ustawienia ekspozycji, zdjęcie, nagrywanie) – dodatek o niskim priorytecie, „może kiedyś”; bez numeru kroku P. | [../architektura-fizyki.md](../architektura-fizyki.md) | otwarte (niski priorytet) |
+| 23.11.2026 | Prędkości „4T” w trybie N (poziomo, wznoszenie, opadanie) i pion w trybie T – brak w instrukcji i na stronie spec.; sprawdzić w aplikacji na zestawie 4T. | [bsp-4t.md](bsp-4t.md), [tryby-lotu.md](tryby-lotu.md) | otwarte |
+| 23.11.2026 | Limity „z akcesoriami” (6/6 m/s) a zestaw C5 – których akcesoriów dotyczą (dokumentacja zestawu C5). | [bsp-4t.md](bsp-4t.md) | otwarte |
+| 23.11.2026 | Sytuacja „Utrata GNSS – automatyczne ATTI”: kategoria otwarta i szczególna – do potwierdzenia przez Wojtka. | [../architektura-fizyki.md](../architektura-fizyki.md) §4.1 | otwarte |
+| 23.11.2026 | Komunikat dla pilota przy odrzuconej zmianie pozycji F w locie – brak w źródłach. | [komunikaty.md](komunikaty.md) | otwarte |
 
 ## Źródła
 

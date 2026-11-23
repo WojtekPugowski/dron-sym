@@ -9,7 +9,7 @@ import { validateCommand } from '../src/sim/core/commands.js';
 import { FixedStepClock } from '../src/sim/core/clock.js';
 import { stateHash, fnv1a32, FNV_OFFSET } from '../src/sim/core/hash.js';
 import { exportLog, importLog, LOG_FORMAT } from '../src/sim/core/flightLog.js';
-import { SimLoop, replay, normalizeFrame } from '../src/sim/core/loop.js';
+import { SimLoop, replay, normalizeFrame, MODE_CHANGE_WAYS } from '../src/sim/core/loop.js';
 import { createMemoryTransportPair, bridgeLoop } from '../src/sim/core/transport.js';
 
 const base = { profiles: PROFILES, profileId: 'm4t', flightCategory: 'otwarta' };
@@ -34,7 +34,7 @@ const testHandlers = {
 function record(seed, { ticks = 16 * PHYS_HZ, extras = true } = {}) {
   const loop = new SimLoop({ ...base, seed, handlers: testHandlers });
   for (let t = 1; t <= ticks; t++) {
-    if (extras && t === 200) loop.setMode('S');
+    if (extras && t === 200) loop.setSwitch('S');
     if (extras && t === 400) loop.enqueue({ v: 1, id: 'w1', source: 'instruktor', cmd: 'otoczenie.wiatr', args: { speed: 5, dirDeg: 90 } });
     if (extras && t === 401) loop.enqueue({ v: 1, id: 'x1', source: 'instruktor', cmd: 'nie.istnieje', args: {} });
     if (extras && t === 600) loop.setParams({ tauBrake: 0.7 });
@@ -220,7 +220,7 @@ describe('pętla – determinizm i odtwarzanie', () => {
     bridgeLoop(loop, a);
     loop.bus.subscribe((e) => { e.data.zepsuj = 1; }); // próba zmiany – kopia zamrożona
     for (let t = 1; t <= 16 * PHYS_HZ; t++) {
-      if (t === 200) loop.setMode('S');
+      if (t === 200) loop.setSwitch('S');
       if (t === 400) b.send({ kind: 'polecenie', command: { v: 1, id: 'w1', source: 'instruktor', cmd: 'otoczenie.wiatr', args: { speed: 5, dirDeg: 90 } } });
       if (t === 401) loop.enqueue({ v: 1, id: 'x1', source: 'instruktor', cmd: 'nie.istnieje', args: {} });
       if (t === 600) loop.setParams({ tauBrake: 0.7 });
@@ -256,6 +256,150 @@ describe('pętla – determinizm i odtwarzanie', () => {
   it('skrót stanu: ta sama wartość niezależnie od kolejności kluczy, różny dla −0 i 0', () => {
     expect(stateHash({ a: 1, b: [1, 2] })).toBe(stateHash({ b: [1, 2], a: 1 }));
     expect(stateHash({ a: 0 })).not.toBe(stateHash({ a: -0 }));
+  });
+});
+
+describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
+  const settle = (loop, n = 1, input = {}) => {
+    for (let i = 0; i < n; i++) loop.stepTick(input);
+  };
+  const types = (loop) => loop.log.events.map((e) => e.type);
+  const takeOff = (loop) => settle(loop, 120, { throttle: 1 });
+
+  it('stan początkowy: przełącznik N, pozycja F = A, tryb regulatora N; init w nagłówku', () => {
+    const loop = new SimLoop({ ...base, seed: 1 });
+    expect(loop.switchPos).toBe('N');
+    expect(loop.fPosition).toBe('A');
+    expect(loop.model.mode).toBe('N');
+    expect(loop.log.meta.init).toMatchObject({ switchPos: 'N', fPosition: 'A', mode: 'N', gimbalMode: 'rate', withAccessories: false });
+  });
+
+  it('przełącznik działa od następnego kroku, także w locie; tryb.zmiana z sposob: reczna', () => {
+    const loop = new SimLoop({ ...base, seed: 1 });
+    takeOff(loop);
+    expect(loop.model.landed).toBe(false);
+    loop.setSwitch('F');
+    expect(loop.model.mode).toBe('N'); // jeszcze bez zmiany
+    settle(loop);
+    expect(loop.model.mode).toBe('A');
+    const ev = loop.log.events.filter((e) => e.type === 'tryb.zmiana');
+    expect(ev).toHaveLength(1);
+    expect(ev[0].data).toEqual({ z: 'N', do: 'A', sposob: 'reczna', przelacznik: 'F', pozycjaF: 'A' });
+    expect(ev[0].t).toBe(loop.tick);
+    expect(loop.log.settings.at(-1)).toEqual({ t: loop.tick, key: 'switchPos', value: 'F' });
+    expect(MODE_CHANGE_WAYS).toEqual(['reczna', 'automatyczna']);
+  });
+
+  it('pozycja F na ziemi: przyjęta od następnego kroku; przy przełączniku w N – bez tryb.zmiana', () => {
+    const loop = new SimLoop({ ...base, seed: 1 });
+    expect(loop.setFPosition('T')).toEqual({ ok: true });
+    expect(loop.fPosition).toBe('A');
+    settle(loop);
+    expect(loop.fPosition).toBe('T');
+    expect(loop.model.mode).toBe('N');
+    expect(types(loop)).not.toContain('tryb.zmiana');
+    expect(loop.log.events.at(-1)).toMatchObject({ type: 'ustawienia.zmiana', data: { klucz: 'pozycjaF', stara: 'A', nowa: 'T' } });
+    loop.setSwitch('F');
+    settle(loop);
+    expect(loop.model.mode).toBe('T');
+    expect(loop.model.limits.forward).toBe(2.8);
+  });
+
+  it('pozycja F przy przełączniku w F, na ziemi: zmiana trybu regulatora A → T', () => {
+    const loop = new SimLoop({ ...base, seed: 1, switchPos: 'F' });
+    expect(loop.model.mode).toBe('A');
+    loop.setFPosition('T');
+    settle(loop);
+    expect(loop.model.mode).toBe('T');
+    expect(loop.log.events.filter((e) => e.type === 'tryb.zmiana').map((e) => e.data)).toEqual([
+      { z: 'A', do: 'T', sposob: 'reczna', przelacznik: 'F', pozycjaF: 'T' },
+    ]);
+  });
+
+  it('decyzja 23.11.2026: zmiana T/A w locie odrzucona bez zmiany stanu', () => {
+    const loop = new SimLoop({ ...base, seed: 1, switchPos: 'F' });
+    takeOff(loop);
+    const before = loop.hash();
+    const nSettings = loop.log.settings.length;
+    const r = loop.setFPosition('T');
+    expect(r.ok).toBe(false);
+    expect(r.przyczyna).toMatch(/tylko na ziemi/);
+    expect(loop.hash()).toBe(before);
+    settle(loop, 1, { throttle: 1 });
+    expect(loop.fPosition).toBe('A');
+    expect(loop.model.mode).toBe('A');
+    expect(loop.log.settings.length).toBe(nSettings);
+  });
+
+  it('pozycja F po wylądowaniu znów dozwolona (kolejny start w tej samej sesji)', () => {
+    const loop = new SimLoop({ ...base, seed: 1 });
+    takeOff(loop);
+    settle(loop, 20 * PHYS_HZ, { throttle: -1 });
+    expect(loop.model.landed).toBe(true);
+    expect(loop.setFPosition('T').ok).toBe(true);
+  });
+
+  it('Mini4: przełącznik A / N / S, brak pozycji F; tryb A = ilustracyjny', () => {
+    const loop = new SimLoop({ ...base, profileId: 'mini4pro', seed: 1 });
+    loop.setSwitch('A');
+    settle(loop);
+    expect(loop.model.mode).toBe('A');
+    expect(loop.model.limits).toMatchObject({ forward: 12, up: 5, down: 5 });
+    expect(() => loop.setSwitch('F')).toThrow(/Pozycja przełącznika F nie istnieje w profilu „Mini4”/);
+    expect(() => loop.setSwitch('C')).toThrow(/nie istnieje/);
+    expect(loop.setFPosition('T')).toEqual({ ok: false, przyczyna: 'profil „Mini4” nie ma pozycji F' });
+  });
+
+  it('błędy po polsku: pozycja przełącznika, pozycja F, tryb gimbala, profil spoza kategorii', () => {
+    expect(() => new SimLoop({ ...base, seed: 1, switchPos: 'C' })).toThrow(/Pozycja przełącznika C nie istnieje/);
+    expect(() => new SimLoop({ ...base, seed: 1, fPosition: 'X' })).toThrow(/Pozycja F musi być/);
+    expect(() => new SimLoop({ ...base, seed: 1, gimbalMode: 'x' })).toThrow(/Nieznany tryb gimbala/);
+    expect(() => new SimLoop({ ...base, seed: 1, profileId: 'mini4pro', flightCategory: 'szczegolna' })).toThrow(/niedostępny w kategorii szczegolna: tylko kategoria otwarta/);
+    expect(() => new SimLoop({ ...base, seed: 1, profileId: 'm4t-c5', flightCategory: 'otwarta' })).toThrow(/tylko kategoria szczególna \(STS-01\)/);
+    expect(new SimLoop({ ...base, seed: 1, profileId: 'm4t-c5', flightCategory: 'szczegolna' }).model.profile.label).toBe('4T + zestaw C5');
+    const loop = new SimLoop({ ...base, seed: 1 });
+    expect(loop.setFPosition('X').przyczyna).toMatch(/„T” albo „A”/);
+    expect(() => loop.setGimbalMode('x')).toThrow(/Nieznany tryb gimbala/);
+  });
+
+  it('tryb gimbala w settings i init; poza skrótem stanu modelu', () => {
+    const loop = new SimLoop({ ...base, seed: 1, gimbalMode: 'angle' });
+    expect(loop.log.meta.init.gimbalMode).toBe('angle');
+    loop.setGimbalMode('rate');
+    settle(loop);
+    expect(loop.gimbalMode).toBe('rate');
+    expect(loop.log.settings.at(-1)).toMatchObject({ key: 'gimbalMode', value: 'rate' });
+    expect(JSON.stringify(loop.snapshot())).not.toContain('gimbalMode');
+  });
+
+  it('nagranie z przełącznikiem, pozycją F i gimbalem → odtworzenie: te same skróty, zdarzenia i ustawienia', () => {
+    const rec = new SimLoop({ ...base, profileId: 'm4t-c5', flightCategory: 'szczegolna', seed: 2024, fPosition: 'T' });
+    for (let t = 1; t <= 14 * PHYS_HZ; t++) {
+      if (t === 2) rec.setFPosition('A');
+      if (t === 3) rec.setSwitch('F');
+      if (t === 300) rec.setSwitch('S');
+      if (t === 500) rec.setFPosition('T'); // w locie – odrzucone
+      if (t === 600) rec.setSwitch('F');
+      if (t === 700) rec.setGimbalMode('angle');
+      if (t === 800) rec.setSwitch('N');
+      rec.stepTick({ ...scriptedInput(t), gimbal: Math.cos(t / 50) * 0.3 });
+    }
+    rec.finish();
+    const back = replay(importLog(exportLog(rec.log)), { profiles: PROFILES });
+    expect(back.mismatches).toEqual([]);
+    expect(back.finalHash).toBe(rec.log.end.hash);
+    expect(back.loop.log.events).toEqual(rec.log.events);
+    expect(back.loop.log.settings).toEqual(rec.log.settings);
+    expect(back.loop.log.meta.init).toEqual(rec.log.meta.init);
+    expect(back.loop.gimbalMode).toBe('angle');
+    expect(rec.log.settings.some((s) => s.key === 'fPosition' && s.value === 'T')).toBe(false);
+  });
+
+  it('import: dziennik bez init.switchPos – błąd po polsku', () => {
+    const loop = new SimLoop({ ...base, seed: 1 });
+    const bad = JSON.parse(exportLog(loop.log));
+    delete bad.meta.init.switchPos;
+    expect(() => importLog(JSON.stringify(bad))).toThrow(/init\.switchPos/);
   });
 });
 

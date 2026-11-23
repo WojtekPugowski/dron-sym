@@ -2,9 +2,9 @@
 
 **Cel pliku:** definicje trybów lotu (N, S, F: T / A) – aktywne czujniki, zachowanie BSP, limity – oraz funkcje automatyczne (RTH, utrata sygnału, unikanie przeszkód, pauza lotu) jako podstawa dla modelu lotu.
 
-**Stan na 21.11.2026.** Model „4T” – według instrukcji producenta (seria Matrice 4, v1.0 2025.01; „s.” = strona instrukcji). Model „Mini4” – do uzupełnienia.
+**Stan na 23.11.2026.** Model „4T” – według instrukcji producenta (seria Matrice 4, v1.0 2025.01; „s.” = strona instrukcji). Model „Mini4” – do uzupełnienia.
 
-> **Kod a decyzja (wersja 1.0.0):** symulator ma tryby **C / N / S** (`src/profiles.js`, `src/sim/flightModel.js`, klawisze 1 / 2 / 3). Decyzja właściciela z 21.11.2026 ([decyzje.md](decyzje.md)): **F / N / S** jak w instrukcji, pozycja F w ustawieniach symulatora – T albo A, domyślnie A. Kod jeszcze niezmieniony.
+> **Kod a decyzja (P3 etap 1, 23.11.2026):** profile i rdzeń mają pozycje przełącznika **F / N / S** („Mini4”: A / N / S) i tryby regulatora T / A / N / S (`src/profiles.js`, `src/sim/core/loop.js`); pozycja F – T albo A, domyślnie A, zmieniana tylko na ziemi (decyzje z 21.11.2026 i 23.11.2026, [decyzje.md](decyzje.md)). Interfejs (klawisze 1 / 2 / 3 i T, przełącznik T / A) – kolejne etapy P3. Tryb A ma w P3 tylko nazwę i limity – bez dryfu (P8).
 
 ## „4T” – przełącznik trybów
 
@@ -45,6 +45,10 @@ Przełącznik trybów lotu na kontrolerze ma trzy pozycje: **F** (tryb funkcyjny
 | UE | na terenie UE pozycja F (T-mode) włącza tryb niskiej prędkości (Low Speed mode): maks. prędkość pozioma 2,8 m/s względem trybu N, bez limitu prędkości wznoszenia i opadania | s. 25 |
 
 Wartość 2,8 m/s to dane producenta, nie przepis – związek z przepisami UE: do uzupełnienia w [przepisy.md](przepisy.md).
+
+Brzmienie instrukcji (s. 25, odczyt pełnego tekstu 23.11.2026): „T-mode is based on Normal mode. The flight speed is limited to allow easier control of the aircraft.” oraz „If the aircraft is flying in the EU, the aircraft will switch to Low Speed mode when the flight mode is switched to F (T-mode) on the remote controller. Low Speed mode limits the maximum horizontal flight speed to 2.8 m/s based on Normal mode, and there is no limit for the ascent or descent speed.” Liczbowej prędkości pionowej w T instrukcja nie podaje – w symulatorze pion T = wg N (łańcuch T → N → S w `src/profiles.js`); N bez danych, więc w praktyce wartość S z flagą w HUD.
+
+**Prędkości trybu N – wyszukiwanie 23.11.2026:** pełny tekst instrukcji (v1.0 2025.01, 109 stron) nie zawiera wartości liczbowych prędkości w trybie N (poziomo, wznoszenie, opadanie) – s. 25 opisuje N tylko jakościowo („The aircraft can hover precisely, fly stably…”), a S – względem N („The maximum horizontal flight speed of the aircraft will be higher when compared with Normal mode.”); s. 93 („8.1 Specifications”) odsyła do strony spec. Strona spec. (odczyt 23.11.2026) podaje tylko wartości maksymalne bez przypisania do trybu (bsp-4t.md). Status: **do uzupełnienia** (sprawdzić w aplikacji na zestawie 4T).
 
 ### Tryb A (ATTI, Attitude) – pozycja F albo automatycznie
 

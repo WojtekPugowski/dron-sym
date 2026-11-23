@@ -2,12 +2,16 @@
 //
 // Strumienie z numerem kroku t:
 //   inputs   – ramki wejścia (tylko zmiany; obowiązują do następnej zmiany),
-//   settings – zmiany ustawień (tryb, parametry, akcesoria) zastosowane w kroku t,
+//   settings – zmiany ustawień zastosowane w kroku t: przełącznik (`switchPos`), pozycja F
+//              (`fPosition`), parametry, akcesoria, tryb gimbala (`gimbalMode`),
 //   commands – polecenia z krokiem wykonania t,
 //   events   – zdarzenia szyny (t, seq),
 //   samples  – próbki stanu ze skrótem co N kroków.
 // meta.savedAt to metadana poza symulacją – podaje ją wywołujący (rdzeń nie czyta zegara).
 
+// Numer formatu dziennika. Zasada od P3 (decyzja z 23.11.2026): każda zmiana formatu dziennika
+// (pola, strumienie, znaczenie wartości) = nowy numer formatu. Format 1 obejmuje `meta.init`
+// z P3: switchPos, fPosition, mode, gimbalMode, withAccessories, params.
 export const LOG_FORMAT = 1;
 
 export function createLog(meta) {
@@ -40,6 +44,7 @@ export function importLog(text) {
   if (!['otwarta', 'szczegolna'].includes(m.exercise.flightCategory)) throw new Error('Nagłówek: kategoria lotu musi być „otwarta” albo „szczegolna”');
   if (!(m.hz > 0)) throw new Error('Nagłówek: brak częstotliwości kroku (hz)');
   if (!m.init || typeof m.init !== 'object') throw new Error('Nagłówek: brak stanu początkowego (init)');
+  if (typeof m.init.switchPos !== 'string') throw new Error('Nagłówek: brak pozycji przełącznika trybów (init.switchPos)');
   for (const k of ARRAYS) if (!Array.isArray(log[k])) throw new Error(`Dziennik: pole „${k}” musi być tablicą`);
   return log;
 }

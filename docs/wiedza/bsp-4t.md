@@ -2,7 +2,7 @@
 
 **Cel pliku:** dane techniczne modelu „4T” używane w symulatorze (`src/profiles.js`, profil `m4t`): osiągi, czujniki, bateria, gimbal, kamery.
 
-**Stan na 21.11.2026.**
+**Stan na 23.11.2026.** (dane ze strony spec. – odczyt 21.11.2026; wyszukiwanie prędkości N i pionu T – 23.11.2026)
 
 Źródła i skróty w tabelach:
 - **spec.** – strona danych technicznych producenta <https://enterprise.dji.com/matrice-4-series/specs>, odczyt 21.11.2026,
@@ -33,7 +33,9 @@ Strona spec. podaje wyłącznie wartości maksymalne, **bez przypisania do trybu
 | Dokładność zawisu | ±0,1 (system wizyjny), ±0,5 (GNSS), ±0,1 (RTK) | | | m | spec. („windless or breezy”) | true | 21.11.2026 |
 | Temperatura pracy | −10 … 40 | | | °C | spec.; instr. s. 3 | true | 21.11.2026 |
 
-**Luka w danych:** prędkości w trybie N – **do uzupełnienia** (brak na stronie spec. i w instrukcji). Model lotu używa wtedy wartości max i pokazuje to w HUD.
+**Luka w danych:** prędkości w trybie N – **do uzupełnienia** (brak na stronie spec. i w instrukcji – ponowne wyszukiwanie w pełnym tekście instrukcji i na stronie spec. 23.11.2026, wynik: brak; brzmienie – [tryby-lotu.md](tryby-lotu.md)). Prędkość pionowa w trybie T – instrukcja s. 25: „there is no limit for the ascent or descent speed” (wg N), bez liczby. Tryb A – brak wartości (w kodzie S, ILUSTRACYJNE). Model lotu używa wtedy wartości max i pokazuje to w HUD.
+
+Strona spec. (odczyt 23.11.2026): „Maximum Ascent Speed With Accessories: 6 m/s”, „Max Descent Speed With Accessories: 6 m/s” – bez wskazania, których akcesoriów dotyczy; związek z zestawem C5 – **do uzupełnienia** (decyzja z 23.11.2026: pole wyboru „z akcesoriami” niezależne od profilu „4T + zestaw C5”, domyślnie wyłączone).
 
 Wpływ warunków (instr., bez liczb): droga hamowania rośnie z wysokością lotu (s. 18); w trybie S wyraźnie dłuższa droga hamowania i większa czułość na drążki (s. 26); niska temperatura zmniejsza pojemność baterii i odporność na wiatr (s. 31–32).
 

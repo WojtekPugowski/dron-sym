@@ -5,7 +5,7 @@ import { GamepadSource } from '../input/gamepad.js';
 import { KeyboardSource } from '../input/keyboard.js';
 import { Calibration } from '../input/calibration.js';
 import { GimbalController } from '../input/gimbal.js';
-import { PROFILES, MODES, SPEC_SOURCE, gimbalProfiles } from '../profiles.js';
+import { PROFILES, SPEC_SOURCE, DEFAULT_SWITCH, DEFAULT_F_POSITION, effectiveMode, regulatorModes, gimbalProfiles } from '../profiles.js';
 import { FlightModel } from './flightModel.js';
 import { createWorld } from './scene.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
@@ -40,9 +40,17 @@ const SOURCE_LABELS = { rc: 'pilot USB', gamepad: 'gamepad', keyboard: 'klawiatu
 
 // ---------- profil, model, gimbal ----------
 let profileId = PROFILES[settings.profile] ? settings.profile : 'mini4pro';
+// P3 etap 1 – zgodność z profilami F / N / S (A / N / S): zapisany tryb C z 1.0.0 → N.
+// Pozycja F na razie zawsze domyślna (A) – przełączanie T/A i nowa pętla w etapach 2–3.
+if (!PROFILES[profileId].modes.includes(settings.switchPos)) {
+  settings.switchPos = PROFILES[profileId].modes.includes(settings.mode) && settings.mode !== 'A' ? settings.mode : DEFAULT_SWITCH;
+}
+delete settings.mode;
+let switchPos = settings.switchPos;
+const modeOf = (id, pos) => effectiveMode(PROFILES[id], pos, DEFAULT_F_POSITION);
 const model = new FlightModel({
   profile: PROFILES[profileId],
-  mode: MODES.includes(settings.mode) ? settings.mode : 'N',
+  mode: modeOf(profileId, switchPos),
   params: settings.params[profileId],
   withAccessories: !!settings.accessories,
 });
@@ -145,6 +153,14 @@ for (const p of Object.values(PROFILES)) {
 $('profile').value = profileId;
 $('profile').addEventListener('change', (e) => setProfile(e.target.value));
 $('accessories').checked = model.withAccessories;
+// Przyciski trybów: etykiety z pozycji przełącznika profilu (index.html – etap 3).
+function renderModeButtons() {
+  [...$('modes').children].forEach((b, i) => {
+    b.dataset.mode = PROFILES[profileId].modes[i];
+    b.textContent = b.dataset.mode;
+    b.classList.toggle('on', b.dataset.mode === switchPos);
+  });
+}
 $('accessories').addEventListener('change', (e) => {
   model.setAccessories(e.target.checked);
   settings.accessories = e.target.checked;
@@ -153,21 +169,27 @@ $('accessories').addEventListener('change', (e) => {
 });
 
 function setProfile(id) {
+  const idx = Math.max(0, PROFILES[profileId].modes.indexOf(switchPos));
   profileId = id;
   settings.profile = id;
+  switchPos = PROFILES[id].modes[idx]; // ta sama pozycja fizycznego przełącznika (F ↔ A w „Mini4”)
+  settings.switchPos = switchPos;
   save();
   model.setProfile(PROFILES[id], settings.params[id]);
+  model.setMode(modeOf(id, switchPos));
+  renderModeButtons();
   gimbal.setProfile(id);
   rig.setFov(PROFILES[id].fovDeg);
   renderSpec();
   renderParams();
 }
 
-const fmtMode = (t) => MODES.map((m) => `${m}:${t[m] ?? '—'}`).join(' ');
 function renderSpec() {
   const p = PROFILES[profileId];
   const L = model.limits;
-  $('acc-wrap').hidden = !p.accessories;
+  const MODES = regulatorModes(p);
+  const fmtMode = (t) => MODES.map((m) => `${m}:${t[m] ?? '—'}`).join(' ');
+  $('acc-wrap').hidden = !p.accessoryLimits;
   const v = (k) => (p.verified[k] ? '' : ' class="unv"');
   const h = (x) => (x === null ? '—' : typeof x === 'number' ? x : `${x.forward}/${x.backward}/${x.sideways}`);
   $('spec').innerHTML = `
@@ -186,14 +208,16 @@ function renderSpec() {
 }
 
 // ---------- UI: tryb, kamera, gimbal ----------
-function setMode(m) {
-  model.setMode(m);
-  settings.mode = m;
+function setSwitch(pos) {
+  switchPos = pos;
+  model.setMode(modeOf(profileId, pos));
+  settings.switchPos = pos;
   save();
-  for (const b of $('modes').children) b.classList.toggle('on', b.dataset.mode === m);
+  renderModeButtons();
   renderSpec();
 }
-for (const b of $('modes').children) b.addEventListener('click', () => setMode(b.dataset.mode));
+for (const b of $('modes').children) b.addEventListener('click', () => setSwitch(b.dataset.mode));
+const switchAt = (i) => () => setSwitch(PROFILES[profileId].modes[i]);
 
 function renderCamera() {
   $('btn-camera').textContent = `${CAMERA_LABELS[rig.mode]} → następna`;
@@ -282,7 +306,7 @@ addEventListener(
   'keydown',
   (e) => {
     if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-    const handled = { KeyC: nextCamera, Digit1: () => setMode('C'), Digit2: () => setMode('N'), Digit3: () => setMode('S') }[e.code];
+    const handled = { KeyC: nextCamera, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }[e.code];
     if (!handled) return;
     e.stopPropagation();
     e.preventDefault();
@@ -323,7 +347,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-setMode(model.mode);
+setSwitch(switchPos);
 setGimbalMode(gimbal.mode);
 renderInput();
 renderSpec();

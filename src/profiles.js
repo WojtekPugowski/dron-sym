@@ -1,15 +1,40 @@
-// Profile dronów dla modelu lotu.
+// Profile dronów dla modelu lotu (profil = model + akcesoria, docs/architektura-fizyki.md §2.3).
 //
 // Liczby oznaczone "DJI specs, stan 20.11.2026" zostały podane przez użytkownika jako dane ze
-// specyfikacji DJI (nie były tu niezależnie sprawdzane). Pole `verified` mówi, czy wartość
-// pochodzi ze specyfikacji (true) czy jest ilustracyjna / niepewna (false).
+// specyfikacji DJI i porównane 21.11.2026 ze stroną spec. (bsp-4t.md). Pole `verified` mówi, czy
+// wartość pochodzi ze specyfikacji (true) czy jest ilustracyjna / niepewna (false).
 // Wartości ilustracyjne (yawRate, stałe czasowe) są edytowalne w UI symulatora.
 //
-// Tryby: C = Cine, N = Normal, S = Sport. null = brak danych dla trybu ("do uzupełnienia");
-// model lotu używa wtedy wartości z trybu S (max) i zgłasza to w HUD.
+// Tryby (P3, decyzje z 21.11.2026 i 23.11.2026):
+//   - pozycje przełącznika (`modes`): „4T” – F / N / S; „Mini4” – A / N / S (A zastępuje C),
+//   - tryby regulatora (klucze w ascent / descent / horizontal): T (niska prędkość), A (ATTI), N, S.
+//     Pozycja F = T albo A (ustawienie pilota, domyślnie A – tylko na ziemi).
+//   null = brak danych dla trybu ("do uzupełnienia"); łańcuch zastępczy w FALLBACK_CHAIN.
+//   Dane trybu C „Mini4” zostają w docs/wiedza/bsp-mini4.md – symulator ich nie używa.
+//   Tryb A w P3 ma wyłącznie nazwę i limity – bez dryfu i samoczynnego hamowania (P8).
 
 // Tekst pokazywany w UI (bez nazw producenta). Komentarze przy liczbach poniżej wskazują źródło: DJI specs.
 export const SPEC_SOURCE = 'specyfikacja producenta, stan 20.11.2026';
+
+/** Kategorie lotu ćwiczenia – tylko grupa (decyzja z 21.11.2026). */
+export const FLIGHT_CATEGORIES = Object.freeze(['otwarta', 'szczegolna']);
+export const CATEGORY_LABELS = Object.freeze({ otwarta: 'otwarta (A1 / A2 / A3)', szczegolna: 'szczególna (STS-01)' });
+
+/** Tryby regulatora (warstwa 7). */
+export const REGULATOR_MODES = Object.freeze(['T', 'A', 'N', 'S']);
+/** Pozycje F (ustawienie pilota): T albo A. */
+export const F_POSITIONS = Object.freeze(['T', 'A']);
+/** Domyślna pozycja F – decyzja z 21.11.2026 (w dronie: brak w instrukcji). */
+export const DEFAULT_F_POSITION = 'A';
+/** Pozycja przełącznika przed lotem: N (instr. 4T s. 21 – lista kontrolna). */
+export const DEFAULT_SWITCH = 'N';
+
+/**
+ * Łańcuch zastępczy przy braku danych (null) – kolejne tryby, z których bierzemy wartość.
+ * T → N: tryb niskiej prędkości „based on Normal mode”, pion bez limitu (instr. 4T s. 25).
+ * Dojście do S oznacza brak danych – flaga `fallback` w HUD („użyto wartości S (max)”).
+ */
+export const FALLBACK_CHAIN = Object.freeze({ T: ['N', 'S'], A: ['S'], N: ['S'], S: [] });
 
 // Parametry ilustracyjne – NIE pochodzą ze specyfikacji (verified: false).
 const ILLUSTRATIVE = {
@@ -20,82 +45,171 @@ const ILLUSTRATIVE = {
   tauTilt: 0.12, // s, wygładzanie pochylenia wizualnego – ilustracyjne
 };
 
-export const PROFILES = {
-  mini4pro: {
-    id: 'mini4pro',
-    label: 'Mini4',
-    ascent: { C: 3, N: 5, S: 5 }, // m/s – DJI specs, stan 20.11.2026
-    descent: { C: 3, N: 5, S: 5 }, // m/s – DJI specs, stan 20.11.2026
-    horizontal: { C: 12, N: 12, S: 16 }, // m/s, bez podziału na kierunki – DJI specs, stan 20.11.2026
-    maxTiltDeg: 35, // ° – DJI specs, stan 20.11.2026
-    gimbalTilt: [-90, 60], // ° – DJI specs, stan 20.11.2026
-    gimbalRateDeg: 100, // °/s – DJI specs, stan 20.11.2026
-    fovDeg: 82.1, // ° – DJI specs, stan 20.11.2026
-    maxWind: 10.7, // m/s – DJI specs, stan 20.11.2026
-    accessories: null,
-    params: { ...ILLUSTRATIVE },
-    verified: {
-      ascent: true,
-      descent: true,
-      horizontal: true,
-      maxTiltDeg: true,
-      gimbalTilt: true,
-      gimbalRateDeg: true,
-      fovDeg: true,
-      maxWind: true,
-      yawRateDeg: false,
-      tauAccel: false,
-      tauBrake: false,
-      tauYaw: false,
-      tauTilt: false,
-    },
-    notes: {},
-    visualScale: 1, // tylko wizualnie – nie ze specyfikacji
-  },
+/** Akcesoria (§2.3). Lista otwarta. */
+export const ACCESSORIES = Object.freeze({
+  'zestaw-c5': Object.freeze({
+    id: 'zestaw-c5',
+    namePl: 'zestaw C5',
+    massDeltaG: 185, // g – źródło wtórne (oferta megadron.pl, bsp-4t.md / decyzje.md 21.11.2026)
+    uasClass: 'C5', // źródło wtórne; podstawa w przepisy.md – do sprawdzenia
+    equipment: Object.freeze(['FTS']),
+    emergencies: Object.freeze([]), // własne sytuacje – szkic (P14)
+    // do uzupełnienia z dokumentacji producenta spadochronu (decyzje.md 21.11.2026)
+    params: Object.freeze({ triggerAltitudeM: null, minAltitudeM: null, descentSpeedMs: null, mtomG: null }),
+    // Związek z limitami „z akcesoriami” (6/6 m/s) – do uzupełnienia (decyzja z 23.11.2026: niezależne pole wyboru).
+    source: 'źródło wtórne: oferta megadron.pl (decyzje.md 21.11.2026)',
+    verified: false,
+  }),
+});
 
-  m4t: {
-    id: 'm4t',
-    label: '4T',
-    ascent: { C: null, N: null, S: 10 }, // m/s, podano tylko max – DJI specs, stan 20.11.2026; C/N do uzupełnienia
-    descent: { C: null, N: null, S: 8 }, // m/s, podano tylko max – DJI specs, stan 20.11.2026; C/N do uzupełnienia
-    horizontal: {
-      C: null, // do uzupełnienia
-      N: null, // do uzupełnienia
-      S: { forward: 21, backward: 18, sideways: 19 }, // m/s, tylko max – DJI specs, stan 20.11.2026
-    },
-    maxTiltDeg: 35, // ° – DJI specs, stan 20.11.2026
-    gimbalTilt: [-90, 70], // ° – DJI specs, stan 20.11.2026; sprzeczne źródła (35 vs 70) – sprawdź w DJI Pilot 2
-    gimbalRateDeg: 100, // °/s – DJI specs, stan 20.11.2026
-    fovDeg: 82, // ° (kamera szeroka) – DJI specs, stan 20.11.2026
-    maxWind: 12, // m/s – DJI specs, stan 20.11.2026
-    // Z zamontowanymi akcesoriami: wznoszenie 6, opadanie 6 m/s – DJI specs, stan 20.11.2026 (flaga w UI)
-    accessories: { ascent: 6, descent: 6 },
-    params: { ...ILLUSTRATIVE },
-    verified: {
-      ascent: true,
-      descent: true,
-      horizontal: true, // tylko wartości S; C/N brak
-      maxTiltDeg: true,
-      gimbalTilt: false, // sprzeczne źródła
-      gimbalRateDeg: true,
-      fovDeg: true,
-      maxWind: true,
-      accessories: true,
-      yawRateDeg: false,
-      tauAccel: false,
-      tauBrake: false,
-      tauYaw: false,
-      tauTilt: false,
-    },
-    notes: {
-      gimbalTilt: 'sprzeczne źródła (35 vs 70) – sprawdź w aplikacji producenta',
-      horizontal: 'tryb N (i C) = null – do uzupełnienia',
-    },
-    visualScale: 1.6, // tylko wizualnie – nie ze specyfikacji
+const MINI4 = {
+  id: 'mini4pro',
+  label: 'Mini4',
+  model: 'mini4pro',
+  modes: ['A', 'N', 'S'], // A zastępuje C (decyzja z 21.11.2026)
+  // A = górny limit N – ILUSTRACYJNE (ATTI to dodatek symulatora; decyzja z 21.11.2026, bsp-mini4.md)
+  ascent: { A: 5, N: 5, S: 5 }, // m/s – N, S: DJI specs, stan 20.11.2026; A: ilustracyjne
+  descent: { A: 5, N: 5, S: 5 }, // m/s – N, S: DJI specs, stan 20.11.2026; A: ilustracyjne
+  horizontal: { A: 12, N: 12, S: 16 }, // m/s, bez podziału na kierunki – N, S: DJI specs, stan 20.11.2026; A: ilustracyjne
+  maxTiltDeg: 35, // ° – DJI specs, stan 20.11.2026
+  gimbalTilt: [-90, 60], // ° – DJI specs, stan 20.11.2026
+  gimbalRateDeg: 100, // °/s – DJI specs, stan 20.11.2026
+  fovDeg: 82.1, // ° – DJI specs, stan 20.11.2026
+  maxWind: 10.7, // m/s – DJI specs, stan 20.11.2026
+  accessoryLimits: null, // brak limitów „z akcesoriami”
+  accessories: [],
+  massG: null, // do uzupełnienia (bsp-mini4.md)
+  uasClass: null, // do uzupełnienia (bsp-mini4.md)
+  equipment: [],
+  allowedCategories: ['otwarta'], // decyzja z 22.11.2026
+  params: { ...ILLUSTRATIVE },
+  verified: {
+    ascent: true,
+    descent: true,
+    horizontal: true,
+    modeA: false, // limity A – ilustracyjne
+    maxTiltDeg: true,
+    gimbalTilt: true,
+    gimbalRateDeg: true,
+    fovDeg: true,
+    maxWind: true,
+    yawRateDeg: false,
+    tauAccel: false,
+    tauBrake: false,
+    tauYaw: false,
+    tauTilt: false,
   },
+  notes: {
+    modeA: 'tryb A – dodatek symulatora, limity = górny limit N (ilustracyjne); bez dryfu do P8',
+  },
+  visualScale: 1, // tylko wizualnie – nie ze specyfikacji
 };
 
-export const MODES = ['C', 'N', 'S'];
+const M4T = {
+  id: 'm4t',
+  label: '4T',
+  model: 'm4t',
+  modes: ['F', 'N', 'S'],
+  // Strona spec. i instrukcja (wyszukiwanie 23.11.2026) nie podają prędkości dla trybu N ani pionu T.
+  ascent: { T: null, A: null, N: null, S: 10 }, // m/s, podano tylko max – DJI specs, stan 20.11.2026; T: wg N (instr. s. 25); A, N: do uzupełnienia
+  descent: { T: null, A: null, N: null, S: 8 }, // m/s, podano tylko max – DJI specs, stan 20.11.2026; T: wg N (instr. s. 25); A, N: do uzupełnienia
+  horizontal: {
+    T: 2.8, // m/s – tryb niskiej prędkości (UE), instr. s. 25 (tryby-lotu.md); wszystkie kierunki
+    A: null, // do uzupełnienia – zastępczo S (ilustracyjne)
+    N: null, // do uzupełnienia
+    S: { forward: 21, backward: 18, sideways: 19 }, // m/s, tylko max – DJI specs, stan 20.11.2026
+  },
+  maxTiltDeg: 35, // ° – DJI specs, stan 20.11.2026 (w trybie A – do uzupełnienia, 35° = założenie)
+  gimbalTilt: [-90, 70], // ° – DJI specs, stan 20.11.2026; sprzeczne źródła (35 vs 70) – sprawdź w DJI Pilot 2
+  gimbalRateDeg: 100, // °/s – DJI specs, stan 20.11.2026
+  fovDeg: 82, // ° (kamera szeroka) – DJI specs, stan 20.11.2026
+  maxWind: 12, // m/s – DJI specs, stan 20.11.2026 (start i lądowanie)
+  // Z zamontowanymi akcesoriami: wznoszenie 6, opadanie 6 m/s – DJI specs, stan 20.11.2026 (pole wyboru w UI,
+  // niezależne od profilu „4T + zestaw C5” – decyzja z 23.11.2026)
+  accessoryLimits: { ascent: 6, descent: 6 },
+  accessories: [],
+  massG: 1219, // g – masa startowa, śmigła standardowe – spec. (bsp-4t.md)
+  uasClass: 'C2', // instr. s. 101 (bsp-4t.md)
+  equipment: [],
+  allowedCategories: ['otwarta', 'szczegolna'], // decyzja z 22.11.2026
+  params: { ...ILLUSTRATIVE },
+  verified: {
+    ascent: true,
+    descent: true,
+    horizontal: true, // tylko wartości S i T; A/N brak
+    maxTiltDeg: true,
+    gimbalTilt: false, // sprzeczne źródła
+    gimbalRateDeg: true,
+    fovDeg: true,
+    maxWind: true,
+    accessories: true,
+    yawRateDeg: false,
+    tauAccel: false,
+    tauBrake: false,
+    tauYaw: false,
+    tauTilt: false,
+  },
+  notes: {
+    gimbalTilt: 'sprzeczne źródła (35 vs 70) – sprawdź w aplikacji producenta',
+    horizontal: 'tryby N i A = null – do uzupełnienia; T pionowo wg N',
+  },
+  visualScale: 1.6, // tylko wizualnie – nie ze specyfikacji
+};
+
+/** Profil = model + akcesoria: masa, klasa i wyposażenie z akcesoriów. */
+export function composeProfile(base, { id, label, accessoryIds, allowedCategories }) {
+  const acc = accessoryIds.map((a) => {
+    if (!ACCESSORIES[a]) throw new Error(`Nieznane akcesorium: ${a}`);
+    return ACCESSORIES[a];
+  });
+  const last = (k) => acc.map((a) => a[k]).filter((v) => v != null).at(-1);
+  return {
+    ...structuredClone(base),
+    id,
+    label,
+    accessories: acc.map((a) => a.id),
+    massG: base.massG === null ? null : base.massG + acc.reduce((s, a) => s + a.massDeltaG, 0),
+    uasClass: last('uasClass') ?? base.uasClass,
+    equipment: [...new Set([...base.equipment, ...acc.flatMap((a) => a.equipment)])],
+    allowedCategories,
+  };
+}
+
+export const PROFILES = {
+  mini4pro: MINI4,
+  m4t: M4T,
+  // „4T + zestaw C5” – tylko kategoria szczególna (decyzja z 21.11.2026; podstawa prawna do potwierdzenia).
+  'm4t-c5': composeProfile(M4T, { id: 'm4t-c5', label: '4T + zestaw C5', accessoryIds: ['zestaw-c5'], allowedCategories: ['szczegolna'] }),
+  // Profilu z klasą C6 brak (STS-02 – później, decyzja z 22.11.2026).
+};
+
+/** Tryb regulatora z pozycji przełącznika i pozycji F. */
+export function effectiveMode(profile, switchPos, fPosition = DEFAULT_F_POSITION) {
+  if (!profile.modes.includes(switchPos)) throw new Error(`Pozycja przełącznika ${switchPos} nie istnieje w profilu „${profile.label}” (dostępne: ${profile.modes.join(' / ')})`);
+  if (switchPos !== 'F') return switchPos;
+  if (!F_POSITIONS.includes(fPosition)) throw new Error(`Pozycja F musi być „T” albo „A”, otrzymano: ${fPosition}`);
+  return fPosition;
+}
+
+/** Tryby regulatora dostępne w profilu (z pozycji przełącznika). */
+export function regulatorModes(profile) {
+  return profile.modes.flatMap((m) => (m === 'F' ? F_POSITIONS : [m]));
+}
+
+const REASON = {
+  otwarta: 'tylko kategoria otwarta',
+  szczegolna: 'tylko kategoria szczególna (STS-01)',
+};
+
+/** Dostępność profilu w kategorii (bramka tylko na poziomie grupy). */
+export function profileAvailability(profileId, category, profiles = PROFILES) {
+  const p = profiles[profileId];
+  if (!p) return { available: false, reason: 'nieznany profil' };
+  if (!FLIGHT_CATEGORIES.includes(category)) return { available: false, reason: `nieznana kategoria lotu: ${category}` };
+  if (p.allowedCategories.includes(category)) return { available: true, reason: '' };
+  const only = p.allowedCategories.length === 1 ? REASON[p.allowedCategories[0]] : 'niedostępny w tej kategorii';
+  return { available: false, reason: only };
+}
 
 /** Profile w formacie GimbalController (src/input/gimbal.js), bez zmian w module wejścia. */
 export function gimbalProfiles() {
