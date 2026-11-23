@@ -8,19 +8,22 @@ import { homedir } from 'node:os';
 import { PROFILES } from '../src/profiles.js';
 import { importLog } from '../src/sim/core/flightLog.js';
 import { replay } from '../src/sim/core/loop.js';
+import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
 import { gimbalFromLog } from '../src/sim/session.js';
 
 const path = process.env.DZIENNIK?.replace(/^~(?=\/|$)/, homedir());
 
 describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
   it('skrót każdej próbki (co 120 kroków) i skrót końcowy zgodne z zapisem; kąt gimbala', () => {
-    const log = importLog(readFileSync(path, 'utf8'));
+    const log = importLog(readFileSync(path, 'utf8')); // format 1 – błąd z komunikatem (od formatu 2)
     const r = replay(log, { profiles: PROFILES });
     const { meta, end } = log;
     console.log(
       `Dziennik: profil ${meta.exercise.profileId}, kategoria ${meta.exercise.flightCategory}, ziarno ${meta.seed}, ` +
-        `wersja ${meta.appVersion}, zapisano ${meta.savedAt ?? '—'}, kroków ${end?.tick ?? '?'}, próbek ${log.samples.length}`,
+        `wersja ${meta.appVersion}, rewizja modelu ${meta.modelRevision}, zapisano ${meta.savedAt ?? '—'}, kroków ${end?.tick ?? '?'}, próbek ${log.samples.length}`,
     );
+    console.log(`Rewizja modelu przy odtworzeniu: ${MODEL_REVISION}`);
+    for (const w of r.warnings) console.log(`OSTRZEŻENIE: ${w}`);
     if (r.mismatches.length) {
       console.log('Rozbieżności skrótów (tick / oczekiwany / otrzymany):');
       for (const m of r.mismatches) console.log(`  ${m.t} / ${m.oczekiwany} / ${m.otrzymany}`);

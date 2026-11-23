@@ -10,9 +10,17 @@
 // meta.savedAt to metadana poza symulacją – podaje ją wywołujący (rdzeń nie czyta zegara).
 
 // Numer formatu dziennika. Zasada od P3 (decyzja z 23.11.2026): każda zmiana formatu dziennika
-// (pola, strumienie, znaczenie wartości) = nowy numer formatu. Format 1 obejmuje `meta.init`
-// z P3: switchPos, fPosition, mode, gimbalMode, withAccessories, params.
-export const LOG_FORMAT = 1;
+// (pola, strumienie, znaczenie wartości) = nowy numer formatu.
+//   1 – `meta.init` z P3: switchPos, fPosition, mode, gimbalMode, withAccessories, params.
+//   2 – (23.11.2026) model liczy sin, cos, atan2, exp, hypot własnym modułem (src/sim/core/dmath.js) – wyniki
+//       inne niż w formacie 1 (różnice w ostatnich bitach), więc dzienniki formatu 1 są nieporównywalne;
+//       nowe pole nagłówka `meta.modelRevision` – rewizja modelu (src/sim/core/modelRevision.js).
+export const LOG_FORMAT = 2;
+
+/** Komunikat przy imporcie dziennika formatu 1. */
+export const MSG_FORMAT_1 =
+  'Dziennik w formacie 1 nie jest obsługiwany: od formatu 2 (23.11.2026) model liczy funkcje matematyczne ' +
+  'własnym modułem (dmath), więc skróty dzienników formatu 1 są nieporównywalne. Nagraj lot ponownie.';
 
 export function createLog(meta) {
   return { format: LOG_FORMAT, meta: structuredClone(meta), inputs: [], settings: [], commands: [], events: [], samples: [], end: null };
@@ -36,10 +44,12 @@ export function importLog(text) {
     throw new Error(`Dziennik nie jest poprawnym JSON: ${err.message}`);
   }
   if (!log || typeof log !== 'object') throw new Error('Dziennik musi być obiektem');
+  if (log.format === 1) throw new Error(MSG_FORMAT_1);
   if (log.format !== LOG_FORMAT) throw new Error(`Nieobsługiwana wersja formatu dziennika: ${log.format} (obsługiwana: ${LOG_FORMAT})`);
   const m = log.meta;
   if (!m || typeof m !== 'object') throw new Error('Brak nagłówka dziennika (meta)');
   if (!Number.isInteger(m.seed)) throw new Error('Nagłówek: brak ziarna (seed)');
+  if (typeof m.modelRevision !== 'string' || m.modelRevision === '') throw new Error('Nagłówek: brak rewizji modelu (modelRevision)');
   if (!m.exercise || typeof m.exercise.profileId !== 'string') throw new Error('Nagłówek: brak profilu drona');
   if (!['otwarta', 'szczegolna'].includes(m.exercise.flightCategory)) throw new Error('Nagłówek: kategoria lotu musi być „otwarta” albo „szczegolna”');
   if (!(m.hz > 0)) throw new Error('Nagłówek: brak częstotliwości kroku (hz)');

@@ -83,6 +83,22 @@ Wnioski dla symulatora:
 | xorshift32, trójka (13, 17, 5) | G. Marsaglia, „Xorshift RNGs”, Journal of Statistical Software 8(14), 2003, DOI [10.18637/jss.v008.i14](https://econpapers.repec.org/RePEc:jss:jstsof:v:008:i14) – algorytm „xor” z s. 4; trójka (13, 17, 5) wg [Wikipedia: Xorshift](https://en.wikipedia.org/wiki/Xorshift) (źródło wtórne). Ograniczenia jakości: S. Vigna, [arXiv:1402.6246](https://arxiv.org/pdf/1402.6246.pdf) – wystarcza do symulacji, nie do kryptografii. Wartość kontrolna 270369 dla stanu 1 – przeliczenie w teście i niezależne przeliczenie w czacie projektu. | `src/sim/core/rng.js` – generator z ziarnem | odczyt w czacie projektu 22.11.2026 (Claude w claude.ai, nie w sesji Claude Code), wyniki wyszukiwania |
 | FNV-1a 32-bit (offset basis 2166136261 = 0x811c9dc5, prime 16777619 = 0x01000193) | specyfikacja [draft-eastlake-fnv](https://datatracker.ietf.org/doc/draft-eastlake-fnv/32/), opublikowana jako RFC 9923 | `src/sim/core/hash.js` – skrót stanu; test: puste wejście = 2166136261 | odczyt w czacie projektu 22.11.2026 (Claude w claude.ai, nie w sesji Claude Code), wyniki wyszukiwania |
 
+### Matematyka deterministyczna (`src/sim/core/dmath.js`, 23.11.2026)
+
+Implementacja własna z opisu algorytmów (bez kopiowania cudzego kodu i tablic współczynników). Współczynniki to wyrazy szeregów Taylora (1/n!, 1/(2n+1)); stałe (części π/2, π, π/4, ln 2, atan ¼, atan ½, atan ¾) policzone od zera w BigInt narzędziem `tools/dmath-constants.mjs` (π ze wzoru Machina, ln 2 z szeregu atanh(1/3)).
+
+| Algorytm | Źródło opisu | Do czego | Stan na |
+|---|---|---|---|
+| Działania + − × ÷ i √ poprawnie zaokrąglone; dokładność `Math.sin` itd. „przybliżona, zależna od implementacji” | IEEE 754-2019 (IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229); ECMAScript (ECMA-262), rozdz. „Number” i „The Math Object” | uzasadnienie: deterministyczne są tylko działania podstawowe i √ | wiedza ogólna, 23.11.2026 |
+| Redukcja argumentu sin/cos x = k·π/2 + r z π/2 w częściach (iloczyny k·część dokładne) | W. J. Cody, W. Waite, „Software Manual for the Elementary Functions”, Prentice-Hall 1980 (metoda Cody’ego–Waite’a) | `sin`, `cos`; części po 24 bity, k < 2^29 | wiedza ogólna, 23.11.2026 |
+| Fast2Sum (dokładny błąd sumy przy \|a\| ≥ \|b\|) | T. J. Dekker, „A floating-point technique for extending the available precision”, Numerische Mathematik 18, 1971 | `cos` (1 − r²/2) | wiedza ogólna, 23.11.2026 |
+| TwoSum (dokładny błąd sumy bez założeń) | D. E. Knuth, „The Art of Computer Programming”, t. 2, „Seminumerical Algorithms”, rozdz. 4.2.2 | `atan2` (π/2 − a, π − a), `exp` (1 + r) | wiedza ogólna, 23.11.2026 |
+| atan(t) = atan(c) + atan((t − c)/(1 + t·c)) | tożsamość na różnicę arcustangensów (wzór na tangens różnicy) | `atan2`, środki c ∈ {0, ¼, ½, ¾, 1} | wiedza ogólna, 23.11.2026 |
+| e^x = 2^k · e^r, r = x − k·ln 2 | redukcja argumentu funkcji wykładniczej (Cody, Waite – jw.) | `exp` | wiedza ogólna, 23.11.2026 |
+| π = 16 atan(1/5) − 4 atan(1/239) | wzór Machina | stałe (`tools/dmath-constants.mjs`), wzorzec w testach (`tools/exact-math.mjs`) | wiedza ogólna, 23.11.2026 |
+
+Dokładność zmierzona (`test/dmath.test.js`, wzorzec poprawnie zaokrąglony BigInt z `tools/exact-math.mjs`, stan na 23.11.2026): sin ≤ 2 ulp, cos ≤ 2 ulp, atan2 ≤ 2 ulp, exp ≤ 1 ulp, hypot ≤ 1 ulp (w większości przypadków 0 ulp). Pełna dokładność redukcji sin/cos do |x| ≈ 8,4·10^8 rad; dalej wynik deterministyczny, z mniejszą dokładnością.
+
 ## Obserwacje własne
 
 | Obserwacja | Do czego | Data |

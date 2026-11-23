@@ -17,6 +17,8 @@
 // - Stały krok 120 Hz, niezależny od klatek (akumulator w advance()).
 
 import { FALLBACK_CHAIN } from '../profiles.js';
+// Funkcje matematyczne wyłącznie z dmath (deterministyczne: Chrome = Node) – decyzja z 23.11.2026.
+import { sin, cos, atan2, exp, hypot } from './core/dmath.js';
 
 export const PHYS_HZ = 120;
 export const DT = 1 / PHYS_HZ;
@@ -28,7 +30,7 @@ export const MAX_FRAME_DT = 0.25; // s – po dłuższej przerwie (karta w tle) 
 const STOP_EPS = 1e-3; // m/s – poniżej tego przy celu 0 uznajemy zawis
 
 const DEG = Math.PI / 180;
-const alpha = (dt, tau) => (tau > 0 ? 1 - Math.exp(-dt / tau) : 1);
+const alpha = (dt, tau) => (tau > 0 ? 1 - exp(-dt / tau) : 1);
 const wrap360 = (d) => ((d % 360) + 360) % 360;
 
 /**
@@ -67,7 +69,7 @@ export function resolveLimits(profile, mode, { withAccessories = false } = {}) {
 /** Przycięcie prędkości w osiach drona do elipsy (przód lub tył) × bok. */
 export function clipBody(vF, vR, lim) {
   const LF = vF >= 0 ? lim.forward : lim.backward;
-  const e = Math.hypot(vF / LF, vR / lim.sideways);
+  const e = hypot(vF / LF, vR / lim.sideways);
   return e <= 1 ? [vF, vR] : [vF / e, vR / e];
 }
 
@@ -120,7 +122,7 @@ export class FlightModel {
   /** Wektory jednostkowe przód/prawo w płaszczyźnie (x, z). */
   axes() {
     const psi = this.heading * DEG;
-    return { fx: Math.sin(psi), fz: -Math.cos(psi), rx: Math.cos(psi), rz: Math.sin(psi) };
+    return { fx: sin(psi), fz: -cos(psi), rx: cos(psi), rz: sin(psi) };
   }
 
   /** Prędkość w osiach drona. */
@@ -169,12 +171,12 @@ export class FlightModel {
     // filtr I rzędu (rozpędzanie / hamowanie)
     const v0x = this.vel.x;
     const v0z = this.vel.z;
-    const cur = Math.hypot(v0x, v0z);
-    const tgt = Math.hypot(tX, tZ);
+    const cur = hypot(v0x, v0z);
+    const tgt = hypot(tX, tZ);
     const kH = alpha(dt, tgt < cur ? p.tauBrake : p.tauAccel);
     let vx = v0x + (tX - v0x) * kH;
     let vz = v0z + (tZ - v0z) * kH;
-    if (tgt === 0 && Math.hypot(vx, vz) < STOP_EPS) vx = vz = 0;
+    if (tgt === 0 && hypot(vx, vz) < STOP_EPS) vx = vz = 0;
 
     // twarde przycięcie kierunkowe (np. po obrocie przy dużej prędkości)
     let bF = vx * fx + vz * fz;
@@ -189,9 +191,9 @@ export class FlightModel {
     const aF = ax * fx + az * fz;
     const aR = ax * rx + az * rz;
     this.accel = { forward: aF, right: aR };
-    let tp = -Math.atan2(aF, G) / DEG; // przyspieszanie do przodu → nos w dół
-    let tr = Math.atan2(aR, G) / DEG; // przyspieszanie w prawo → prawe ramię w dół
-    const mag = Math.hypot(tp, tr);
+    let tp = -atan2(aF, G) / DEG; // przyspieszanie do przodu → nos w dół
+    let tr = atan2(aR, G) / DEG; // przyspieszanie w prawo → prawe ramię w dół
+    const mag = hypot(tp, tr);
     const maxTilt = this.profile.maxTiltDeg;
     if (mag > maxTilt) {
       tp *= maxTilt / mag;
@@ -246,8 +248,8 @@ export class FlightModel {
     const dz = this.pos.z - this.home.z;
     return {
       altitude: this.pos.y - this.home.y,
-      distance: Math.hypot(dx, dz),
-      hSpeed: Math.hypot(this.vel.x, this.vel.z),
+      distance: hypot(dx, dz),
+      hSpeed: hypot(this.vel.x, this.vel.z),
       vSpeed: this.vel.y,
       heading: this.heading,
       landed: this.landed,

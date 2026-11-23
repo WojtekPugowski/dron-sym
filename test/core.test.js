@@ -180,7 +180,7 @@ describe('pętla – determinizm i odtwarzanie', () => {
 
   it('import: błędy po polsku', () => {
     expect(() => importLog('{')).toThrow(/JSON/);
-    expect(() => importLog('{"format":2}')).toThrow(/formatu dziennika/);
+    expect(() => importLog('{"format":3}')).toThrow(/formatu dziennika/);
   });
 
   it('zapis wejść tylko przy zmianie; −0 i NaN → 0', () => {
@@ -448,4 +448,26 @@ describe('reguła determinizmu w kodzie symulacji', () => {
       expect(code).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date\b/);
     });
   }
+
+  // Decyzja z 23.11.2026: w symulacji tylko dmath (Math.sin/cos/atan2 różnią się między Chrome a Node).
+  // Obejmuje też pliki wpływające na stan lub porównywany kąt gimbala (src/input/gimbal.js, src/profiles.js).
+  const mathFiles = [...files, 'src/input/gimbal.js', 'src/profiles.js'];
+  const FORBIDDEN_MATH = /Math\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log1p|log2|log10|hypot|pow|cbrt)\b|\*\*/;
+  for (const f of mathFiles) {
+    it(`${f}: bez Math.sin/cos/atan2/exp/hypot/pow i ** (tylko src/sim/core/dmath.js)`, () => {
+      const code = stripComments(readFileSync(f, 'utf8'));
+      expect(code.match(FORBIDDEN_MATH)?.[0] ?? null).toBeNull();
+    });
+  }
+
+  it('dmath.js: tylko + − × ÷, Math.sqrt, Math.abs, Math.floor i stałe literalne', () => {
+    const code = stripComments(readFileSync('src/sim/core/dmath.js', 'utf8'));
+    const used = [...new Set(code.match(/Math\.\w+/g))].sort();
+    expect(used).toEqual(['Math.abs', 'Math.floor', 'Math.sqrt']);
+    expect(code).not.toMatch(/\*\*|%|\bimport\b|Number\.|parseFloat|BigInt/);
+  });
+
+  it('flightModel.js korzysta z dmath', () => {
+    expect(readFileSync('src/sim/flightModel.js', 'utf8')).toContain("import { sin, cos, atan2, exp, hypot } from './core/dmath.js'");
+  });
 });

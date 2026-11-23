@@ -10,6 +10,8 @@ Numer wersji nadaje właściciel; kod pozostaje w wersji 1.0.0.
 - **Tryby „4T”: F / N / S** z pozycją F = T (tryb niskiej prędkości, 2,8 m/s) albo A (ATTI), domyślnie A; klawisz T i przyciski – pozycja F (T/A) – zmiana na ziemi i w locie, wyłącznie przy przełączniku w F; w N/S niedostępna (decyzja 23.11.2026). „Mini4”: A / N / S.
 - Rdzeń: `setSwitch`, `setFPosition` (na ziemi i w locie, od następnego kroku; przy przełączniku w N/S odrzucane), `setGimbalMode`, pole `sposob` w `tryb.zmiana`, rozszerzony nagłówek dziennika (`init`), walidacja profilu względem kategorii.
 - Test z pliku dziennika (`test/replay-file.test.js`, zmienna `DZIENNIK`) do kontroli determinizmu odtwarzania.
+- **Deterministyczna matematyka** (`src/sim/core/dmath.js`): `sin`, `cos`, `atan2`, `exp`, `hypot` z działań podstawowych – lot nagrany w Chrome odtwarza się bitowo w Node (wcześniej `Math.sin/cos/atan2` różniły się w ostatnim bicie). Testy: dokładność (≤ 2 ulp), scenariusz „jak w przeglądarce” z podmienionymi `Math.*`, miejsce na dziennik wzorcowy z Chrome (`test/fixtures/`).
+- **Dziennik – format 2**: pole `meta.modelRevision` (rewizja modelu: skrót commita, `-dirty` przy niezatwierdzonych zmianach); dzienniki formatu 1 odrzucane z komunikatem; inna rewizja przy odtwarzaniu – ostrzeżenie.
 - Dokumentacja: decyzje z 23.11.2026, sytuacja awaryjna „Utrata GNSS – automatyczne przejście w ATTI” (tylko katalog), wynik wyszukiwania prędkości trybu N w instrukcji (brak), test-reczny.md.
 
 ### Zmieniono

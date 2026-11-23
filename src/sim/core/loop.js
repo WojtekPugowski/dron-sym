@@ -18,6 +18,7 @@ import { stateHash } from './hash.js';
 import { createLog } from './flightLog.js';
 import { effectiveMode, profileAvailability, F_POSITIONS, DEFAULT_F_POSITION, DEFAULT_SWITCH } from '../../profiles.js';
 import { APP_VERSION } from './appVersion.js';
+import { MODEL_REVISION } from './modelRevision.js';
 
 /** Co ile kroków próbka stanu ze skrótem – ILUSTRACYJNE (1 s przy 120 Hz). */
 export const SAMPLE_EVERY = 120;
@@ -98,6 +99,7 @@ export class SimLoop {
 
     this.log = createLog({
       appVersion: APP_VERSION,
+      modelRevision: MODEL_REVISION,
       seed: this.rng.seed,
       hz: PHYS_HZ,
       sampleEvery,
@@ -309,9 +311,10 @@ export class SimLoop {
 
 /**
  * Odtwarza lot z dziennika: ziarno + stan początkowy + wejścia, ustawienia i polecenia.
- * Zwraca pętlę po odtworzeniu, skrót końcowy i listę rozbieżności skrótów próbek.
+ * Zwraca pętlę po odtworzeniu, skrót końcowy, listę rozbieżności skrótów próbek i ostrzeżenia o rewizji
+ * modelu (`warnings`; `revision` – bieżąca rewizja, domyślnie MODEL_REVISION).
  */
-export function replay(log, { profiles, handlers = {} } = {}) {
+export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION } = {}) {
   const { meta } = log;
   const loop = new SimLoop({
     profiles, handlers,
@@ -347,5 +350,19 @@ export function replay(log, { profiles, handlers = {} } = {}) {
   if (log.end) loop.finish();
   const expected = new Map(log.samples.map((s) => [s.t, s.hash]));
   const mismatches = loop.log.samples.filter((s) => expected.has(s.t) && expected.get(s.t) !== s.hash).map((s) => ({ t: s.t, oczekiwany: expected.get(s.t), otrzymany: s.hash }));
-  return { loop, finalHash: loop.hash(), mismatches };
+  return { loop, finalHash: loop.hash(), mismatches, warnings: revisionWarnings(meta.modelRevision, revision) };
+}
+
+/**
+ * Ostrzeżenia (nie błędy) o rewizji modelu przy odtwarzaniu: inna rewizja albo niezatwierdzone zmiany
+ * („-dirty”) – model mógł się zmienić, więc rozbieżność skrótów nie musi oznaczać błędu determinizmu.
+ */
+export function revisionWarnings(logRevision, current = MODEL_REVISION) {
+  const out = [];
+  if (logRevision !== current) {
+    out.push(`Rewizja modelu dziennika (${logRevision}) różni się od bieżącej (${current}) – przy zmianie modelu skróty mogą się różnić.`);
+  } else if (current.endsWith('-dirty')) {
+    out.push(`Rewizja modelu ${current} zawiera niezatwierdzone zmiany – zgodność kodu nagrania i odtworzenia nie jest pewna.`);
+  }
+  return out;
 }
