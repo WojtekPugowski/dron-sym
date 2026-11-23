@@ -33,6 +33,15 @@ function makeGimbal(profileId, mode) {
   return new GimbalController({ profiles: gimbalProfiles(), profile: profileId, mode });
 }
 
+/**
+ * Opcje startu nowej sesji. Pozycja przełącznika (F/N/S, A/N/S) NIE jest przekazywana – każda sesja startuje
+ * w N (DEFAULT_SWITCH, instr. s. 21), niezależnie od poprzedniej sesji i zapisanych ustawień
+ * (decyzja z 23.11.2026, błąd z testu ręcznego). Pozycja F (T/A) jest ustawieniem urządzenia – przekazywana.
+ */
+export function sessionStartOptions({ switchPos: _ignored, mode: _ignoredMode, ...o }) {
+  return o;
+}
+
 export class FlightSession {
   /**
    * @param {object} o

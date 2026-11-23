@@ -8,10 +8,10 @@ import { GamepadSource } from '../input/gamepad.js';
 import { KeyboardSource } from '../input/keyboard.js';
 import { Calibration } from '../input/calibration.js';
 import {
-  PROFILES, SPEC_SOURCE, DEFAULT_SWITCH, DEFAULT_F_POSITION, F_POSITIONS, FLIGHT_CATEGORIES, CATEGORY_LABELS,
+  PROFILES, SPEC_SOURCE, DEFAULT_F_POSITION, F_POSITIONS, FLIGHT_CATEGORIES, CATEGORY_LABELS,
   regulatorModes, profileOptions, resolveProfile,
 } from '../profiles.js';
-import { FlightSession } from './session.js';
+import { FlightSession, sessionStartOptions } from './session.js';
 import { createWorld } from './scene.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
@@ -51,11 +51,10 @@ let profileId = resolveProfile(PROFILES[settings.profile] ? settings.profile : '
 settings.category = category;
 settings.profile = profileId;
 let fPosition = F_POSITIONS.includes(settings.fPosition) ? settings.fPosition : DEFAULT_F_POSITION;
-if (!PROFILES[profileId].modes.includes(settings.switchPos)) {
-  settings.switchPos = PROFILES[profileId].modes.includes(settings.mode) && settings.mode !== 'A' ? settings.mode : DEFAULT_SWITCH;
-}
+// Pozycja przełącznika (F/N/S, A/N/S) NIE jest zapamiętywana ani przenoszona między sesjami: każda nowa sesja
+// startuje w N (instr. s. 21; błąd z testu ręcznego 23.11.2026). Stare wartości w localStorage są usuwane i ignorowane.
+delete settings.switchPos;
 delete settings.mode;
-let switchPos = settings.switchPos;
 const gimbalModeSetting = () => (settings.gimbalMode === 'angle' ? 'angle' : 'rate');
 
 // ---------- ziarno (poza rdzeniem – decyzja z 23.11.2026) ----------
@@ -81,16 +80,15 @@ const nowIso = () => new Date().toISOString(); // savedAt – metadana poza symu
 const session = new FlightSession({ profiles: PROFILES });
 function startSession() {
   session.start(
-    {
+    sessionStartOptions({
       profileId,
       flightCategory: category,
       seed: newSeed(),
-      switchPos,
       fPosition,
       gimbalMode: gimbalModeSetting(),
       withAccessories: !!settings.accessories,
       params: settings.params[profileId],
-    },
+    }),
     { savedAt: nowIso() },
   );
 }
@@ -213,7 +211,7 @@ function renderModeButtons() {
   [...$('modes').children].forEach((b, i) => {
     b.dataset.mode = PROFILES[profileId].modes[i];
     b.textContent = b.dataset.mode;
-    b.classList.toggle('on', b.dataset.mode === switchPos);
+    b.classList.toggle('on', b.dataset.mode === session.loop.switchPos); // stan z sesji, nie z osobnej zmiennej
   });
   $('fpos-wrap').hidden = !PROFILES[profileId].modes.includes('F'); // pozycja F tylko w „4T”
   for (const b of $('fpos').children) b.classList.toggle('on', b.dataset.fpos === fPosition);
@@ -248,13 +246,10 @@ function applyExercise(newCategory, newProfileId) {
     renderLocks();
     return;
   }
-  const idx = Math.max(0, PROFILES[profileId].modes.indexOf(switchPos));
   category = newCategory;
   profileId = id;
   settings.category = category;
   settings.profile = id;
-  switchPos = PROFILES[id].modes[idx]; // ta sama pozycja fizycznego przełącznika (F ↔ A w „Mini4”)
-  settings.switchPos = switchPos;
   save();
   $('category').value = category;
   renderProfileOptions();
@@ -307,10 +302,7 @@ function renderSpec() {
 
 // ---------- UI: tryb, kamera, gimbal ----------
 function setSwitch(pos) {
-  switchPos = pos;
   if (session.loop.switchPos !== pos) session.loop.setSwitch(pos); // od następnego kroku, także w locie
-  settings.switchPos = pos;
-  save();
   renderModeButtons();
 }
 for (const b of $('modes').children) b.addEventListener('click', () => setSwitch(b.dataset.mode));
@@ -377,8 +369,10 @@ $('btn-params-reset').addEventListener('click', () => {
 
 // ---------- reset, panel, klawisze ----------
 function reset() {
-  startSession(); // zamyka sesję (dziennik, gdy był start) i zaczyna nową na punkcie startu
+  startSession(); // zamyka sesję (dziennik, gdy był start) i zaczyna nową na punkcie startu (przełącznik w N)
   rig.snap();
+  renderModeButtons();
+  renderLocks();
 }
 $('btn-reset').addEventListener('click', reset);
 
@@ -454,7 +448,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-setSwitch(switchPos);
+renderModeButtons();
 renderLocks();
 setGimbalMode(gimbalModeSetting());
 renderInput();
@@ -467,7 +461,11 @@ requestAnimationFrame(frame);
 // Powrót z pamięci podręcznej przeglądarki (bfcache) – nowa sesja.
 addEventListener('pagehide', () => session.finish({ savedAt: nowIso() }));
 addEventListener('pageshow', (e) => {
-  if (e.persisted && !session.running) startSession();
+  if (e.persisted && !session.running) {
+    startSession();
+    renderModeButtons();
+    renderLocks();
+  }
 });
 
 // do debugowania w konsoli; dzienniki lotów – tylko stąd (bez interfejsu do P13)

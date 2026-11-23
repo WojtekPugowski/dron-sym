@@ -5,7 +5,7 @@ import { DT, PHYS_HZ } from '../src/sim/flightModel.js';
 import { createRng } from '../src/sim/core/rng.js';
 import { exportLog, importLog } from '../src/sim/core/flightLog.js';
 import { replay } from '../src/sim/core/loop.js';
-import { FlightSession, KEEP_LOGS, DEFAULT_AREA, gimbalFromLog, MSG_F_POSITION_REJECTED } from '../src/sim/session.js';
+import { FlightSession, KEEP_LOGS, DEFAULT_AREA, gimbalFromLog, MSG_F_POSITION_REJECTED, sessionStartOptions } from '../src/sim/session.js';
 
 const opts = (o = {}) => ({ profileId: 'm4t', flightCategory: 'otwarta', seed: 11, ...o });
 const newSession = (o) => {
@@ -271,5 +271,69 @@ describe('sesja – zmiana ćwiczenia i pozycji F (interfejs, bez DOM)', () => {
     expect(s.loop.tick).toBe(0);
     expect(s.loop.model.landed).toBe(true);
     expect(s.loop.log.meta.exercise.flightCategory).toBe('szczegolna');
+  });
+});
+
+describe('start sesji zawsze w N (błąd z testu ręcznego 23.11.2026)', () => {
+  const stored = (sw, extra = {}) => ({ switchPos: sw, mode: sw, ...extra }); // jak stare wartości z localStorage
+  const startFrom = (s, o) => s.start(sessionStartOptions({ profileId: 'm4t', flightCategory: 'otwarta', seed: 5, ...o }));
+
+  it('po załadowaniu strony: zapisany tryb A albo S nie wpływa na start (switchPos === N)', () => {
+    for (const sw of ['A', 'S']) {
+      for (const profileId of ['mini4pro', 'm4t']) {
+        const s = new FlightSession({ profiles: PROFILES });
+        startFrom(s, { profileId, ...stored(sw) });
+        expect(s.loop.log.meta.init.switchPos, `${profileId}/${sw}`).toBe('N');
+        expect(s.loop.switchPos).toBe('N');
+        expect(s.loop.model.mode).toBe('N');
+      }
+    }
+  });
+
+  it('po resecie: przełącznik w S w poprzedniej sesji → nowa sesja w N', () => {
+    const s = newSession();
+    s.loop.setSwitch('S');
+    fly(s, 10);
+    expect(s.loop.switchPos).toBe('S');
+    startFrom(s, {});
+    expect(s.loop.log.meta.init.switchPos).toBe('N');
+    expect(s.loop.switchPos).toBe('N');
+  });
+
+  it('po zmianie profilu: „Mini4” w A → „4T” oraz „4T” w S → „Mini4” – zawsze N', () => {
+    const s = new FlightSession({ profiles: PROFILES });
+    startFrom(s, { profileId: 'mini4pro' });
+    s.loop.setSwitch('A');
+    startFrom(s, { profileId: 'm4t' });
+    expect(s.loop.log.meta.init.switchPos).toBe('N');
+    s.loop.setSwitch('S');
+    startFrom(s, { profileId: 'mini4pro' });
+    expect(s.loop.log.meta.init.switchPos).toBe('N');
+  });
+
+  it('po zmianie kategorii: N (także gdy poprzednio S)', () => {
+    const s = newSession({ profileId: 'm4t', flightCategory: 'otwarta' });
+    s.loop.setSwitch('S');
+    startFrom(s, { profileId: 'm4t', flightCategory: 'szczegolna' });
+    expect(s.loop.log.meta.init.switchPos).toBe('N');
+  });
+
+  it('sessionStartOptions nie przenosi przełącznika, ale zachowuje pozycję F (ustawienie urządzenia)', () => {
+    const o = sessionStartOptions({ profileId: 'm4t', switchPos: 'S', mode: 'A', fPosition: 'T' });
+    expect(o).not.toHaveProperty('switchPos');
+    expect(o).not.toHaveProperty('mode');
+    expect(o.fPosition).toBe('T');
+    const s = new FlightSession({ profiles: PROFILES });
+    s.start(sessionStartOptions({ profileId: 'm4t', flightCategory: 'otwarta', seed: 5, switchPos: 'S', fPosition: 'T' }));
+    expect(s.loop.fPosition).toBe('T');
+    expect(s.loop.switchPos).toBe('N');
+  });
+
+  it('stan przycisków i HUD pochodzi z sesji: app.js nie ma własnej zmiennej przełącznika ani zapisu w localStorage', () => {
+    const code = readFileSync('src/sim/app.js', 'utf8').replace(/\/\/.*$/gm, '');
+    expect(code).not.toMatch(/\blet switchPos\b/);
+    expect(code).not.toMatch(/settings\.switchPos\s*=/);
+    expect(code).not.toMatch(/switchPos,\s*\n/);
+    expect(code).toMatch(/=== session\.loop\.switchPos/);
   });
 });
