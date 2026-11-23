@@ -147,7 +147,7 @@ const HINTS = {
   gamepad:
     'Układ drążków: Mode 2: lewy drążek – gaz (throttle) i obrót (yaw), prawy – pochylenie (pitch) i przechylenie (roll); prawy spust − lewy spust (RT − LT) – gimbal.',
   keyboard:
-    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A (tylko na ziemi).',
+    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A.',
 };
 
 function renderInput() {
@@ -225,7 +225,6 @@ function renderLocks() {
   $('category').disabled = locked;
   $('profile').disabled = locked;
   $('exercise-lock').hidden = !locked;
-  for (const b of $('fpos').children) b.disabled = locked; // pozycja F – tylko na ziemi
 }
 $('accessories').addEventListener('change', (e) => {
   session.loop.setAccessories(e.target.checked); // od następnego kroku
@@ -262,16 +261,13 @@ function applyExercise(newCategory, newProfileId) {
   renderParams();
 }
 
-// Pozycja F (T / A) – tylko na ziemi; w locie rdzeń odrzuca zmianę, pilot widzi komunikat z komunikaty.md.
-let pilotMsg = { text: null, until: 0 };
-function showFResult(r, now = performance.now()) {
+// Pozycja F (T / A) – na ziemi i w locie (decyzja z 23.11.2026); zmiana obowiązuje od następnego kroku.
+function showFResult(r) {
   if (r.ok) {
-    fPosition = r.position; // zmiana obowiązuje od następnego kroku
+    fPosition = r.position;
     settings.fPosition = fPosition;
     save();
     renderModeButtons();
-  } else if (r.message) {
-    pilotMsg = { text: r.message, until: now + 3000 };
   }
 }
 const toggleFPosition = () => showFResult(session.toggleFPosition());
@@ -420,7 +416,7 @@ function frame(t) {
   session.advance(dt, sources[sourceName].getState());
   const m = model();
   const gimbal = session.gimbal;
-  if (session.canChangeExercise() === shownLocked) renderLocks(); // lot ↔ ziemia: blokada list i pozycji F
+  if (session.canChangeExercise() === shownLocked) renderLocks(); // lot ↔ ziemia: blokada list
   if (m.mode !== shownMode) {
     shownMode = m.mode;
     renderSpec(); // limity zmieniają się od następnego kroku po przełączeniu
@@ -437,7 +433,6 @@ function frame(t) {
     gimbalError: gimbal.error,
     profileId,
     profileLabel: PROFILES[profileId].label,
-    message: t < pilotMsg.until ? pilotMsg.text : null,
     cameraLabel: CAMERA_LABELS[rig.mode],
     inputLabel: SOURCE_LABELS[sourceName],
   });

@@ -41,10 +41,10 @@ describe('teksty interfejsu symulatora (P3 etap 3)', () => {
     expect(html.indexOf('id="category"')).toBeLessThan(html.indexOf('id="profile"'));
   });
 
-  it('podpowiedzi: polskie terminy (angielskie w nawiasie), T – pozycja F tylko na ziemi', () => {
+  it('podpowiedzi: polskie terminy (angielskie w nawiasie), T – pozycja F: T/A', () => {
     const app = read('src/sim/app.js');
     const hints = app.slice(app.indexOf('const HINTS'), app.indexOf('function renderInput'));
-    for (const t of ['gaz (throttle)', 'obrót (yaw)', 'pochylenie (pitch)', 'przechylenie (roll)', 'Układ drążków: Mode 2', 'T – pozycja F: T/A (tylko na ziemi)', '1/2/3 – tryb F/N/S (Mini4: A/N/S)']) {
+    for (const t of ['gaz (throttle)', 'obrót (yaw)', 'pochylenie (pitch)', 'przechylenie (roll)', 'Układ drążków: Mode 2', 'T – pozycja F: T/A.', '1/2/3 – tryb F/N/S (Mini4: A/N/S)']) {
       expect(hints, t).toContain(t);
     }
     expect(hints).not.toMatch(/'W\/S throttle|lewy drążek throttle\/yaw/);
@@ -82,6 +82,17 @@ describe('teksty interfejsu symulatora (P3 etap 3)', () => {
     expect(app).not.toMatch(/allowedCategories\.includes\('otwarta'\)/);
     expect(app).toContain('flightCategory: category');
     expect(app).toMatch(/let category = FLIGHT_CATEGORIES\.includes\(settings\.category\) \? settings\.category : 'otwarta'/);
+  });
+
+  it('pozycja F także w locie (decyzja 23.11.2026): bez „tylko na ziemi” w podpowiedziach i interfejsie, bez blokady przycisków i komunikatu', () => {
+    const app = read('src/sim/app.js');
+    const hints = app.slice(app.indexOf('const HINTS'), app.indexOf('function renderInput'));
+    expect(hints).not.toContain('tylko na ziemi');
+    expect(read('index.html')).not.toContain('Pozycję F zmienia się tylko na ziemi');
+    expect(app).not.toMatch(/\$\('fpos'\)\.children\) b\.disabled/);
+    expect(app).not.toMatch(/pilotMsg|MSG_F_POSITION_REJECTED/);
+    expect(read('src/sim/session.js')).not.toContain('MSG_F_POSITION_REJECTED');
+    expect(read('src/sim/hud.js')).not.toContain('data-k="msg"');
   });
 
   it('klawisz T przełącza pozycję F; zmiana kategorii/profilu tylko na ziemi (blokada list)', () => {

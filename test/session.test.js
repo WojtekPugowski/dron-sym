@@ -5,7 +5,7 @@ import { DT, PHYS_HZ } from '../src/sim/flightModel.js';
 import { createRng } from '../src/sim/core/rng.js';
 import { exportLog, importLog } from '../src/sim/core/flightLog.js';
 import { replay } from '../src/sim/core/loop.js';
-import { FlightSession, KEEP_LOGS, DEFAULT_AREA, gimbalFromLog, MSG_F_POSITION_REJECTED, sessionStartOptions } from '../src/sim/session.js';
+import { FlightSession, KEEP_LOGS, DEFAULT_AREA, gimbalFromLog, sessionStartOptions } from '../src/sim/session.js';
 
 const opts = (o = {}) => ({ profileId: 'm4t', flightCategory: 'otwarta', seed: 11, ...o });
 const newSession = (o) => {
@@ -167,7 +167,7 @@ describe('sesja – nagranie jak w przeglądarce → eksport → import → odtw
         if (sec > 1) phase = 'lot1';
       } else if (phase === 'lot1') {
         input = { throttle: sec < 4 ? 1 : 0, pitch: sec > 4 && sec < 9 ? 0.8 : 0, yaw: sec > 5 && sec < 7 ? 0.5 : 0, gimbal: Math.sin(sec) * 0.6 };
-        if (sec > 5) once('fInFlight', () => expect(s.loop.setFPosition('A').ok).toBe(false));
+        if (sec > 5) once('fInFlight', () => expect(s.loop.setFPosition('A').ok).toBe(true)); // w locie, przełącznik w F → T→A
         if (sec > 6) once('swS', () => s.loop.setSwitch('S'));
         if (sec > 8) once('gAngle', () => s.setGimbalMode('angle'));
         if (sec > 9) once('swN', () => s.loop.setSwitch('N'));
@@ -194,8 +194,8 @@ describe('sesja – nagranie jak w przeglądarce → eksport → import → odtw
     expect(frames).toBeGreaterThan(1000);
     expect(log.events.filter((e) => e.type === 'lot.start')).toHaveLength(2);
     expect(log.events.filter((e) => e.type === 'lot.przyziemienie')).toHaveLength(1);
-    expect(log.events.filter((e) => e.type === 'tryb.zmiana').map((e) => e.data.do)).toEqual(['T', 'S', 'N', 'A']);
-    expect(log.settings.map((e) => e.key)).toEqual(['fPosition', 'switchPos', 'switchPos', 'gimbalMode', 'switchPos', 'fPosition', 'switchPos', 'gimbalMode']);
+    expect(log.events.filter((e) => e.type === 'tryb.zmiana').map((e) => e.data.do)).toEqual(['T', 'A', 'S', 'N', 'A']); // T→A – zmiana pozycji F w locie przy przełączniku w F
+    expect(log.settings.map((e) => e.key)).toEqual(['fPosition', 'switchPos', 'fPosition', 'switchPos', 'gimbalMode', 'switchPos', 'fPosition', 'switchPos', 'gimbalMode']);
 
     const back = importLog(exportLog(log));
     expect(back.meta.savedAt).toBe('2026-11-23T12:00:00.000Z');
@@ -230,35 +230,36 @@ describe('sesja – zmiana ćwiczenia i pozycji F (interfejs, bez DOM)', () => {
 
   it('pozycja F na ziemi: przyjęta od następnego kroku; klawisz T przełącza T↔A', () => {
     const s = newSession();
-    expect(s.toggleFPosition()).toEqual({ ok: true, position: 'T', message: null });
+    expect(s.toggleFPosition()).toEqual({ ok: true, position: 'T' });
     expect(s.loop.fPosition).toBe('A');
     s.stepTick({});
     expect(s.loop.fPosition).toBe('T');
-    expect(s.toggleFPosition()).toEqual({ ok: true, position: 'A', message: null });
+    expect(s.toggleFPosition()).toEqual({ ok: true, position: 'A' });
     s.stepTick({});
     expect(s.loop.fPosition).toBe('A');
   });
 
-  it('pozycja F w locie: odrzucona bez zmiany stanu, komunikat dla pilota „[do uzupełnienia]”', () => {
-    expect(MSG_F_POSITION_REJECTED).toBe('[do uzupełnienia]');
+  it('pozycja F w locie: przyjęta od następnego kroku (decyzja 23.11.2026), klawisz T działa w locie', () => {
     const s = newSession();
     fly(s, 60);
-    const before = s.loop.hash();
-    expect(s.toggleFPosition()).toEqual({ ok: false, position: null, message: '[do uzupełnienia]' });
-    expect(s.setFPosition('T').message).toBe('[do uzupełnienia]');
-    expect(s.loop.hash()).toBe(before);
+    expect(s.loop.model.landed).toBe(false);
+    expect(s.toggleFPosition()).toEqual({ ok: true, position: 'T' });
+    expect(s.loop.fPosition).toBe('A');
+    s.stepTick({ throttle: 1 });
+    expect(s.loop.fPosition).toBe('T');
+    expect(s.setFPosition('A')).toEqual({ ok: true, position: 'A' });
     s.stepTick({ throttle: 1 });
     expect(s.loop.fPosition).toBe('A');
   });
 
-  it('„Mini4”: klawisz T nic nie robi (bez zmiany i bez komunikatu)', () => {
+  it('„Mini4”: klawisz T nic nie robi (bez zmiany)', () => {
     const s = newSession({ profileId: 'mini4pro' });
     const before = s.loop.hash();
-    expect(s.toggleFPosition()).toEqual({ ok: false, position: null, message: null });
-    expect(s.setFPosition('T')).toEqual({ ok: false, position: null, message: null });
+    expect(s.toggleFPosition()).toEqual({ ok: false, position: null });
+    expect(s.setFPosition('T')).toEqual({ ok: false, position: null });
     expect(s.loop.hash()).toBe(before);
     fly(s, 30);
-    expect(s.toggleFPosition().message).toBeNull();
+    expect(s.toggleFPosition().ok).toBe(false);
   });
 
   it('zmiana kategorii/profilu na ziemi = nowa sesja z resetem; zamknięta sesja z lotem trafia do dzienników', () => {

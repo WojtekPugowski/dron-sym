@@ -316,22 +316,40 @@ describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
     ]);
   });
 
-  it('decyzja 23.11.2026: zmiana T/A w locie odrzucona bez zmiany stanu', () => {
+  it('decyzja 23.11.2026 (zmiana odp. nr 2): zmiana T/A w locie przyjęta od następnego kroku; przy przełączniku w F – tryb.zmiana', () => {
     const loop = new SimLoop({ ...base, seed: 1, switchPos: 'F' });
     takeOff(loop);
-    const before = loop.hash();
-    const nSettings = loop.log.settings.length;
-    const r = loop.setFPosition('T');
-    expect(r.ok).toBe(false);
-    expect(r.przyczyna).toMatch(/tylko na ziemi/);
-    expect(loop.hash()).toBe(before);
-    settle(loop, 1, { throttle: 1 });
-    expect(loop.fPosition).toBe('A');
+    expect(loop.model.landed).toBe(false);
+    expect(loop.setFPosition('T')).toEqual({ ok: true });
+    expect(loop.fPosition).toBe('A'); // jeszcze nie – od następnego kroku
     expect(loop.model.mode).toBe('A');
-    expect(loop.log.settings.length).toBe(nSettings);
+    const tick = loop.tick;
+    settle(loop, 1, { throttle: 1 });
+    expect(loop.fPosition).toBe('T');
+    expect(loop.model.mode).toBe('T');
+    expect(loop.log.settings.at(-1)).toEqual({ t: tick + 1, key: 'fPosition', value: 'T' });
+    expect(loop.log.events.filter((e) => e.type === 'tryb.zmiana').at(-1).data).toEqual({ z: 'A', do: 'T', sposob: 'reczna', przelacznik: 'F', pozycjaF: 'T' });
+    // i z powrotem T → A (wartość z limitów A, w locie)
+    loop.setFPosition('A');
+    settle(loop, 1, { throttle: 1 });
+    expect(loop.model.mode).toBe('A');
   });
 
-  it('pozycja F po wylądowaniu znów dozwolona (kolejny start w tej samej sesji)', () => {
+  it('zmiana T/A w locie przy przełączniku w N lub S: tylko zapis w settings, bez tryb.zmiana', () => {
+    for (const sw of ['N', 'S']) {
+      const loop = new SimLoop({ ...base, seed: 1, switchPos: sw });
+      takeOff(loop);
+      const nTryb = types(loop).filter((t) => t === 'tryb.zmiana').length;
+      expect(loop.setFPosition('T').ok).toBe(true);
+      settle(loop, 1, { throttle: 1 });
+      expect(loop.fPosition).toBe('T');
+      expect(loop.model.mode).toBe(sw);
+      expect(types(loop).filter((t) => t === 'tryb.zmiana').length).toBe(nTryb);
+      expect(loop.log.settings.at(-1)).toMatchObject({ key: 'fPosition', value: 'T' });
+    }
+  });
+
+  it('pozycja F po wylądowaniu nadal dozwolona (kolejny start w tej samej sesji)', () => {
     const loop = new SimLoop({ ...base, seed: 1 });
     takeOff(loop);
     settle(loop, 20 * PHYS_HZ, { throttle: -1 });
@@ -378,7 +396,9 @@ describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
       if (t === 2) rec.setFPosition('A');
       if (t === 3) rec.setSwitch('F');
       if (t === 300) rec.setSwitch('S');
-      if (t === 500) rec.setFPosition('T'); // w locie – odrzucone
+      if (t === 500) rec.setFPosition('T'); // w locie (przełącznik w S → tylko zapis)
+      if (t === 650) rec.setFPosition('A'); // w locie, przełącznik w F → tryb.zmiana T→A
+      if (t === 760) rec.setFPosition('T'); // w locie, przełącznik w F → tryb.zmiana A→T
       if (t === 600) rec.setSwitch('F');
       if (t === 700) rec.setGimbalMode('angle');
       if (t === 800) rec.setSwitch('N');
@@ -392,7 +412,9 @@ describe('P3 – przełącznik F / N / S, pozycja F, gimbal, bramki', () => {
     expect(back.loop.log.settings).toEqual(rec.log.settings);
     expect(back.loop.log.meta.init).toEqual(rec.log.meta.init);
     expect(back.loop.gimbalMode).toBe('angle');
-    expect(rec.log.settings.some((s) => s.key === 'fPosition' && s.value === 'T')).toBe(false);
+    expect(rec.log.settings.filter((s) => s.key === 'fPosition' && s.t > 2).map((s) => [s.t, s.value])).toEqual([[500, 'T'], [650, 'A'], [760, 'T']]);
+    const inFlight = rec.log.events.filter((e) => e.type === 'tryb.zmiana' && e.t > 600 && e.data.przelacznik === 'F');
+    expect(inFlight.map((e) => [e.data.z, e.data.do, e.data.sposob])).toEqual([['T', 'A', 'reczna'], ['A', 'T', 'reczna']]);
   });
 
   it('import: dziennik bez init.switchPos – błąd po polsku', () => {

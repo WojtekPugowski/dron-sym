@@ -63,7 +63,7 @@ Wskaźniki baterii (poziom, napięcie, temperatura, pozostały czas lotu) to ele
 | do uzupełnienia | do uzupełnienia | – | podłoże uznane za nieodpowiednie do lądowania (ochrona przy lądowaniu) – dron zawisa i czeka | s. 44, 49, 100 |
 | do uzupełnienia (przycisk: „Confirm”, s. 44) | do uzupełnienia; przycisk: „Potwierdź” | przycisk: tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | ochrona przy lądowaniu nie działa, dron zszedł na 0,5 m nad ziemię – komunikat lądowania | s. 44 |
 | do uzupełnienia | do uzupełnienia | – | start zablokowany (np. niska bateria) – kontrolka miga powoli na czerwono, szczegóły w aplikacji | s. 27 |
-| do uzupełnienia | do uzupełnienia | – | próba zmiany pozycji F (T / A) w locie – symulator odrzuca zmianę (decyzja z 23.11.2026; pozycję F ustawia się na ziemi, przed startem); treść komunikatu – brak w źródłach | decyzje.md (23.11.2026) |
+| do uzupełnienia | do uzupełnienia | – | **nieużywane (zmiana decyzji 23.11.2026)** – dawny komunikat przy odrzuconej zmianie pozycji F (T / A) w locie; teraz zmiana w locie jest przyjmowana | decyzje.md (23.11.2026) |
 
 ### Strefy GEO
 
@@ -125,7 +125,7 @@ Własne komunikaty symulatora – **nie** są odwzorowaniem komunikatów produce
 |---|---|---|---|
 | „WYSOKOŚĆ > 120 m NAD STARTEM” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wysokość nad punktem startu > 120 m | `src/sim/hud.js`, stała `ALT_LIMIT` w `src/sim/scene.js` |
 | „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb (T, A, N) nie ma danych w profilu (`null`) | `src/sim/hud.js` |
-| „[do uzupełnienia]” (zamiast treści komunikatu) | brak treści w źródłach – tekstu nie wymyślamy (decyzja z 23.11.2026) | próba zmiany pozycji F (T / A) w locie – zmiana odrzucona, napis w HUD przez ok. 3 s | `src/sim/session.js` (`MSG_F_POSITION_REJECTED`), `src/sim/hud.js` |
+| „[do uzupełnienia]” (zamiast treści komunikatu) | **nieużywane (zmiana decyzji 23.11.2026)** – stała `MSG_F_POSITION_REJECTED` i element HUD usunięte z kodu | dawniej: próba zmiany pozycji F (T / A) w locie | – |
 | etykiety trybu: „F·A – ATTI”, „F·T – niska prędkość”, „N – normalny”, „S – sportowy”, „A – ATTI” („Mini4”) | nazwy własne symulatora (nie komunikaty drona), do zatwierdzenia przez Wojtka | zawsze – pole „TRYB” w HUD | `src/profiles.js` (`modeDisplay`), `src/sim/hud.js` |
 
 Podstawa prawna wartości 120 m – [przepisy.md](przepisy.md), sekcja „Kategoria otwarta – limit 120 m” (do potwierdzenia w EUR-Lex). Uwaga: przepis mówi o odległości od najbliższego punktu powierzchni Ziemi, a tekst HUD – o wysokości nad startem.

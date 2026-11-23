@@ -6,7 +6,7 @@
 // - Kolejność w kroku: zmiany ustawień → polecenia z kolejki → wejście → model lotu → zdarzenia
 //   z obserwacji stanu → flush szyny → próbka co N kroków.
 // - Model lotu (src/sim/flightModel.js) bez zmian zachowania – pętla woła model.step(frame, DT).
-// - P3: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T / A, tylko na ziemi)
+// - P3: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T / A, także w locie)
 //   wyznaczają tryb regulatora; tryb gimbala (poza stanem symulacji) w strumieniu `settings`.
 
 import { FlightModel, PHYS_HZ, DT, MAX_FRAME_DT } from '../flightModel.js';
@@ -127,15 +127,15 @@ export class SimLoop {
   }
 
   /**
-   * Pozycja F (T / A) – tylko na ziemi, przed startem (decyzja z 23.11.2026).
-   * W locie odrzucane bez zmiany stanu. Zwraca { ok: true } albo { ok: false, przyczyna }.
-   * Komunikat dla pilota – do uzupełnienia (komunikaty.md).
+   * Pozycja F (T / A) – na ziemi i w locie, od następnego kroku (decyzja z 23.11.2026, zmiana po teście ręcznym;
+   * zastępuje wcześniejsze „tylko na ziemi”). Przy przełączniku w F zmiana T↔A daje `tryb.zmiana`
+   * (sposob: 'reczna'); przy N / S – tylko zapis w `settings`. Zwraca { ok: true } albo { ok: false, przyczyna }
+   * (profil bez pozycji F, nieprawidłowa wartość).
    */
   setFPosition(pos) {
     const p = this.model.profile;
     if (!p.modes.includes('F')) return { ok: false, przyczyna: `profil „${p.label}” nie ma pozycji F` };
     if (!F_POSITIONS.includes(pos)) return { ok: false, przyczyna: `pozycja F musi być „T” albo „A”, otrzymano: ${pos}` };
-    if (!this.model.landed) return { ok: false, przyczyna: 'pozycję F można zmienić tylko na ziemi, przed startem' };
     this._pendingSettings.push({ key: 'fPosition', value: pos });
     return { ok: true };
   }

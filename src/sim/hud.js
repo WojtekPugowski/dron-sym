@@ -26,14 +26,12 @@ export class Hud {
         <div class="hud-row"><span>KAMERA</span><b data-k="cam" class="small">—</b></div>
         <div class="hud-row"><span>STAN</span><b data-k="state" class="small">—</b></div>
         <div class="hud-note" data-k="fallback" hidden></div>
-        <div class="hud-note" data-k="msg" hidden></div>
       </div>`;
     this.el = {};
     for (const n of root.querySelectorAll('[data-k]')) this.el[n.dataset.k] = n;
   }
 
-  /** `message` – chwilowy komunikat dla pilota (tekst z komunikaty.md; „[do uzupełnienia]”, gdy treści brak). */
-  update({ telemetry: t, gimbalPitch, gimbalError, profileId, profileLabel, cameraLabel, inputLabel, message = null }) {
+  update({ telemetry: t, gimbalPitch, gimbalError, profileId, profileLabel, cameraLabel, inputLabel }) {
     const e = this.el;
     e.alt.textContent = t.altitude.toFixed(1);
     e.dist.textContent = t.distance.toFixed(0);
@@ -45,8 +43,6 @@ export class Hud {
     const md = modeDisplay(PROFILES[profileId], t.mode);
     e.mode.textContent = md.code;
     e.modeName.textContent = md.name;
-    e.msg.hidden = !message;
-    e.msg.textContent = message ?? '';
     e.prof.textContent = profileLabel;
     e.cam.textContent = cameraLabel;
     e.state.textContent = `${t.landed ? 'na ziemi' : 'w locie'} · ${inputLabel}`;
