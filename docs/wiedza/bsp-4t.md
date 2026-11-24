@@ -170,6 +170,7 @@ Profil drona = model + akcesoria (decyzja z 21.11.2026). Zestaw C5: spadochron F
 | 13 | Telemetria – jednostki VS i WS | jednostki prędkości pionowej i prędkości wiatru | zrzut nie podpisuje; instrukcja nie podaje (s. 61) |
 | 14 | Telemetria – AMSL (w aplikacji ASL) | układ odniesienia wysokości nad poziomem morza we wskaźniku (np. EGM96) | instrukcja: „Altitude (ASL)” bez opisu (s. 61); w ustawieniach tras „ASL (EGM96)” (s. 85) – przed P12 |
 | 15 | Zoom (dla P4) | zachowanie zoomu: ciągły czy skokowy; progi zmiany obiektywu (szeroki / średni tele / tele); prędkość kółka zoomu; sposób powrotu do 1× | strona spec.: FOV 82° / 35° / 15°, ekw. 24 / 70 / 168 mm, zoom cyfrowy 16×, hybrydowy 112× (sekcja „Kamery” wyżej); instrukcja: kółko zoomu na kontrolerze (s. 10–11); w symulatorze zoom ciągły, progi wyliczone z ekw. ogniskowych i ×2 na sekundę – ILUSTRACYJNE (decyzja z 24.11.2026) |
+| 16 | Kontroler – podłączenie do komputera | czy DJI RC Plus 2 Enterprise jest widoczny w systemie (USB HID / port szeregowy / tylko pliki); zachowanie pokrętła zoomu i przełącznika F/N/S po podłączeniu | 24.11.2026 (MacBook, macOS): `system_profiler SPUSBHostDataType` i `ls /dev/cu.*` – wynik taki sam bez kontrolera i z kontrolerem, brak nowego urządzenia i portu `cu.*`; przyczyny do sprawdzenia (przypuszczenia): zgoda macOS na akcesorium, kabel tylko do ładowania, tryb USB w Androidzie kontrolera, właściwe złącze – [decyzje.md](decyzje.md) |
 
 ## Parametry ilustracyjne w symulatorze (`verified: false`)
 

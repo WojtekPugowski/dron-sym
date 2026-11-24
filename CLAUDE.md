@@ -22,7 +22,7 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 ## Tryby lotu i kontrolery
 - Tryby „4T”: F / N / S. Pozycja F = T (tryb niskiej prędkości) albo A (ATTI), domyślnie A. ATTI jest w „4T” wbudowane (wybierane w F lub włączane automatycznie).
 - „Mini4”: ATTI to dodatek symulatora, który całkowicie zastępuje tryb C – wyłącznie w profilu „Mini4” (dane C zostają w bsp-mini4.md jako źródło, symulator ich nie używa).
-- Kontrolery: pilot USB RC-N1 (Web Serial – tylko drążki i gimbal); pad zgodny z Nintendo Switch 2 przez USB-C (Gamepad API, kreator mapowania, bez osi wpisanych na stałe); DJI RC Plus 2 (sposób podłączenia do sprawdzenia: HID / port szeregowy / tylko pliki); klawiatura – awaryjnie.
+- Kontrolery: pilot USB RC-N1 (Web Serial – tylko drążki i gimbal); pad zgodny z Nintendo Switch 2 przez USB-C (Gamepad API, kreator mapowania, bez osi wpisanych na stałe); DJI RC Plus 2 (sposób podłączenia do sprawdzenia: HID / port szeregowy / tylko pliki; 24.11.2026 macOS nie widzi kontrolera – bez kodu, do czasu aż system zobaczy urządzenie; polecenia rozpoznania: `system_profiler SPUSBHostDataType`, `ls /dev/cu.*`); klawiatura – awaryjnie.
 - Zoom to oś wejścia: ekran, spusty pada, pokrętło DJI RC Plus 2 (do sprawdzenia na sprzęcie). RC-N1 nie steruje zoomem.
 - Dron w symulatorze nie wymusza przepisów – pilot sam zna kategorię lotu i limity prawne. Symulator zawsze odwzorowuje lot w UE.
 - Kategoria lotu ćwiczenia: otwarta / szczególna (tylko grupa), wybierana na starcie, niewidoczna w telemetrii; bramka dla sytuacji awaryjnych i profili. Przejście lotu w sytuację A3 zależy od decyzji kursanta – symulator tego nie blokuje.

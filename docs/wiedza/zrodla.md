@@ -99,6 +99,19 @@ Implementacja własna z opisu algorytmów (bez kopiowania cudzego kodu i tablic 
 
 Dokładność zmierzona (`test/dmath.test.js`, wzorzec poprawnie zaokrąglony BigInt z `tools/exact-math.mjs`, stan na 23.11.2026): sin ≤ 2 ulp, cos ≤ 2 ulp, atan2 ≤ 2 ulp, exp ≤ 1 ulp, hypot ≤ 1 ulp (w większości przypadków 0 ulp). Pełna dokładność redukcji sin/cos do |x| ≈ 8,4·10^8 rad; dalej wynik deterministyczny, z mniejszą dokładnością.
 
+### Wejście i kamera – P4 (24.11.2026)
+
+Implementacja własna; poniżej podstawa każdego rozwiązania (żadnej tablicy ani kodu nie skopiowano).
+
+| Zagadnienie | Źródło | Do czego | Stan na |
+|---|---|---|---|
+| Gamepad API (`navigator.getGamepads()`, osie i przyciski wg indeksów, `connected`) | specyfikacja W3C „Gamepad” (<https://www.w3.org/TR/gamepad/>) – wiedza ogólna, strony nie czytano w tej sesji; **układ „standardowy” nie jest używany** (kreator mapowania, bez osi wpisanych na stałe) | `src/input/gamepad.js`, `mapping.js`, `mappingWizard.js` | 24.11.2026 |
+| Obiektywy i zoom kamery 4T: FOV 82° / 35° / 15°, ekw. 24 / 70 / 168 mm, zoom hybrydowy 112× | strona danych technicznych producenta (spec., odczyt 21.11.2026) – [bsp-4t.md](bsp-4t.md) | `src/profiles.js` (`camera`) | 21.11.2026 |
+| Progi obiektywów (ekw. ogniskowa / 24 mm) i FOV w obrębie obiektywu (2·atan(tan(FOV/2) / krotność)) | wzór własny z geometrii kamery otworkowej – **ILUSTRACYJNE** | `src/sim/optics.js` | 24.11.2026 |
+| Prędkość zoomu ×2 na sekundę, całkowanie wykładnicze (exp, ln 2) | decyzja właściciela z 24.11.2026 – **ILUSTRACYJNE**; `exp` – [dmath](#matematyka-deterministyczna-srcsimcoredmathjs-23112026) | `src/sim/zoom.js` | 24.11.2026 |
+| Rozpoznanie RC Plus 2 na macOS | obserwacja własna Wojtka 24.11.2026 (`system_profiler SPUSBHostDataType`, `ls /dev/cu.*`) – [decyzje.md](decyzje.md) | decyzja: bez kodu | 24.11.2026 |
+| Kanały ramki 06/01 RC-N1 (przełącznik i przycisk RTH – brak opisu) | [pilot-rcn1.md](pilot-rcn1.md) – źródła wtórne jak wyżej | do uzupełnienia | 24.11.2026 |
+
 ## Obserwacje własne
 
 | Obserwacja | Do czego | Data |

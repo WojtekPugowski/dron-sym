@@ -1,6 +1,6 @@
 // Dziennik wzorcowy z Chrome (decyzja z 23.11.2026): odtworzenie w Node musi dać te same skróty co w przeglądarce.
 // Wariant (a): przy innej rewizji modelu niż w dzienniku – test pominięty z ostrzeżeniem (po zmianie fizyki
-// trzeba nagrać nowy wzorzec – docs/test-reczny.md, krok 14); przy zgodnej rewizji – pełne porównanie.
+// trzeba nagrać nowy wzorzec – docs/test-reczny.md, krok Z-6); przy zgodnej rewizji – pełne porównanie.
 // Zgodność Chrome = Node bez wzorca pilnuje dodatkowo test/browser-math.test.js. Opis: test/fixtures/README.md.
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ export const FIXTURE = 'test/fixtures/dziennik-chrome.json';
 export function fixtureRevisionWarning(fixtureRevision, current = MODEL_REVISION) {
   return fixtureRevision === current
     ? null
-    : `Dziennik wzorcowy z rewizji ${fixtureRevision}, model w rewizji ${current} – nagraj nowy wzorzec (docs/test-reczny.md, krok 14)`;
+    : `Dziennik wzorcowy z rewizji ${fixtureRevision}, model w rewizji ${current} – nagraj nowy wzorzec (docs/test-reczny.md, krok Z-6)`;
 }
 
 const log = existsSync(FIXTURE) ? importLog(readFileSync(FIXTURE, 'utf8')) : null;
@@ -44,7 +44,7 @@ describe.skipIf(!log)('dziennik wzorcowy z Chrome (test/fixtures)', () => {
   it('ostrzeżenie przy innej rewizji modelu – treść', () => {
     expect(fixtureRevisionWarning('0602bc3', '0602bc3')).toBeNull();
     expect(fixtureRevisionWarning('0602bc3', 'abc1234-dirty')).toBe(
-      'Dziennik wzorcowy z rewizji 0602bc3, model w rewizji abc1234-dirty – nagraj nowy wzorzec (docs/test-reczny.md, krok 14)',
+      'Dziennik wzorcowy z rewizji 0602bc3, model w rewizji abc1234-dirty – nagraj nowy wzorzec (docs/test-reczny.md, krok Z-6)',
     );
   });
 });
