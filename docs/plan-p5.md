@@ -44,13 +44,21 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 
 ### Etap 1 – rozpoznanie usług, pobranie i przygotowanie danych (bez interfejsu)
 
-**Krok 1.0 – tylko rozpoznanie usług (pierwszy, osobno):** zapytania `GetCapabilities` (ewentualnie `DescribeCoverage`) dla NMT, NMPT i ortofotomapy, adresy ze stron Geoportalu / GUGiK czytanych w sesji; odpowiedzi poza repozytorium (`~/dev/sym_temp/gugik-rozpoznanie/`); sprawdzenie GDAL i PROJ bez instalacji; ustalenia w [wiedza/zrodla.md](wiedza/zrodla.md). **Żadnych zapytań z danymi** (`GetCoverage`, `GetMap`). **Pobranie danych – dopiero po zgodzie Wojtka, osobnym poleceniem.**
+**Krok 1.0 – tylko rozpoznanie usług (pierwszy, osobno) – zrobione 24.11.2026** (commit `c42e484`; skorowidze i PROJ – 24.11.2026): zapytania `GetCapabilities` (ewentualnie `DescribeCoverage`) dla NMT, NMPT i ortofotomapy, adresy ze stron Geoportalu / GUGiK czytanych w sesji; odpowiedzi poza repozytorium (`~/dev/sym_temp/gugik-rozpoznanie/`); sprawdzenie GDAL i PROJ bez instalacji; ustalenia w [wiedza/zrodla.md](wiedza/zrodla.md). **Żadnych zapytań z danymi** (`GetCoverage`, `GetMap`). **Pobranie danych – dopiero po zgodzie Wojtka, osobnym poleceniem.**
+
+**Zmiana drogi (decyzje z 24.11.2026 – [wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 etap 1”):** WCS 24.11.2026 nie dał danych (puste odpowiedzi NMT i ortofotomapy, biały obraz RGB zamiast wysokości NMPT) – **NMT, NMPT i ortofotomapa z arkuszy** (`url_do_pobrania` ze skorowidzów WFS), nie przez WCS:
+- arkusze M-34-64-D-b-1-1, b-1-2, b-1-3, b-1-4 (same pokrywają cały kwadrat; bez arkuszy miejskich 7.127.\*);
+- **NMT 2023** (skaning laserowy, 1,00 m); **NMPT 2023** (1,00 m; arkusz b-1-3 – 0,50 m, przeskalowany do 1 m `-r max`) – wspólna siatka 1 m; **ortofotomapa standardowa 2024 RGB** (0,25 m) → mozaika → 0,625 m = 4000 × 4000 px (ILUSTRACYJNE);
+- przewidywany napis źródła: „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano DD.MM.RRRR” (data – do uzupełnienia przy pobraniu);
+- najpierw po jednym arkuszu każdej warstwy (M-34-64-D-b-1-2) z kontrolą, pozostałe – po zgodzie Wojtka.
+
+**Stan etapu 1 (24.11.2026):** krok 1.0 zrobiony; przeliczenie PROJ, skorowidze i decyzje o arkuszach – zapisane; **następny krok:** próbne arkusze M-34-64-D-b-1-2 (kontrola), potem pełne pobranie po zgodzie.
 
 **Krok 1.1 – po zgodzie Wojtka:**
 - Pliki:
   - `src/areas/przybyslawice.json` – opis obszaru wg `ExerciseArea` / `RasterLayer`: punkt odniesienia tylko w WGS84, wielkość, układ wysokościowy, `acquiredYears` i `downloadedAt` każdej warstwy, rozdzielczość, sumy kontrolne plików, punkt startu, `status: 'szkic'`;
   - `src/areas/test-1x1.json` – obszar testowy;
-  - `tools/prepare-area.mjs` – wywołuje GDAL i PROJ (Homebrew, tylko przygotowanie, nie w aplikacji): przeliczenie punktu odniesienia WGS84 → EPSG:2180 i zbieżność południków **przez PROJ** (bez własnego przeliczenia – decyzja 6a), zasięg zapytania w EPSG:2180, zwarte siatki NMT i NMPT − NMT, ortofotomapa 0,625 m = jedna tekstura 4000 × 4000 px (ILUSTRACYJNE);
+  - `tools/prepare-area.mjs` – wywołuje GDAL i PROJ (Homebrew, tylko przygotowanie, nie w aplikacji): przeliczenie punktu odniesienia WGS84 → EPSG:2180 i zbieżność południków **przez PROJ** (bez własnego przeliczenia – decyzja 6a), mozaika arkuszy, przycięcie do kwadratu obszaru 1 w EPSG:2180, zwarte siatki NMT i NMPT − NMT na wspólnej siatce 1 m (NMPT 0,5 m → 1 m `-r max`), ortofotomapa 0,625 m = jedna tekstura 4000 × 4000 px (ILUSTRACYJNE);
   - dane: katalog poza gitem (dopisany do `.gitignore`), w repozytorium tylko opis obszaru z sumami kontrolnymi i narzędzie (decyzja 5b);
   - [wiedza/zrodla.md](wiedza/zrodla.md), [wiedza/decyzje.md](wiedza/decyzje.md).
 - Testy automatyczne:
@@ -100,8 +108,12 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 ## e) Dane terenu
 
 - Źródło: Geoportal GUGiK – ortofotomapa, NMT, NMPT; warunki wg stron (21.11.2026): „bezpłatne i możliwe do dowolnego wykorzystania”; nazwy licencji nie szukamy (decyzja z 22.11.2026). Limit WCS 7 km² (strona PL; EN: 10 km²). Adresy WCS – z rozpoznania (krok 1.0, [wiedza/zrodla.md](wiedza/zrodla.md)).
-- Obszar 1: środek 50.155191755, 19.907535648; kwadrat 2,5 × 2,5 km wzdłuż osi siatki EPSG:2180 (decyzja 1a); północ siatki EPSG:2180 (decyzja 2a); punkt startu tymczasowo = punkt odniesienia, „do potwierdzenia” po sprawdzeniu NMPT − NMT (decyzja 8a); układ wysokości PL-EVRF2007-NH.
-- Pobranie: Claude Code przez `curl` – najpierw tylko `GetCapabilities` (decyzja 4a), dane po zgodzie Wojtka. Przechowywanie: poza gitem, opis obszaru z sumami kontrolnymi w repozytorium (decyzja 5b). Przygotowanie: GDAL + PROJ z Homebrew (decyzja 6a).
+- Obszar 1: środek 50.155191755, 19.907535648; kwadrat 2,5 × 2,5 km wzdłuż osi siatki EPSG:2180 (decyzja 1a). Wyliczenie PROJ 9.9.0 (24.11.2026, [wiedza/zrodla.md](wiedza/zrodla.md), sekcja „PROJ – EPSG:2180 i obszar 1”) – **do pliku opisu obszaru `src/areas/przybyslawice.json` (krok 1.1)**; EPSG:2180 tylko jako wartość pochodna, zapis źródłowy – WGS84:
+  - punkt odniesienia: northing 254612.5376, easting 564810.8791;
+  - kwadrat: northing 253362.5376–255862.5376, easting 563560.8791–566060.8791;
+  - narożniki (szer., dł.): północno-zachodni 50.166571462, 19.890243192; północno-wschodni 50.166297842, 19.925253816; południowo-zachodni 50.144082900, 19.889825688; południowo-wschodni 50.143809497, 19.924819899;
+  - zbieżność południków 0,6968° (kurs geograficzny = kurs w siatce + 0,6968°); północ siatki EPSG:2180 (decyzja 2a); punkt startu tymczasowo = punkt odniesienia, „do potwierdzenia” po sprawdzeniu NMPT − NMT (decyzja 8a); układ wysokości PL-EVRF2007-NH.
+- Pobranie: Claude Code przez `curl` – najpierw tylko `GetCapabilities` (decyzja 4a), dane po zgodzie Wojtka; **od 24.11.2026 – arkusze z `url_do_pobrania`** (NMT 2023, NMPT 2023, ortofotomapa standardowa 2024 RGB), nie WCS. Przechowywanie: poza gitem, opis obszaru z sumami kontrolnymi w repozytorium (decyzja 5b). Przygotowanie: GDAL + PROJ z Homebrew (decyzja 6a).
 - Wielkości (wyliczenie): NMT 1 m dla 2,5 km – ok. 2501² ≈ 6,25 mln próbek, ok. 25 MB jako Float32; NMPT – podobnie przy 1 m; ortofotomapa 0,625 m × 4000 px = 2500 m.
 
 ## f) Wartości
@@ -121,6 +133,9 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 | Siatka obrazu terenu – krok | 5 m – ILUSTRACYJNE (decyzja 7) |
 | NMT do obliczeń | 1 m, pełna rozdzielczość (decyzja 7) |
 | Ortofotomapa w aplikacji | 0,625 m = jedna tekstura 4000 × 4000 px – ILUSTRACYJNE (decyzja 7; kafle – P15) |
+| Roczniki warstw obszaru 1 | ortofotomapa standardowa 2024 RGB (piksel 0,25 m), NMT 2023, NMPT 2023 – skorowidze WFS, 24.11.2026 (zrodla.md); decyzje z 24.11.2026 |
+| NMPT – wspólna siatka | 1 m; arkusz b-1-3 (0,50 m) → 1 m `-r max` – decyzja z 24.11.2026 |
+| Zbieżność południków w punkcie odniesienia | 0,69681428° – `proj -V` (PROJ 9.9.0), kontrola `cs2cs` (zrodla.md) |
 | Częstość liczenia odległości od terenu | 10 razy na sekundę – ILUSTRACYJNE (decyzja 7) |
 | Próg wysokości przeszkody z NMPT − NMT | ILUSTRACYJNE (do ustalenia w etapie 3) |
 | Mgła i zasięg kamery dla 2,5 km; rozmiar etykiet mapy w px | ILUSTRACYJNE (etapy 3–4) |

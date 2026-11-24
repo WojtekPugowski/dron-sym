@@ -170,6 +170,26 @@ Odpowiedzi Wojtka z 24.11.2026 na pytania 1–13 planu P5 (mapa i teren) i dodat
 | 24.11.2026 | **Komunikat przy wyborze obszaru 1** o znanym ograniczeniu: dron przenika przez wzniesienia do P9 – treść robocza, do [komunikaty.md](komunikaty.md) (etap 3). | Kursant ma wiedzieć, że teren jest tylko obrazem. | polecenie właściciela, 24.11.2026 |
 | 24.11.2026 | **Etap 1 zaczyna się od samego `GetCapabilities`**; odpowiedzi poza repozytorium (`~/dev/sym_temp/gugik-rozpoznanie/`); bez `GetCoverage` / `GetMap`; bez instalacji GDAL / PROJ. | Kontrola właściciela nad pobieraniem. | polecenie właściciela, 24.11.2026 |
 
+## 24.11.2026 – P5 etap 1 (rozpoznanie usług, skorowidze, arkusze)
+
+Decyzje Wojtka z 24.11.2026 po raportach rozpoznania usług GUGiK i skorowidzów ([zrodla.md](zrodla.md), sekcje „Rozpoznanie usług GUGiK”, „PROJ – EPSG:2180 i obszar 1”, „Skorowidze – obszar 1”, „WCS – zachowanie 24.11.2026”).
+
+| Data | Decyzja | Uzasadnienie | Źródło |
+|---|---|---|---|
+| 24.11.2026 | **Zmiana środowiska:** stary Homebrew dla procesorów Intel usunięty; natywny Homebrew w `/opt/homebrew`; GDAL 3.13.3 z PROJ 9.9.0 zainstalowany przez właściciela. **Decyzja 6a potwierdzona** w pierwotnym brzmieniu: GDAL i PROJ z Homebrew, tylko do przygotowania danych. | Narzędzia do przeliczeń i przygotowania danych. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Rozpoznanie, pyt. 1: GDAL zainstalowany przez właściciela – Claude Code niczego nie instaluje. | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Rozpoznanie, pyt. 2: zgoda na `DescribeFeatureType` i `GetFeature` do trzech skorowidzów WFS (NMT EVRF2007, NMPT EVRF2007, ortofotomapa), wyłącznie w zasięgu obszaru 1. | Lata warstw i arkusze dla obszaru 1. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Rozpoznanie, pyt. 3: ortofotomapa – wybór po skorowidzu; domyślnie wysoka rozdzielczość, standardowa tylko, gdy wysokiej brak w obszarze 1 albo jest wyraźnie starsza – z uzasadnieniem. | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Rozpoznanie, pyt. 4: NMPT – oryginał 0,5 m, przeskalowanie do 1 m lokalnie metodą maksimum (`-r max`), oryginał poza repozytorium. *(uściślone – wiersz „Arkusze, pyt. 5” niżej)* | Nie zaniżać przeszkód. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Rozpoznanie, pyt. 5: rozbieżność lat NMPT – do otwartych kwestii. | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Arkusze, pyt. 1 (wariant b): **NMT i NMPT z arkuszy** (`url_do_pobrania` ze skorowidzów), nie przez WCS. | WCS 24.11.2026: puste odpowiedzi i biały obraz zamiast wysokości; arkusze dają pewność rocznika. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Arkusze, pyt. 2: **NMT – rocznik 2023** (skaning laserowy, para z NMPT 2023 z tych samych nalotów), nie 2024 (zdjęcia lotnicze, `blad_sr_wys` 0,5). | Spójna różnica NMPT − NMT; większa dokładność. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Arkusze, pyt. 3: **ortofotomapa standardowa 2024 RGB, piksel 0,25 m, z arkuszy**; potem mozaika i przeskalowanie do 0,625 m = 4000 × 4000 px (ILUSTRACYJNE). Uzasadnienie wyboru standardowej (pyt. 3 z rozpoznania): ortofotomapa wysokiej rozdzielczości pokrywa cały obszar 1 tylko z 2017 (wyraźnie starsza niż 2024), nowsze roczniki (2021, 2023, 2025) – do 39,9% obszaru (mieszane lata); 0,25 m wystarcza przy 0,625 m. | Jeden rocznik dla całego obszaru. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Arkusze, pyt. 4: **bez ponawiania zapytań WCS.** | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Arkusze, pyt. 5: **NMPT – wspólna siatka 1 m**, tylko arkusze M-34 rocznika 2023 (M-34-64-D-b-1-1 … b-1-4); arkusz 0,5 m (b-1-3) przeskalowany `-r max`; **bez arkuszy miejskich 7.127.\***. NMT – te same arkusze M-34, rocznik 2023. | Jeden rocznik i jedna siatka; arkusze M-34 same pokrywają cały kwadrat. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Arkusze, pyt. 6: dokumentacja punktów 1–2 (PROJ, skorowidze) – osobnym commitem. Przewidywany napis źródła obszaru 1: „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano DD.MM.RRRR” (data – do uzupełnienia przy pobraniu). | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | Kolejne kroki etapu 1: najpierw po jednym arkuszu każdej warstwy (M-34-64-D-b-1-2) z kontrolą; pozostałe arkusze – po zgodzie właściciela. | Kontrola zgodności pliku ze skorowidzem przed pełnym pobraniem. | polecenie właściciela, 24.11.2026 |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -181,13 +201,14 @@ Odpowiedzi Wojtka z 24.11.2026 na pytania 1–13 planu P5 (mapa i teren) i dodat
 | 21.11.2026 | Progi baterii, domyślne limity wysokości i odległości, tryb T – sprawdzenie w aplikacji producenta. | [bsp-4t.md](bsp-4t.md), [tryby-lotu.md](tryby-lotu.md) | otwarte |
 | 21.11.2026 | Zestaw C5 (spadochron): dokumentacja producenta – wyzwalanie, niezależne łącze, minimalna wysokość, prędkość opadania, silniki po wyzwoleniu, komunikaty, MTOM. | [bsp-4t.md](bsp-4t.md), [przepisy.md](przepisy.md) | otwarte |
 | 21.11.2026 | Podstawa prawna FTS: C6 – 2019/945 cz. 17 pkt 5; C5 – 2019/945 cz. 16 – potwierdzić w EUR-Lex. | [przepisy.md](przepisy.md) | otwarte |
-| 21.11.2026 | Geoportal GUGiK: adresy usług WCS – potwierdzić przez GetCapabilities przed pobraniem (wymóg podania źródła i aktualność NMPT – zamknięte decyzjami z 22.11.2026). | [zrodla.md](zrodla.md) | otwarte |
+| 21.11.2026 | Geoportal GUGiK: adresy usług WCS – potwierdzić przez GetCapabilities przed pobraniem (wymóg podania źródła i aktualność NMPT – zamknięte decyzjami z 22.11.2026). | [zrodla.md](zrodla.md) | zamknięte 24.11.2026 – adresy potwierdzone (`GetCapabilities`); NMT i NMPT z arkuszy, nie przez WCS |
 | 21.11.2026 | Profil „4T + zestaw C5” tylko w kategorii szczególnej – potwierdzić podstawę w przepisach. | [przepisy.md](przepisy.md) | otwarte |
 | 21.11.2026 | Strefy obszaru 1: nazwy i typy w punkcie odczytane 22.11.2026; granice, dolne i górne wysokości poszczególnych stref – do uzupełnienia ręcznie przez właściciela (do pliku danych P16 dopiero z granicami). Ograniczenia dla punktu nie są przypisywane do stref (decyzja z 22.11.2026). | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | częściowo zamknięte |
 | 22.11.2026 | Słownik skrótów stref: rozwinięcie „RPA” (KK RPA52) i „DRA-RH” (opis „DRA-RH geozone”) – nie zgadywać. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
 | 22.11.2026 | KK RPA52 – granice (obejmuje część obszaru 1) – do przerysowania ręcznie przez właściciela. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
 | 22.11.2026 | KK RPA52 – warunek „kategoria otwarta, powyżej 100 m AGL” wobec limitu 120 m w kategorii otwartej (w praktyce pas 100–120 m AGL) – do sprawdzenia; zapis jak na mapie. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md), [przepisy.md](przepisy.md) | otwarte |
 | 22.11.2026 | NAVIGATION WARNING FIR EPWW – treść i okres obowiązywania. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
+| 24.11.2026 | **Lata NMPT EVRF2007:** skorowidz WFS ma warstwy 2019–2026, a strona NMPT i decyzja z 22.11.2026 – lata 2018–2021. **Potwierdzone** w obszarze 1: NMPT z lat 2021, 2023, 2025; do symulatora – 2023. Wpis „NMPT EVRF2007, lata 2018–2021” z 22.11.2026 – do aktualizacji przez właściciela. | [zrodla.md](zrodla.md) | otwarte |
 | 22.11.2026 | Punkt kontrolny NMT: teren ok. 306 m n.p.m. (wyliczone z 426 m AMSL − 120 m AGL) – porównać z NMT; możliwa różnica układu wysokości mapy PAŻP względem PL-EVRF2007-NH. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
 | 22.11.2026 | Limit 120 m w kategorii otwartej: brzmienie art. 4 ust. 1 lit. e i UAS.OPEN.010 pkt 3 (105 m, 50 m w poziomie, +15 m, „na wniosek” podmiotu odpowiedzialnego) – odczyt w czacie projektu 22.11.2026 (fragmenty wyników wyszukiwania; kopie: UK, polska kopia załącznika, Transportstyrelsen, ULC). Próg 120 m w streszczeniu EASA FAQ – uproszczenie strony FAQ, nie brzmienie przepisu. | [przepisy.md](przepisy.md) | potwierdzone w kopiach tekstu; EUR-Lex PL – do potwierdzenia |
 | 22.11.2026 | Odczyt „AGL 120 m / AMSL 426 m” jako parametr zapytania mapy PAŻP – interpretacja do sprawdzenia. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |

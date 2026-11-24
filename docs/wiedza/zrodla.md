@@ -63,7 +63,7 @@ Odczyt stron Geoportalu 21.11.2026 (rodzaj źródła: urzędowe – Główny Urz
 | Ortofotomapa | <https://www.geoportal.gov.pl/pl/dane/ortofotomapa-orto/> | „dostępna bezpłatnie do pobrania i możliwa do dowolnego wykorzystania” | moduł „Pobierz dane” (arkusze); WFS skorowidzów `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WFS/Skorowidze`; WCS – adresy na stronie Geoportalu; narzędzie „Pobierz dane z usługi WCS” – maks. 7 km² naraz | przeglądanie (nie do zapisu): WMS/WMTS `…/PZGIK/ORTO/WMS/StandardResolution`, `…/HighResolution`, `…/TrueOrtho`; piksel GUGiK 0,05 m (miasta, cykl 2 lata), 0,10 m (poza miastami, 5 lat) |
 | NMT | <https://www.geoportal.gov.pl/pl/dane/numeryczny-model-terenu-nmt/> | „dostępne bezpłatnie i możliwe do dowolnego wykorzystania” | „Pobierz dane”: siatka ≤ 1 m i 5 m, układy wysokościowe PL-KRON86-NH i PL-EVRF2007-NH; WFS `…/PZGIK/NumerycznyModelTerenuEVRF2007/WFS/Skorowidze` (od 2018); WCS – maks. 7 km² naraz | format arkuszy: Arc/Info GRID; podstawowy model – siatka 1 m × 1 m (rozporządzenie z 16.12.2022, wg strony) |
 | NMPT | <https://www.geoportal.gov.pl/pl/dane/numeryczny-model-pokrycia-terenu-nmpt/> | „dostępne bezpłatnie i możliwe do dowolnego wykorzystania” | „Pobierz dane”: NMPT-PL-KRON86-NH, NMPT-PL-EVRF2007-NH; WMS skorowidzów `…/PZGIK/NMPT/WMS/SkorowidzeWUkladzieEVRF2007`; WCS – maks. 7 km² naraz | **dostępny**; siatka 0,5 m (miasta), 1 m (pozostałe); EVRF2007 – lata 2018–2021 – **wystarcza na start** (decyzja z 22.11.2026; ręczne poprawki przeszkód tylko w wybranych obszarach); brak usług przeglądania |
-| Układ PUWG 1992 (EPSG:2180) | – | – | – | używany w zapytaniach usług GUGiK (przykład na stronie NMT); w projekcie **tylko obliczany wewnętrznie** z WGS84 (decyzja z 22.11.2026); parametry odwzorowania – ze źródła, nie z pamięci (do uzupełnienia) |
+| Układ PUWG 1992 (EPSG:2180) | – | – | – | używany w zapytaniach usług GUGiK (przykład na stronie NMT); w projekcie **tylko obliczany wewnętrznie** z WGS84 (decyzja z 22.11.2026); parametry odwzorowania – z bazy EPSG w PROJ 9.9.0 (GDAL 3.13.3, Homebrew), odczyt 24.11.2026 – sekcja „PROJ – EPSG:2180 i obszar 1” niżej |
 
 Wnioski dla symulatora:
 - Zapis fragmentów i serwowanie statyczne – zgodne z „dowolnym wykorzystaniem” wg stron (21.11.2026). Nazwa licencji i wymóg podania źródła – na stronach nie podano; dalszych poszukiwań teraz nie prowadzić (decyzja z 22.11.2026).
@@ -101,11 +101,60 @@ Skorowidze (źródło lat wykonania warstw dla obszaru – `acquiredYears`), WFS
 | NMPT EVRF2007 | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelPokryciaTerenuEVRF2007/WFS/Skorowidze` | `gugik:SkorowidzNMPT2019` … `gugik:SkorowidzNMPT2026` |
 | Ortofotomapa | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WFS/Skorowidze` | `gugik:SkorowidzOrtofomapy1957` … `gugik:SkorowidzOrtofomapy2026` (pisownia „Ortofomapy” – jak w usłudze) |
 
-- **Rozbieżność:** skorowidz WFS NMPT EVRF2007 ma warstwy z lat 2019–2026, a strona NMPT (24.11.2026) i decyzja z 22.11.2026 podają NMPT EVRF2007 z lat 2018–2021 – do sprawdzenia (zawartość warstw dla obszaru 1).
-- Pola atrybutów skorowidzów (rok, data nalotu, rozdzielczość, link do arkusza) – **do uzupełnienia** (`DescribeFeatureType` / `GetFeature` w zasięgu obszaru 1 – po zgodzie właściciela).
+- **Rozbieżność (potwierdzona 24.11.2026):** skorowidz WFS NMPT EVRF2007 ma warstwy z lat 2019–2026, a strona NMPT (24.11.2026) i decyzja z 22.11.2026 podają NMPT EVRF2007 z lat 2018–2021; w obszarze 1 są NMPT z lat **2021, 2023, 2025** (sekcja „Skorowidze – obszar 1” niżej).
+- Pola atrybutów skorowidzów (`DescribeFeatureType`, 24.11.2026): NMT i NMPT – `godlo`, `akt_rok`, `akt_data`, `asortyment`, `format`, `char_przestrz` (rozdzielczość), `blad_sr_wys`, `blad_sr_syt`, `uklad_xy`, `uklad_h`, `zrodlo_danych`, `czy_ark_wypelniony`, `url_do_pobrania`, `dt_pzgik`, `nr_zglosz`, `modul_archiwizacji`; ortofotomapa – `godlo`, `akt_rok`, `akt_data`, `piksel`, `kolor`, `zrodlo_danych`, `uklad_xy`, `czy_ark_wypelniony`, `url_do_pobrania`, `wlk_pliku_mb`, `dt_pzgik`, `nr_zglosz`, `modul_archiwizacji`.
 - Usługi przeglądania skorowidzów (WMS, ze stron danych): `…/PZGIK/ORTO/WMS/SkorowidzeWgAktualnosci`, `…/PZGIK/ORTO/WMS/SkorowidzeWgRozdzielczosci`, `…/PZGIK/NMT/WMS/SkorowidzeUkladEVRF2007`, `…/PZGIK/NMPT/WMS/SkorowidzeWUkladzieEVRF2007`.
 
-Narzędzia przygotowania (decyzja 6a z 24.11.2026), stan na MacBooku 24.11.2026: Homebrew 7.0.15 (`/usr/local/bin/brew`); `gdalinfo`, `gdalwarp`, `cs2cs`, `projinfo` – **brak**; `brew list --versions gdal proj` – brak (niczego nie instalowano).
+Narzędzia przygotowania (decyzja 6a z 24.11.2026): przy rozpoznaniu (24.11.2026) – Homebrew 7.0.15 dla procesorów Intel (`/usr/local/bin/brew`), GDAL i PROJ – brak. **Po zmianie środowiska przez właściciela (24.11.2026):** natywny Homebrew w `/opt/homebrew`, `gdal 3.13.3_7` (GDAL 3.13.3 „Iowa City”, 13.08.2026 – `gdalinfo --version`) i `proj 9.9.0` (PROJ Rel. 9.9.0, 15.09.2026 – wypis `projinfo`); `gdalinfo`, `gdalwarp`, `gdal_translate`, `projinfo`, `cs2cs` w `/opt/homebrew/bin`.
+
+### PROJ – EPSG:2180 i obszar 1 (24.11.2026)
+
+Źródło definicji EPSG:2180: **baza EPSG w PROJ 9.9.0** (GDAL 3.13.3, Homebrew) – `projinfo EPSG:2180 -o PROJ,WKT2:2019`; kopie wyników poza repozytorium: `~/dev/sym_temp/gugik-rozpoznanie/projinfo-epsg2180-2026-11-24.txt`, `przeliczenie-punktu-2026-11-24.txt`. Liczby niżej – wyłącznie z wyników narzędzi.
+
+| Pozycja | Wartość | Polecenie |
+|---|---|---|
+| Definicja | „ETRS89 / PL-1992”, odwzorowanie „Poland CS92” (Transverse Mercator): `+proj=tmerc +lat_0=0 +lon_0=19 +k=0.9993 +x_0=500000 +y_0=-5300000 +ellps=GRS80` | `projinfo EPSG:2180` |
+| Kolejność osi wg EPSG | 1 – „northing (x)”, 2 – „easting (y)” | `projinfo EPSG:2180` (WKT2, `AXIS … ORDER`) |
+| Kolejność osi w narzędziach | `cs2cs EPSG:4326 EPSG:2180` – wejście szer., dł.; wyjście northing, easting (kolejność EPSG); `gdaltransform` – kolejność tradycyjna: wejście dł., szer.; wyjście easting, northing | jw. |
+| WGS84 → ETRS89 | w PROJ **tożsamość z dokładnością 1 m** („Inverse of ETRS89 to WGS 84 (1) + Poland CS92, 1 m”) | `projinfo -s EPSG:4326 -t EPSG:2180 --summary` |
+| Punkt odniesienia 50.155191755, 19.907535648 | northing **254612.5376**, easting **564810.8791** | `cs2cs -d 4 EPSG:4326 EPSG:2180`; `gdaltransform` – to samo |
+| Kwadrat obszaru 1 (±1250 m wzdłuż osi siatki) | northing 253362.5376–255862.5376, easting 563560.8791–566060.8791 | wyliczenie z punktu odniesienia |
+| Narożniki w WGS84 (szer., dł.) | północno-zachodni 50.166571462, 19.890243192; północno-wschodni 50.166297842, 19.925253816; południowo-zachodni 50.144082900, 19.889825688; południowo-wschodni 50.143809497, 19.924819899 | `cs2cs -d 9 EPSG:2180 EPSG:4326` |
+| Zbieżność południków w punkcie odniesienia | **0,69681428°** (0°41'48.531"); kontrola: odcinek 0,001° na północ geograficzną ma w siatce kierunek −0,696819° | `proj -V` z definicją EPSG:2180; kontrola `cs2cs -d 6` |
+| Konwencja | północ geograficzna leży 0,6968° na zachód od północy siatki: **kurs geograficzny = kurs w siatce + 0,6968°** | wniosek z wyników jw. |
+
+### Skorowidze – obszar 1 (24.11.2026)
+
+`DescribeFeatureType` i `GetFeature` (WFS 2.0.0) do trzech skorowidzów, wyłącznie w prostokącie obszaru 1 (`BBOX` w EPSG:4326 z narożników wyżej); odpowiedzi poza repozytorium: `~/dev/sym_temp/gugik-rozpoznanie/getfeature-2026-11-24/`. Pokrycie kwadratu (6,25 km²) liczone w EPSG:2180 (`ogr2ogr -t_srs EPSG:2180` + SQLite `ST_Intersection`, GDAL 3.13.3): `pokrycie-obszaru1-2026-11-24.txt`, arkusze: `arkusze-obszaru1-2026-11-24.txt`, atrybuty: `atrybuty-nmt-nmpt-2026-11-24.txt` (ten sam katalog). Ortofotomapa – sprawdzone roczniki 1990–2026.
+
+| Warstwa | Roczniki z pełnym pokryciem obszaru 1 | Roczniki częściowe | Uwagi |
+|---|---|---|---|
+| NMT EVRF2007 | 2018, 2019, 2022, **2023**, 2024 | 2021 (39,9%), 2025 (3,78%) | 2023 – „Skaning laserowy”, `blad_sr_wys` 0,10–0,15, 1,00 m; 2024 – „Zdj. lotnicze”, `blad_sr_wys` 0,5, 1,00 m (21.06.2024) |
+| NMPT EVRF2007 | **tylko 2023** | 2021 (39,9%), 2025 (3,78%) | 2023 – „Skaning laserowy”, te same daty nalotu co NMT 2023; arkusze 0,50 m i 1,00 m |
+| Ortofotomapa (piksel ≤ 0,10 m) | tylko 2017 (0,05 m) | 2013 (0,1 m), 2021, 2023 (0,05 m, 39,9%), 2025 (0,05 m, 3,78%) | – |
+| Ortofotomapa (piksel 0,25 m) | 1997 (0,75 m), 2003, 2009, 2015, 2018, 2019, 2022, **2024** | – | 2024 – po dwa obiekty na arkusz: `kolor` = RGB i CIR (21.06.2024) |
+
+Część częściowa (39,9% = arkusze w podziale PL-2000, godła 7.127.11.11, 7.127.11.12, 7.127.11.17 – 91,4 + 156,1 + 1,8 ha w obszarze) pokrywa się z arkuszami 1:10 000 w PUWG 1992 (godła M-34-…). **Arkusze M-34-64-D-b-1-1 … b-1-4 same pokrywają cały kwadrat** (265,9 + 306,7 + 23,6 + 28,8 ha = 625,0 ha). Punkt odniesienia leży w arkuszu **M-34-64-D-b-1-2** (`ST_Contains`).
+
+Arkusze M-34 wybrane do pobrania (decyzje z 24.11.2026 – [decyzje.md](decyzje.md)):
+
+| Godło | NMT 2023 (`char_przestrz`, `akt_data`, `blad_sr_wys`) | NMPT 2023 | Ortofotomapa 2024 RGB (`piksel`) |
+|---|---|---|---|
+| M-34-64-D-b-1-1 | 1,00 m, 18.03.2023, 0,15 | 1,00 m, 18.03.2023 | 0,25 m |
+| M-34-64-D-b-1-2 | 1,00 m, 18.03.2023, 0,15 | 1,00 m, 18.03.2023 | 0,25 m (`wlk_pliku_mb` 38) |
+| M-34-64-D-b-1-3 | 1,00 m, 08.09.2023, 0,1 | **0,50 m**, 08.09.2023 | 0,25 m |
+| M-34-64-D-b-1-4 | 1,00 m, 19.03.2023, 0,15 | 1,00 m, 19.03.2023 | 0,25 m |
+
+Format arkuszy NMT i NMPT wg skorowidza: „ARC/INFO ASCII GRID”, `uklad_xy` arkuszy M-34 – do odczytu z pliku; `uklad_h` – PL-EVRF2007-NH.
+
+### WCS – zachowanie 24.11.2026 (próbne wycinki)
+
+Zapytania `GetCoverage` WCS 1.0.0 (postać jak w przykładach GUGiK; `BBOX` easting, northing; prostokąt 100 × 100 m przy punkcie odniesienia, wyrównany do siatki usługi; adresy: `~/dev/sym_temp/gugik-dane/probne/zapytania-2026-11-24.txt`):
+- NMT `DTM_PL-EVRF2007-NH`, `FORMAT=image/tiff`, 100 × 100 px – **pusta odpowiedź serwera** (`curl: (52) Empty reply from server`);
+- ortofotomapa `Orthoimagery_StandardResolution`, `FORMAT=image/tiff`, 160 × 160 px – **pusta odpowiedź serwera**;
+- NMPT `DSM_PL-EVRF2007-NH`, `FORMAT=image/tiff`, 200 × 200 px – plik GeoTIFF z poprawnym zasięgiem (zgodność kolejności osi `BBOX` potwierdzona: lewy górny róg 564761.343, 254662.669, piksel 0,5 m – `gdalinfo`), ale **3 pasma bajtowe RGB, wszystkie piksele 255 (biały obraz) zamiast wysokości**; SHA-256 `41dcaaf4516d129c96019d56a21f356e85d1c460a68e151f4ed44fdbd42e6c17`.
+
+Zapytań nie ponawiano (decyzja z 24.11.2026); NMT i NMPT – z arkuszy (`url_do_pobrania`), nie przez WCS.
 
 | Strefy geograficzne – PAŻP (dronemap.pansa.pl) | stan | uwagi |
 |---|---|---|
