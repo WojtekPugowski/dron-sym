@@ -55,7 +55,7 @@ const OUT = resolve(opt('--wyjscie', join(REPO, 'public/obszary', AREA_ID)));
 const WRITE_DESC = args.includes('--zapisz-opis');
 const DESC_PATH = join(REPO, 'src/areas', `${AREA_ID}.json`);
 
-const ENV = { ...process.env, GDAL_PAM_ENABLED: 'NO' }; // bez plików .aux.xml obok wyników
+const ENV = { ...process.env, GDAL_PAM_ENABLED: 'NO', GTIFF_SRS_SOURCE: 'EPSG' }; // bez .aux.xml obok wyników; układ GeoTIFF jawnie z rejestru EPSG (nie z kluczy GeoTIFF)
 const run = (cmd, a, o = {}) => execFileSync(cmd, a, { encoding: 'utf8', env: ENV, maxBuffer: 1 << 28, ...o });
 const log = (...m) => console.log(...m);
 const fail = (m) => {

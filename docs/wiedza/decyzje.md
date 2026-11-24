@@ -205,6 +205,24 @@ Odpowiedzi Wojtka z 24.11.2026 na pytania 1–7 raportu z próbnych arkuszy ([zr
 | 24.11.2026 | 7. **Ortofotomapa w aplikacji w JPEG** (jakość – ILUSTRACYJNE). | Mały plik. | polecenie właściciela, 24.11.2026 |
 | 24.11.2026 | **NMPT − NMT: wartości ujemne obcięte do 0**; raport liczby i minimum przed obcięciem (wynik: 234 811 pikseli, minimum -0.92 m). | Wysokość przeszkody nie może być ujemna. | polecenie właściciela, 24.11.2026 |
 
+## 24.11.2026 – P5 etap 1 (zamknięcie)
+
+Wojtek przyjął wyniki przygotowania danych obszaru 1 (24.11.2026). Wybory „do potwierdzenia” 1–6 z raportu – przyjęte.
+
+| Data | Decyzja | Uzasadnienie | Źródło |
+|---|---|---|---|
+| 24.11.2026 | **Wybór 1 – format siatek:** surowe Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka; nazwy `nmt-1m.f32`, `nmt-5m.f32`, `nmpt-minus-nmt-1m.f32`, `orto-0625m.jpg`. | Odczyt jako `ArrayBuffer` w etapie 2. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Wybór 2 – siatka obrazu 5 m** (500 × 500, średnia z 5 × 5 m) **służy tylko do obrazu**; odległość od terenu liczy się z NMT 1 m. Adnotacja: uśrednianie spłaszcza wierzchołki, a siatka trójkątów z punktów środkowych jest o 2,5 m węższa z każdej strony – wrócić w etapie 2/3. | Rozdzielenie obrazu i obliczeń. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Wybór 3 – jakość JPEG ortofotomapy 90** (ILUSTRACYJNE). | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Wybór 4 – styk arkuszy NMPT:** pierwszeństwo natywnych arkuszy 1 m przed przeskalowanym b-1-3 (697 pikseli w kwadracie, różnica ok. 0,7–1,1 m) – znane ograniczenie. | Bez artefaktów przepróbkowania na styku. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Wybór 5 – jeden plik opisu** `src/areas/przybyslawice.json` (sumy arkuszy i plików wynikowych), zgodnie z planem. | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Wybór 6 – układ lokalny obszaru:** początek = punkt odniesienia **50.155191755, 19.907535648** (WGS84, szer., dł.); x – wschód, z – południe, y – w górę (zgodnie z kodem: `src/sim/scene.js:3`, `src/sim/flightModel.js:3` – „x = wschód, y = góra, z = południe”). Wartości EPSG:2180 tylko w sekcji `pochodneEpsg2180`. Przykład z kontroli: przeszkoda 8,24 m w x = 9,1209 m, z = 1,5376 m względem punktu odniesienia. | Jawny zapis początku i osi. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **NMPT b-1-3 `-r max`:** poszerzenie przeszkód do ok. 0,25 m (siatka 0,5 m przesunięta o 0,25 m) – przyjęte, błąd po stronie bezpiecznej; znane ograniczenie. | Nie zaniżać przeszkód. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Styk arkuszy NMT w miejscu B:** na cieniowaniu zmiana faktury (gładsza / drobniejsza) przy skoku wysokości w granicach szumu (0,06–0,10 m) – znane ograniczenie, bez wpływu na siatkę 5 m. | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Ciemny prostokąt w narożniku północno-wschodnim ortofotomapy – werdykt (a), cecha arkusza źródłowego:** ciemny blok lasu na północ od prostej granicy zdjęć w arkuszu źródłowym b-1-2 – linia przy northing ok. 255744,5, easting ok. 565925–566125 (szer., dł.: 50.1652512, 19.9233305 – 50.1652289, 19.9261313; odczyt z podglądu źródła 0,5 m/px, ok. ±1 m); w kwadracie obszar ok. 135 × 120 m (narożniki: 50.1652287, 19.9233301; 50.1652136, 19.9252276; 50.1662975, 19.9252485; 50.1663126, 19.9233509; środek 50.1657631, 19.9242893). Ten sam obszar odczytany bezpośrednio z arkusza (pełna rozdzielczość, bez mozaiki) ma te same średnie RGB co `orto-0625m.tif` i `orto-0625m.jpg`; leży w jednym arkuszu (bez nakładania), bez „brak danych”. Proste krawędzie: południowa – granica zdjęć w źródle, wschodnia i północna – granice kwadratu obszaru 1. Znane ograniczenie; do sprawdzenia przez Wojtka w Geoportalu. | Źródło, nie przetwarzanie. | analiza Claude Code, 24.11.2026; przyjęte przez właściciela |
+| 24.11.2026 | **Narzędzie:** `GTIFF_SRS_SOURCE=EPSG` przy odczycie GeoTIFF (układ z rejestru EPSG, bez ostrzeżeń o EPSG:4258); sumy SHA-256 plików wynikowych bez zmian. | Jawne źródło definicji układu. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Test ręczny:** P5-1 OK, P5-2 OK (Wojtek, 24.11.2026); porównanie wzrokowe (Wojtek + Claude) – zgodne. **Etap 1 P5 zamknięty**; następny – etap 2 (moduł terenu). | – | test ręczny Wojtka, 24.11.2026 |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
