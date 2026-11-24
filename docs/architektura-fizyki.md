@@ -2,7 +2,7 @@
 
 **Cel pliku:** projekt architektury etapu „fizyka 4T” – warstwy kroku symulacji, typy danych, zdarzenia, polecenia instruktora, katalog sytuacji awaryjnych z bramkami dostępności, profile z akcesoriami, wejście, panel instruktora, mapa i teren, parametry i plan wdrożenia. **Dokument – bez implementacji.**
 
-**Stan na 23.11.2026.** Wersja kodu: 1.0.0 (bez zmian). Uwzględnia decyzje właściciela z 21.11.2026, 22.11.2026 i 23.11.2026 ([decyzje.md](wiedza/decyzje.md)).
+**Stan na 24.11.2026.** Wersja kodu: 1.0.0 (bez zmian). Uwzględnia decyzje właściciela z 21.11.2026, 22.11.2026, 23.11.2026 i 24.11.2026 ([decyzje.md](wiedza/decyzje.md)).
 
 Podstawa: `CLAUDE.md`, [docs/wiedza/](wiedza/) – zwłaszcza [decyzje.md](wiedza/decyzje.md), [tryby-lotu.md](wiedza/tryby-lotu.md), [bsp-4t.md](wiedza/bsp-4t.md), [start-ladowanie.md](wiedza/start-ladowanie.md), [komunikaty.md](wiedza/komunikaty.md), [przepisy.md](wiedza/przepisy.md). Odwołania do instrukcji producenta: „instr. s. N” (DJI Matrice 4 Series User Manual v1.0 2025.01); do strony danych technicznych: „spec.”.
 
@@ -269,12 +269,22 @@ interface ExerciseSession {
 }
 
 type ControllerKind = 'rcn1' | 'pad' | 'rcplus2' | 'keyboard';
+// Mapowanie (P4 etap 1, 24.11.2026 – src/input/mapping.js, kreator: src/input/mappingWizard.js).
+// Identyfikator urządzenia z Gamepad API (`gamepad.id`) – wyłącznie w kluczu localStorage
+// („dron-sym.mapping.v1:” + id), nie w obiekcie mapowania, interfejsie ani eksporcie (decyzja z 24.11.2026).
+type MappingElement =
+  | { kind: 'button'; index: number }                          // wartość 0…1 (przycisk, spust cyfrowy lub analogowy)
+  | { kind: 'axis'; index: number; rest: number; full: number }; // oś od spoczynku do pełnego wychylenia → 0…1
+type AxisBinding =
+  | { type: 'axis'; index: number; invert: boolean; min: number; center: number; max: number; deadzone?: number }
+  | { type: 'pair'; plus: MappingElement; minus: MappingElement; deadzone?: number };  // wartość = plus − minus
 interface ControllerMapping {        // wynik kreatora mapowania (pad; ewentualnie RC Plus 2)
-  kind: ControllerKind; deviceId: string;            // z Gamepad API (id urządzenia)
-  axes: Partial<Record<'roll'|'pitch'|'yaw'|'throttle'|'gimbal'|'zoom',
-         { index: number; invert: boolean; min: number; center: number; max: number }>>;
-  buttons: Partial<Record<'modeF'|'modeN'|'modeS'|'rth'|'pause'|'record'|'shutter', number>>;
-  createdAt: string;
+  schema: 1;                         // inny numer → mapowanie odrzucone, kreator od nowa
+  kind: ControllerKind;
+  deadzone: number;                  // 0…0,5; domyślnie 0,05 – ILUSTRACYJNE
+  axes: Partial<Record<'roll'|'pitch'|'yaw'|'throttle'|'gimbal'|'zoom', AxisBinding>>; // roll/pitch/yaw/throttle wymagane
+  buttons: Partial<Record<'switch1'|'switch2'|'switch3'|'fPosition'|'camera', MappingElement>>; // akcje jak klawisze 1/2/3, T, C (P4 etap 2)
+  createdAt: string | null;          // podaje wywołujący (moduł nie czyta zegara)
 }
 ```
 
@@ -654,6 +664,8 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
   - **Po teście ręcznym (23.11.2026):** krok 14 nie przeszedł – przyczyna: `Math.sin/cos/atan2` w Chrome ≠ Node (ostatni bit). Poprawka: deterministyczna matematyka `src/sim/core/dmath.js` w modelu lotu, dziennik **format 2** z rewizją modelu (`meta.modelRevision`), import formatu 1 odrzucany, inna rewizja przy odtwarzaniu – ostrzeżenie ([decyzje.md](wiedza/decyzje.md), 23.11.2026). Krok 14 powtórzony z nowym dziennikiem – zaliczony (rewizja `0602bc3`, 114/114 próbek, skrót końcowy `277a2472`); dziennik wzorcowy z Chrome: `test/fixtures/dziennik-chrome.json` (`test/chrome-log.test.js`). Rewizja modelu = ostatni commit zmieniający pliki symulacji (`tools/model-revision.mjs`), a nie HEAD; przy innej rewizji test wzorcowy jest pomijany z ostrzeżeniem (wariant a).
   - Nie wchodzi w P3: pobieranie dziennika (P13), odtwarzanie w interfejsie (P14), dryf w ATTI (P8), zwalnianie przy ziemi (P9), prędkości „4T” w trybie N (do uzupełnienia).
 - **P4** – Kontrolery: wspólna warstwa wejścia z osią zoomu, kreator mapowania pada, RC-N1 tylko drążki i gimbal, rozpoznanie sposobu podłączenia RC Plus 2.
+  - Plan P4 zaakceptowany 24.11.2026 (odpowiedzi na pytania 1–18 i poprawki – [decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P4”); wykonanie w 4 etapach: (1) wspólna warstwa wejścia i mapowanie, (2) kreator w interfejsie i przyciski pada jako akcje (przez polecenia jak klawisze), (3) zoom (`src/sim/zoom.js`, krok symulacji, nowa rewizja modelu i nowy dziennik wzorcowy z Chrome; HUD „Powiększenie 2,0×”), (4) rozpoznanie RC Plus 2 (wariant po kolejnym teście Wojtka) i dokumentacja. Dziennik zostaje w formacie 2.
+  - **Etap 1 (zrobiony 24.11.2026):** `src/input/mapping.js` (`ControllerMapping` – §2.3; oś analogowa albo para elementów, strefa martwa, localStorage ze schematem 1, osobno dla urządzenia), `src/input/mappingWizard.js` (logika kreatora bez DOM: kroki „+” i „−” każdej osi, wykrycie elementu względem spoczynku – próg 0,5 ILUSTRACYJNE, kolizje, pomijanie kroków opcjonalnych, anulowanie, strefa martwa ustawialna), `src/input/combine.js` (urządzenie + ekran; zoom – większa co do modułu), `src/input/gamepad.js` (odczyt wyłącznie przez mapowanie; stałe mapowanie z 1.0.0 usunięte), `src/input/rcn1-webserial.js` (`zoom: 0`). Pliki symulacji bez zmian – rewizja modelu bez zmian (`0602bc3`). **Stan przejściowy do etapu 2:** pad bez mapowania nie steruje, a kreatora w interfejsie jeszcze nie ma. Brak pada u Wojtka – kreator sprawdzony tylko testami na danych udających pad.
 - **P5** – Mapa i teren: obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 obliczany wewnętrznie), NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR”; **Wymaganie (decyzja z 22.11.2026):** etykiety mapy na ekranie stref mają stały rozmiar, niezależny od powiększenia mapy; scena 1×1 km jako obszar testowy.
 - **P6** – Otoczenie: wiatr stały z podmuchami, światło, GNSS (poziom 0–5), łącze, temperatura, kompas, widoczność.
 - **P7** – Czujniki ze stanem sprawności i nadpisaniem zewnętrznym oraz wybór źródła pozycji GNSS → wizja → ATTI.

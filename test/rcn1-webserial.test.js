@@ -93,7 +93,19 @@ describe('RCN1WebSerial', () => {
     expect(s.counts).toMatchObject({ stick: 1, status: 1 });
     expect(s.crcErrors).toBe(1);
     expect(s.rates['06/01']).toBe(1);
-    expect(rc.getState()).toEqual({ roll: 1, pitch: -1, yaw: 0, throttle: expect.closeTo(0.495, 2), gimbal: 0 });
+    expect(rc.getState()).toEqual({ roll: 1, pitch: -1, yaw: 0, throttle: expect.closeTo(0.495, 2), gimbal: 0, zoom: 0 });
+  });
+
+  it('getState(): RC-N1 nie steruje zoomem – zoom zawsze 0, także przed pierwszą ramką i przy wychylonym CAM (P4)', async () => {
+    const port = new FakePort();
+    rc = new RCN1WebSerial({ calibration: new Calibration({ storage: memStorage() }), serial: new FakeSerial(port) });
+    expect(rc.getState()).toEqual({ roll: 0, pitch: 0, yaw: 0, throttle: 0, gimbal: 0, zoom: 0 });
+    await rc.requestAndConnect();
+    port.push(stickFrame({ RX: 1024, RY: 1024, LX: 1024, LY: 1024, CAM: 1660 }));
+    await tick(10);
+    const st = rc.getState();
+    expect(st.gimbal).toBeCloseTo(1, 5);
+    expect(st.zoom).toBe(0);
   });
 
   it('tryb push: nie wysyła 06/01, pokazuje 06/26 surowo, bez interpretacji drążków', async () => {

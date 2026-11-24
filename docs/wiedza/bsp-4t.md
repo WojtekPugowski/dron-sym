@@ -2,7 +2,7 @@
 
 **Cel pliku:** dane techniczne modelu „4T” używane w symulatorze (`src/profiles.js`, profil `m4t`): osiągi, czujniki, bateria, gimbal, kamery.
 
-**Stan na 23.11.2026.** (dane ze strony spec. – odczyt 21.11.2026; wyszukiwanie prędkości N i pionu T – 23.11.2026)
+**Stan na 24.11.2026.** (dane ze strony spec. – odczyt 21.11.2026; wyszukiwanie prędkości N i pionu T – 23.11.2026; lista „Do sprawdzenia” – poz. 15 z 24.11.2026)
 
 Źródła i skróty w tabelach:
 - **spec.** – strona danych technicznych producenta <https://enterprise.dji.com/matrice-4-series/specs>, odczyt 21.11.2026,
@@ -151,7 +151,7 @@ Profil drona = model + akcesoria (decyzja z 21.11.2026). Zestaw C5: spadochron F
 
 ## Do sprawdzenia w aplikacji na zestawie 4T
 
-**Stan na 22.11.2026.** Lista pytań, na które nie odpowiadają instrukcja ani strona spec.; wpisy przeniesione z tabel i uwag w tym pliku, w [tryby-lotu.md](tryby-lotu.md), [start-ladowanie.md](start-ladowanie.md) i [decyzje.md](decyzje.md) (nie zbierano ich od nowa). Pola ILUSTRACYJNE w panelu ustawień makiety P2 (`makieta-p2.html`) odsyłają do tej sekcji. Strony „s.” – instrukcja, jak wyżej.
+**Stan na 24.11.2026.** Lista pytań, na które nie odpowiadają instrukcja ani strona spec.; wpisy przeniesione z tabel i uwag w tym pliku, w [tryby-lotu.md](tryby-lotu.md), [start-ladowanie.md](start-ladowanie.md) i [decyzje.md](decyzje.md) (nie zbierano ich od nowa). Pola ILUSTRACYJNE w panelu ustawień makiety P2 (`makieta-p2.html`) odsyłają do tej sekcji. Strony „s.” – instrukcja, jak wyżej.
 
 | # | Obszar | Do sprawdzenia | Co wiadomo (źródło) |
 |---|---|---|---|
@@ -169,6 +169,7 @@ Profil drona = model + akcesoria (decyzja z 21.11.2026). Zestaw C5: spadochron F
 | 12 | Telemetria – „0°” na zrzucie | co oznacza wartość „0°” w lewej kolumnie telemetrii (nie przypisano do gimbala – decyzja z 22.11.2026) | instrukcja wymienia „Gimbal Tilt” (s. 61) osobno; przypisanie do „0°” – brak |
 | 13 | Telemetria – jednostki VS i WS | jednostki prędkości pionowej i prędkości wiatru | zrzut nie podpisuje; instrukcja nie podaje (s. 61) |
 | 14 | Telemetria – AMSL (w aplikacji ASL) | układ odniesienia wysokości nad poziomem morza we wskaźniku (np. EGM96) | instrukcja: „Altitude (ASL)” bez opisu (s. 61); w ustawieniach tras „ASL (EGM96)” (s. 85) – przed P12 |
+| 15 | Zoom (dla P4) | zachowanie zoomu: ciągły czy skokowy; progi zmiany obiektywu (szeroki / średni tele / tele); prędkość kółka zoomu; sposób powrotu do 1× | strona spec.: FOV 82° / 35° / 15°, ekw. 24 / 70 / 168 mm, zoom cyfrowy 16×, hybrydowy 112× (sekcja „Kamery” wyżej); instrukcja: kółko zoomu na kontrolerze (s. 10–11); w symulatorze zoom ciągły, progi wyliczone z ekw. ogniskowych i ×2 na sekundę – ILUSTRACYJNE (decyzja z 24.11.2026) |
 
 ## Parametry ilustracyjne w symulatorze (`verified: false`)
 

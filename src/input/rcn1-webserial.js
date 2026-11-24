@@ -287,9 +287,10 @@ export class RCN1WebSerial extends EventTarget {
     return this.raw ? this.calibration.normalizeAll(this.raw) : null;
   }
 
+  /** Mode 2: drążki i gimbal (kółko CAM). RC-N1 nie steruje zoomem – zawsze 0 (decyzja z 21.11.2026). */
   getState() {
     const n = this.getNormalized();
-    return n ? channelsToState(n) : { roll: 0, pitch: 0, yaw: 0, throttle: 0, gimbal: 0 };
+    return n ? { ...channelsToState(n), zoom: 0 } : { roll: 0, pitch: 0, yaw: 0, throttle: 0, gimbal: 0, zoom: 0 };
   }
 
   destroy() {

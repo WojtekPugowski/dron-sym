@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 23.11.2026.**
+**Stan na 24.11.2026.**
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -125,6 +125,18 @@ Odpowiedzi Wojtka z 23.11.2026 na pytania 1–14 planu P3 (plan zaakceptowany; w
 | 23.11.2026 | **Test dziennika wzorcowego z Chrome – wariant (a)** (decyzja Wojtka): `test/fixtures/dziennik-chrome.json` (kopia `~/lot-p3.json` z kroku 14, rewizja `0602bc3`) odtwarzany w każdym `npm test` (`test/chrome-log.test.js`); przy innej rewizji modelu test pominięty z ostrzeżeniem „Dziennik wzorcowy z rewizji X, model w rewizji Y – nagraj nowy wzorzec (docs/test-reczny.md, krok 14)”, przy zgodnej – pełne porównanie. Zgodność Chrome = Node bez wzorca – `test/browser-math.test.js`. **Rewizja modelu = skrót ostatniego commita zmieniającego pliki symulacji** (`src/sim/core`, `src/sim/flightModel.js`, `src/sim/session.js`, `src/profiles.js`, `src/input/gimbal.js`, `src/config.js`; `tools/model-revision.mjs`, test `test/model-revision.test.js`), `-dirty` tylko przy zmianach w tych plikach – commity z dokumentacją i testami nie unieważniają wzorca. | Wzorzec ma pilnować zmian fizyki, a nie każdego commita. | polecenie właściciela, 23.11.2026 |
 | 23.11.2026 | **P3 zaakceptowane** – test ręczny Wojtka, kroki 1–15 OK; krok 14 (kontrola determinizmu) po poprawce dmath – OK: dziennik rewizji `0602bc3`, ziarno 2228299390, 13 643 kroki, 114/114 próbek zgodnych, skrót końcowy `277a2472`, gimbal 38,33°. | – | test ręczny Wojtka, 23.11.2026 |
 
+## 24.11.2026 – P4 (odpowiedzi na pytania planu)
+
+Odpowiedzi Wojtka z 24.11.2026 na pytania 1–18 planu P4 (kontrolery). Wykonanie w 4 etapach; wersja zostaje 1.0.0.
+
+| Data | Decyzja | Uzasadnienie | Źródło |
+|---|---|---|---|
+| 24.11.2026 | **Pytania 1–18 – przyjęte rekomendacje planu P4:** (1) kreator w symulatorze i na stronie testu wejścia, wspólna logika; (2) stałe mapowanie pada usunięte – pad bez mapowania nie steruje; (3) `ControllerMapping` z osią z pary elementów (spusty cyfrowe / analogowe, krzyżak, przyciski); (4) gimbal na padzie – dowolny element z kreatora, kreator blokuje ten sam element dla gimbala i zoomu; (5) przyciski pada: opcjonalnie przełącznik 1 / 2 / 3, pozycja F (T) i kamera (C) jako akcje; (6) zoom „4T” ciągły 1–112× z przełączaniem obiektywów wg ekw. ogniskowych (progi ILUSTRACYJNE); (7) prędkość zoomu: pełne wychylenie = **×2 na sekundę** (ILUSTRACYJNE), tylko tryb „prędkość”; (8) „Mini4” – zoom wyłączony (1×), „do uzupełnienia”; (9) klawisze: **Z – przybliżenie, X – oddalenie**; (10) przyciski ekranowe „+” / „−” na przytrzymanie, bez przycisku „1×”; (11) zoom liczony w krokach symulacji jak gimbal (nowa rewizja modelu i nowy dziennik wzorcowy z Chrome – etap 3); (12) dziennik zostaje w **formacie 2**, bez zapisu rodzaju kontrolera (ewentualny format 3 – P13/P14); (14) termowizja poza P4 – otwarta kwestia bez kroku; (16) makieta P2 bez zmian; (17) zoom z ekranu i z kontrolera – wygrywa wartość większa co do modułu; (18) strefa martwa pada ustawialna w kreatorze, domyślnie 5% (ILUSTRACYJNE). | Plan P4 z 24.11.2026. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Pyt. 13 – RC Plus 2:** rozpoznanie w terminalu (24.11.2026) – macOS **nie widzi** kontrolera (brak nowego urządzenia USB i nowego portu `cu.*`; `cu.Y30` to słuchawki Bluetooth). Do sprawdzenia przez Wojtka: zgoda macOS na akcesorium, kabel tylko do ładowania, tryb USB w systemie Android kontrolera, właściwe złącze. Wybór wariantu (a) panel rozpoznania / (b) nic w kodzie – w etapie 4, po kolejnym teście. | Bez wyniku rozpoznania nie ma podstaw do kodu. | test Wojtka, 24.11.2026 |
+| 24.11.2026 | **Pyt. 15 – brak pada:** Wojtek nie ma obecnie pada. Etapy 1–2 – testy automatyczne na danych udających pad; kroki testu ręcznego z padem – „odłożone – brak pada, do etapu 9 (testy na sprzęcie)”; „kreator nie sprawdzony na sprzęcie” – znane ograniczenie. | Brak sprzętu. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **Poprawki planu P4:** (1) `ZoomController` w `src/sim/zoom.js` (obok `gimbal.js`), w `SIM_PATHS` i pod regułą dmath – etap 3; (2) etap 1 usuwa stałe mapowanie pada, kreator w interfejsie – etap 2: **do tego czasu pad nie steruje (stan przejściowy)**; (3) HUD: etykieta „Powiększenie 2,0×” (polski opis; skrót tylko ze źródła, inaczej „do uzupełnienia”) – etap 3; (4) zachowanie zoomu na liście „Do sprawdzenia w aplikacji na zestawie 4T” ([bsp-4t.md](bsp-4t.md)); (5) przyciski pada jako akcje – przez te same polecenia co klawisze, żeby odtwarzały się z dziennika – etap 2; (6) klucz mapowania w localStorage może zawierać identyfikator urządzenia z Gamepad API (`gamepad.id`), ale ta wartość nie pojawia się w interfejsie ani w eksporcie mapowania (nie ma jej w obiekcie mapowania). | Uwagi Wojtka do planu. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **P4 etap 1 (wspólna warstwa wejścia i mapowanie) – wykonany:** `src/input/mapping.js` (mapowanie, localStorage – schemat 1, osobno dla urządzenia), `src/input/mappingWizard.js` (logika kreatora; próg wykrycia 0,5 – ILUSTRACYJNE), `src/input/combine.js` (urządzenie + ekran), `src/input/gamepad.js` (odczyt wyłącznie przez mapowanie; opis „pad połączony” bez identyfikatora urządzenia – także na stronie testu wejścia), `src/input/rcn1-webserial.js` (`zoom: 0`). Pliki symulacji bez zmian – rewizja modelu `0602bc3`. Podpowiedź pada w `app.js` („prawy spust − lewy spust – gimbal”) nieaktualna do etapu 2. | Etap 1 planu P4. | Claude Code, 24.11.2026 |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -152,6 +164,8 @@ Odpowiedzi Wojtka z 23.11.2026 na pytania 1–14 planu P3 (plan zaakceptowany; w
 | 23.11.2026 | Prędkości „4T” w trybie N (poziomo, wznoszenie, opadanie) i pion w trybie T – brak w instrukcji i na stronie spec.; sprawdzić w aplikacji na zestawie 4T. | [bsp-4t.md](bsp-4t.md), [tryby-lotu.md](tryby-lotu.md) | otwarte |
 | 23.11.2026 | Limity „z akcesoriami” (6/6 m/s) a zestaw C5 – których akcesoriów dotyczą (dokumentacja zestawu C5). | [bsp-4t.md](bsp-4t.md) | otwarte |
 | 23.11.2026 | Sytuacja „Utrata GNSS – automatyczne ATTI”: kategoria otwarta i szczególna – do potwierdzenia przez Wojtka. | [../architektura-fizyki.md](../architektura-fizyki.md) §4.1 | otwarte |
+| 24.11.2026 | Termowizja (kamera termowizyjna „4T”: DFOV 45°, zoom cyfrowy 28× – [bsp-4t.md](bsp-4t.md)) – poza P4; bez numeru kroku P. | [../architektura-fizyki.md](../architektura-fizyki.md) §5 | otwarte |
+| 24.11.2026 | Kreator mapowania i pad zgodny z Nintendo Switch 2 – test na sprzęcie (rozpoznanie w Chrome na macOS, spusty analogowe czy cyfrowe); brak pada – kroki testu ręcznego z padem odłożone do etapu 9 (testy na sprzęcie). | [../test-reczny.md](../test-reczny.md) | otwarte |
 | 23.11.2026 | Komunikat dla pilota przy odrzuconej zmianie pozycji F w locie – brak w źródłach. | [komunikaty.md](komunikaty.md) | nieaktualne – zmiana pozycji F w locie przy F jest przyjmowana, w N/S zmiana ignorowana bez komunikatu (decyzje z 23.11.2026) |
 
 ## Źródła
