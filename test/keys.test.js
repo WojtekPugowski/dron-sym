@@ -102,7 +102,7 @@ describe('klawisze symulatora (C, T, 1/2/3)', () => {
 
   it('app.js obsługuje klawisze przez handleSimKey (bez własnej kopii logiki)', () => {
     const app = readFileSync('src/sim/app.js', 'utf8');
-    expect(app).toContain("import { handleSimKey, fPositionButtons } from './keys.js'");
+    expect(app).toContain("import { handleSimKey, fPositionButtons, createSimActions } from './keys.js'");
     expect(app).toMatch(/handleSimKey\(e, \{[^}]*Digit1: switchAt\(0\)/);
   });
 });
@@ -151,7 +151,7 @@ describe('jedno naciśnięcie = jedna zmiana (przypadek a: odświeżanie interfe
   it('app.js: przyciski odświeżane po każdej klatce ze stanu sesji (syncControls), nie tylko w obsłudze klawisza', () => {
     const app = readFileSync('src/sim/app.js', 'utf8');
     expect(app).toMatch(/session\.advance\(.*\);[\s\S]{0,200}syncControls\(\)/);
-    expect(app).toContain('targetSwitchPos');
+    expect(readFileSync('src/sim/keys.js', 'utf8')).toContain('targetSwitchPos'); // wspólna tabela akcji (klawisze i pad)
     expect(app).toContain('fPositionButtons(session.loop.switchPos, session.loop.fPosition)');
   });
 });

@@ -51,10 +51,16 @@ describe('teksty interfejsu symulatora (P3 etap 3)', () => {
     expect(hints).not.toContain('Tryb 2 (Mode 2)'); // nie mylić z trybami lotu F/N/S
   });
 
-  it('identyfikator pada niewyświetlany: „pad połączony”', () => {
+  it('identyfikator pada niewyświetlany: „pad połączony” (status i podpowiedź z padUi, bez gamepad.id)', () => {
     const app = files['src/sim/app.js'];
-    expect(app).toContain('pad połączony');
+    expect(app).toContain('padStatus(sources.gamepad');
+    expect(app).toContain('padHint(sources.gamepad.mapping');
     expect(app).not.toMatch(/g\.name|\.pad\?*\.id|\.name\b[^\n]*text|text[^\n]*\.name\b/);
+    expect(stripJs(read('src/input/gamepad.js'))).toContain("'pad połączony'");
+    // identyfikator urządzenia (gamepad.id, zwykle z nazwą producenta) tylko jako klucz mapowania – nigdzie w tekstach
+    for (const f of ['src/input/padUi.js', 'src/input/wizardPanel.js', 'src/main.js', 'src/sim/app.js']) {
+      expect(stripJs(read(f)), f).not.toMatch(/(gamepad|\bpad|\bg)\??\.id\b/);
+    }
   });
 
   it('HUD: nazwy trybów – F·A ATTI, F·T niska prędkość, N normalny, S sportowy, Mini4: A ATTI', () => {
@@ -101,5 +107,65 @@ describe('teksty interfejsu symulatora (P3 etap 3)', () => {
     expect(app).toContain("$('category').disabled = locked");
     expect(app).toContain("$('profile').disabled = locked");
     expect(app).toMatch(/!session\.canChangeExercise\(\)/);
+  });
+});
+
+describe('teksty interfejsu pada i kreatora (P4 etap 2)', () => {
+  const pages = {
+    'input-test.html': stripHtml(read('input-test.html')),
+    'src/main.js': stripJs(read('src/main.js')),
+    'src/input/padUi.js': stripJs(read('src/input/padUi.js')),
+    'src/input/wizardPanel.js': stripJs(read('src/input/wizardPanel.js')),
+    'src/input/mappingWizard.js': stripJs(read('src/input/mappingWizard.js')),
+    'src/input/mapping.js': stripJs(read('src/input/mapping.js')),
+    'src/input/gamepad.js': stripJs(read('src/input/gamepad.js')),
+  };
+
+  it('brak nazw producenta w stronie testu wejścia, kreatorze i tekstach pada (kod i teksty bez komentarzy)', () => {
+    for (const [f, code] of Object.entries(pages)) {
+      const text = f.endsWith('.html') ? code : literals(code).join('\n');
+      // strona testu wejścia (main.js) opisuje pilot USB protokołem – nazwy producenta tam nie ma w tekstach widocznych
+      expect(text, f).not.toMatch(forbidden);
+    }
+  });
+
+  it('wejście na obu stronach: „Pad (Gamepad API)” i miejsce na okno kreatora', () => {
+    expect(files['index.html']).toContain('id="pad-controls"');
+    expect(pages['input-test.html']).toContain('id="pad-controls"');
+    expect(pages['input-test.html']).toContain('Pad (Gamepad API)');
+    expect(pages['input-test.html']).not.toMatch(/>Gamepad</);
+  });
+
+  it('okno kreatora: przyciski po polsku – uruchomienie, pominięcie, anulowanie, zapis i usunięcie mapowania, strefa martwa', () => {
+    const w = pages['src/input/wizardPanel.js'];
+    for (const t of ['Usuń mapowanie', 'Pomiń krok', 'Anuluj', 'Zapisz mapowanie', 'Zamknij', 'Strefa martwa [%] (ILUSTRACYJNE)']) expect(w, t).toContain(t);
+    const u = pages['src/input/padUi.js'];
+    for (const t of ['Uruchom kreator mapowania', 'Zmień mapowanie (kreator)', 'pad połączony', 'Pad odłączony – kreator anulowany.']) {
+      expect(u + pages['src/input/gamepad.js'], t).toContain(t);
+    }
+  });
+
+  it('kreator: nazwy celów po polsku, termin obcy w nawiasie; wykryty element numerem', () => {
+    const w = pages['src/input/mappingWizard.js'];
+    for (const t of ['gaz (throttle)', 'obrót (yaw)', 'pochylenie (pitch)', 'przechylenie (roll)', 'powiększenie (zoom)', 'następna kamera']) expect(w, t).toContain(t);
+    expect(w).toContain('przycisk ${c.index}');
+    expect(w).toContain('oś ${c.index}');
+  });
+
+  it('app.js: przyciski pada uruchamiają te same akcje co klawisze (createSimActions), z wykrywaniem zbocza', () => {
+    const app = read('src/sim/app.js');
+    expect(app).toContain('createSimActions({');
+    expect(app).toMatch(/runActions\(padActions\.update\(/);
+    expect(app).toContain('KeyT: toggleFPosition');
+    expect(app).toContain('Digit1: switchAt(0)');
+    // zoom do etapu 3 nie trafia do sesji
+    expect(app).toContain('{ ...device, zoom: 0 }');
+  });
+
+  it('strona testu wejścia pokazuje stan z mapowania (padStatus, padHint) bez identyfikatora urządzenia', () => {
+    const m = pages['src/main.js'];
+    expect(m).toContain('padStatus(gamepad');
+    expect(m).toContain('padHint(gamepad.mapping');
+    expect(m).not.toMatch(/gamepad\.name/);
   });
 });

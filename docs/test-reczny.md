@@ -2,7 +2,7 @@
 
 **Cel pliku:** instrukcja ręcznego sprawdzenia symulatora w przeglądarce. Aktualizowana po każdym kroku P (zasada w `CLAUDE.md`).
 
-**Stan na 23.11.2026.** Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu). Sterowanie: **tylko klawiatura**, bez kontrolera. Przypisania klawiszy odczytane z kodu (plik).
+**Stan na 24.11.2026.** Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 etapy 1–2** (mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania” niżej; zoom – etap 3, pełna sekcja P4 – etap 4). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
 
 ## Uruchomienie (MacBook)
 
@@ -85,6 +85,35 @@ Opcjonalnie: wznoszenie powyżej 120 m nad startem – ostrzeżenie „WYSOKOŚ�
 
 RTH – **nie działa** w tej wersji (brak funkcji; plan: P11).
 
+## Pad i kreator mapowania (P4 etapy 1–2)
+
+**Stan na 24.11.2026.** Pad (Gamepad API) steruje **wyłącznie przez mapowanie z kreatora** – bez osi wpisanych na stałe. Pad bez mapowania nie steruje (status „pad połączony – brak mapowania (wymaga kreatora)”). Kreator jest w panelu **Wejście** symulatora (źródło „Pad (Gamepad API)”) i na stronie testu wejścia (`/input-test.html`) – ta sama logika i to samo okno. Wykryty element jest podawany **numerem** („oś 2”, „przycisk 7”), bez nazwy urządzenia. **Kreator nie sprawdzony na sprzęcie** (brak pada u właściciela – decyzja z 24.11.2026): działa na danych udających pad w testach automatycznych (`test/mapping*.test.js`, `test/pad-ui.test.js`, `test/wizard-panel.test.js`).
+
+Przyciski pada przypisane w kreatorze wykonują **te same akcje co klawisze**: przełącznik pozycja 1 / 2 / 3 (jak klawisze 1 / 2 / 3), pozycja F: T / A (jak klawisz T – tylko przy przełączniku w F), następna kamera (jak klawisz C). Jedno naciśnięcie = jedna zmiana (przytrzymanie nie powtarza). Zoom (spusty, przyciski ekranowe, klawisze Z / X) – **etap 3**; do tego czasu przypisanie zoomu w kreatorze jest zapisywane, ale nie działa.
+
+### Do wykonania TERAZ – bez pada
+
+| # | Krok | Co powinno się stać |
+|---|---|---|
+| P4-1 | **Regresja klawiatury.** Źródło „Klawiatura” (domyślne). Powtórz krok 1, 2, 6, 7, 10 i 11 z sekcji „Kroki testu – symulator (po P3)” (W / S / A / D, strzałki, R / F, **1 / 2 / 3**, **T**, **C**). | Bez zmian względem P3: jedno naciśnięcie **1 / 2 / 3** = jedna zmiana trybu (przycisk i HUD od razu), **T** tylko przy przełączniku w F, **C** zmienia kamerę, przytrzymanie klawisza nie powtarza zmiany. |
+| P4-2 | **Pad – brak urządzenia.** W panelu Wejście wybierz „Pad (Gamepad API)” (bez podłączonego pada). | Status „brak pada – naciśnij dowolny przycisk”; podpowiedź „Podłącz pad i naciśnij dowolny przycisk (wymóg przeglądarki).”; pod nią przycisk „Uruchom kreator mapowania” **nieaktywny**; klawisze W / S / A / D itd. **nie sterują** (źródło to pad). Po powrocie do „Klawiatura” sterowanie działa. |
+| P4-3 | **Strona testu wejścia.** Otwórz `/input-test.html`, wybierz „Pad (Gamepad API)”. | To samo co P4-2 (status, podpowiedź, nieaktywny „Uruchom kreator mapowania”). W karcie „getState() · Mode 2” są pola `zoom` i `akcje` (dla klawiatury i pilota: `+0.000` i „—”). |
+| P4-4 | **RC-N1 – regresja** (jeśli masz pilota). Źródło „Pilot USB (Web Serial)”, „Połącz”, wychylaj drążki i kółko kamery (gimbal). Na stronie testu wejścia obserwuj `zoom`. | Drążki i gimbal działają jak przed P4 (kalibracja bez zmian); `zoom` zawsze **+0.000** (pilot USB nie steruje zoomem). |
+| P4-5 | **Brak nazw producenta.** Przejrzyj panel symulatora, okno kreatora (pole „Uruchom kreator…” i opisy) oraz `/input-test.html` (Cmd+F: „DJI”, „Mavic”, „Matrice”, „RC Plus”). | Nigdzie nie ma nazwy producenta ani modelu; pad opisany wyłącznie jako „pad” („Pad (Gamepad API)”). |
+| P4-6 | **Zapis lotu i determinizm bez zmian.** `npm test` przed testem ręcznym; w razie potrzeby krok 13 (dziennik w konsoli). | Testy zielone, w tym `test/chrome-log.test.js` **nie pominięty** (pliki symulacji bez zmian – rewizja modelu `0602bc3`); dziennik w formacie 2; `inputs` ma `zoom: 0`. Krok 14 nie wymaga powtórzenia. |
+
+### Odłożone – brak pada, do pkt 9 planu działania (testy na sprzęcie)
+
+| # | Krok | Co powinno się stać |
+|---|---|---|
+| P4-7 | **Pad bez mapowania.** Podłącz pad, naciśnij przycisk, wybierz źródło „Pad (Gamepad API)”. | Status „pad połączony – brak mapowania (wymaga kreatora)”, przycisk „Uruchom kreator mapowania” aktywny, dron **nie reaguje** na drążki i spusty. |
+| P4-8 | **Kreator.** „Uruchom kreator mapowania”, puść wszystko, przejdź kroki: gaz, obrót, pochylenie, przechylenie (wymagane), gimbal, zoom i przyciski (opcjonalne – „Pomiń krok”); na gimbal i zoom spróbuj użyć tego samego elementu; „Anuluj”; potem przejdź ponownie i „Zapisz mapowanie”. | Każdy krok pokazuje podpowiedź i „Ostatnio przypisano: … → oś N / przycisk N”; ten sam element dla gimbala i zoomu daje ostrzeżenie o kolizji (krok się nie zmienia); anulowanie nie zmienia zapisanego mapowania; po zapisie pad steruje w Mode 2 (w górę / w prawo = +), podpowiedź w panelu pokazuje przypisania numerami; strefa martwa domyślnie 5% (ILUSTRACYJNE), ustawialna 0–50%. W trakcie kreatora dron nie reaguje na pad. |
+| P4-9 | **Trwałość i usuwanie.** Odśwież stronę, potem „Usuń mapowanie”. | Po odświeżeniu mapowanie zostaje (status „pad połączony”); po „Usuń mapowanie” pad znów nie steruje i wymaga kreatora. |
+| P4-10 | **Przyciski jako akcje.** Przypisz przyciski przełącznika, pozycji F i kamery; w locie naciskaj je, także przytrzymując. | Przełącznik zmienia tryb (jedno naciśnięcie = jedna zmiana); „pozycja F” działa tylko przy przełączniku w F, w N / S nic nie robi; kamera zmienia się raz na naciśnięcie. Te same wpisy w dzienniku co przy klawiszach. |
+| P4-11 | **Odłączenie pada w locie.** Wystartuj padem, odłącz kabel. | Wejście zerowe (dron zawisa jak przy puszczonych drążkach), status „brak pada…”, bez zawieszonych osi; po ponownym podłączeniu przytrzymany przycisk nie uruchamia akcji. |
+| P4-12 | **Pad na stronie testu wejścia** (to samo okno kreatora). | Wykonaj P4-7…P4-9 także na `/input-test.html`; mapowanie wspólne dla obu stron (ten sam pad). |
+
+
 ## Makieta P2
 
 **Stan na 22.11.2026.** Osobna strona **atrapy** interfejsu – bez logiki lotu, bez danych GUGiK, niepodłączona do symulatora. Adres po `npm run dev`: <http://localhost:5173/makieta-p2.html> (port może być inny – podaje go Vite). Sterowanie: tylko mysz. Każdy element ma etykietę „atrapa – logika w Pn” albo „atrapa – brak w planie” (w pasie telemetrii na ekranie lotu – w podpowiedzi po najechaniu na kafelek).
@@ -117,8 +146,9 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 - **Dziennik lotu tylko w pamięci karty** (ostatnie 5 sesji z lotem, ILUSTRACYJNE) – ginie po odświeżeniu strony; dostęp tylko z konsoli (`__sim.logs`, `__sim.logJson(i)`). **Bez pobierania w interfejsie (P13) i bez odtwarzania w interfejsie (P14).**
 - **Kontrola determinizmu odtwarzania** – test, nie funkcja interfejsu; sprawdzona tylko dla dzienników z **Chrome** (Safari i Firefox mogą liczyć funkcje matematyczne inaczej).
 - Wybór kategorii i profilu to stary panel boczny (przeniesienie makiety – etap 6); HUD jak w 1.0.0, tylko z nowymi nazwami trybów – przebudowa w P12.
-- **Zoom** – brak (P4); oś zoomu w dzienniku zawsze 0.
-- Brak RTH, pauzy, zoomu, CSC, baterii, wiatru, czujników, komunikatów 4T.
+- **Zoom** – brak (P4 etap 3); oś zoomu w dzienniku zawsze 0. Przypisanie zoomu w kreatorze pada jest zapisywane, ale do etapu 3 nie działa.
+- **Pad:** bez mapowania nie steruje (stan docelowy – kreator w interfejsie jest od P4 etapu 2); **kreator nie sprawdzony na sprzęcie** (brak pada u właściciela – kroki P4-7…P4-12 odłożone do pkt 9 planu działania).
+- Brak RTH, pauzy, zoomu (etap 3), CSC, baterii, wiatru, czujników, komunikatów 4T.
 - Teren: scena testowa 1×1 km bez georeferencji (obszar 1 Przybysławice – P5).
 - Stałe czasowe, prędkość obrotu i progi startu/lądowania – **ilustracyjne**.
 - Ustawienia (źródło, kategoria, profil, pozycja F, kamera, parametry) są zapamiętywane w przeglądarce (`localStorage`) – po ponownym otwarciu strona wraca do ostatnich ustawień. Wyjątek: pozycja przełącznika trybu (F/N/S, A/N/S) nie jest zapamiętywana – każda nowa sesja startuje w N.
@@ -130,3 +160,4 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 | P1 | nic w przeglądarce – tylko `npm test` (rdzeń niepodłączony do interfejsu) |
 | P2 | makieta interfejsu `/makieta-p2.html` – sekcja „Makieta P2” (kroki 1–10, w tym nakładka szkoleniowa w obu wariantach, etykiety telemetrii i kompas); symulator (`/`) bez zmian – **sprawdzone 22.11.2026 (Wojtek): OK, kroki 1–10** |
 | P3 | symulator (`/`) – sekcja „Kroki testu – symulator (po P3)” (kroki 1–15: kategoria i filtr profili, blokada list w locie, tryby F / N / S i A / N / S, pozycja F i klawisz T, gimbal, dziennik w konsoli, kontrola determinizmu z `test/replay-file.test.js`) – **sprawdzone 23.11.2026 (Wojtek): kroki 1–15 OK; krok 14 po poprawce dmath – OK** (rewizja `0602bc3`, 114/114 próbek, skrót końcowy `277a2472`) |
+| P4 (etapy 1–2) | sekcja „Pad i kreator mapowania” – **kroki P4-1…P4-6 do wykonania teraz** (klawiatura – regresja, pad bez urządzenia, strona testu wejścia, RC-N1 – regresja, brak nazw producenta, determinizm); kroki z padem P4-7…P4-12 – **odłożone, brak pada, do pkt 9 planu działania (testy na sprzęcie)**; zoom i determinizm z zoomem – etapy 3–4 |

@@ -20,7 +20,7 @@
           <label>Wejście
             <select id="source">
               <option value="rc">Pilot USB (Web Serial)</option>
-              <option value="gamepad">Gamepad</option>
+              <option value="gamepad">Pad (Gamepad API)</option>
               <option value="keyboard">Klawiatura</option>
             </select>
           </label>
@@ -42,6 +42,7 @@
           <p class="muted small">Pilot wystawia dwa porty USB – wybierz ten, który odpowiada (dotąd: …NWD13).</p>
         </div>
         <p id="gamepad-info" class="muted small" hidden></p>
+        <div id="pad-controls" hidden></div>
         <p id="keyboard-info" class="muted small" hidden>
           Mode 2: <kbd>W</kbd>/<kbd>S</kbd> throttle, <kbd>A</kbd>/<kbd>D</kbd> yaw, <kbd>↑</kbd>/<kbd>↓</kbd> pitch,
           <kbd>←</kbd>/<kbd>→</kbd> roll, <kbd>R</kbd>/<kbd>F</kbd> gimbal.

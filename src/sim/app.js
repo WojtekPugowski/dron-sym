@@ -7,12 +7,16 @@ import { RCN1WebSerial } from '../input/rcn1-webserial.js';
 import { GamepadSource } from '../input/gamepad.js';
 import { KeyboardSource } from '../input/keyboard.js';
 import { Calibration } from '../input/calibration.js';
+import { ActionTracker, runActions } from '../input/actions.js';
+import { padStatus, padHint } from '../input/padUi.js';
+import { WizardPanel } from '../input/wizardPanel.js';
+import { zeroState } from '../input/mapping.js';
 import {
   PROFILES, SPEC_SOURCE, DEFAULT_F_POSITION, F_POSITIONS, FLIGHT_CATEGORIES, CATEGORY_LABELS,
   regulatorModes, profileOptions, resolveProfile,
 } from '../profiles.js';
 import { FlightSession, sessionStartOptions } from './session.js';
-import { handleSimKey, fPositionButtons } from './keys.js';
+import { handleSimKey, fPositionButtons, createSimActions } from './keys.js';
 import { createWorld } from './scene.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
@@ -143,17 +147,18 @@ $('btn-reconnect').addEventListener('click', async () => {
 $('btn-disconnect').addEventListener('click', () => rc.disconnect().then(renderInput));
 rc.addEventListener('state', renderInput);
 
+// Podpowiedź pada jest generowana z mapowania (padHint – tylko numery elementów, bez identyfikatora urządzenia).
 const HINTS = {
   rc: 'Układ drążków: Mode 2. Kalibracja i odwracanie osi: strona testu wejścia.',
-  gamepad:
-    'Układ drążków: Mode 2: lewy drążek – gaz (throttle) i obrót (yaw), prawy – pochylenie (pitch) i przechylenie (roll); prawy spust − lewy spust (RT − LT) – gimbal.',
   keyboard:
     'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A.',
 };
+const hintText = () => (sourceName === 'gamepad' ? padHint(sources.gamepad.mapping, sources.gamepad.connected) : HINTS[sourceName]);
 
 function renderInput() {
   $('rc-controls').hidden = sourceName !== 'rc';
-  $('input-hint').textContent = HINTS[sourceName];
+  $('input-hint').textContent = hintText();
+  $('pad-controls').hidden = sourceName !== 'gamepad';
   const el = $('input-status');
   let text;
   let cls = '';
@@ -170,9 +175,7 @@ function renderInput() {
     $('btn-reconnect').disabled = !rc.port || rc.connected || rc.state === 'connecting';
     $('btn-disconnect').disabled = !rc.connected;
   } else if (sourceName === 'gamepad') {
-    const g = sources.gamepad;
-    text = g.connected ? 'pad połączony' : 'brak pada – naciśnij przycisk';
-    cls = g.connected ? 'ok' : '';
+    ({ text, cls } = padStatus(sources.gamepad, GamepadSource.supported));
   } else {
     text = 'klawiatura aktywna';
     cls = 'ok';
@@ -180,6 +183,9 @@ function renderInput() {
   el.textContent = text;
   el.className = `status ${cls}`;
 }
+
+// Kreator mapowania pada: okno w panelu wejścia; jedna logika (src/input/padUi.js) także na stronie testu wejścia.
+const padPanel = new WizardPanel({ root: $('pad-controls'), gamepad: sources.gamepad, now: nowIso, onChange: renderInput });
 
 // ---------- UI: kategoria i profil ----------
 for (const c of FLIGHT_CATEGORIES) {
@@ -284,7 +290,6 @@ function showFResult(r) {
     renderModeButtons();
   }
 }
-const toggleFPosition = () => showFResult(session.toggleFPosition());
 for (const b of $('fpos').children) b.addEventListener('click', () => showFResult(session.setFPosition(b.dataset.fpos)));
 
 function renderSpec() {
@@ -311,12 +316,14 @@ function renderSpec() {
 }
 
 // ---------- UI: tryb, kamera, gimbal ----------
-function setSwitch(pos) {
-  if (session.loop.targetSwitchPos !== pos) session.loop.setSwitch(pos); // od następnego kroku, także w locie; jedno naciśnięcie = jeden wpis
-  // przyciski odświeża pętla po kroku, w którym zmiana obowiązuje (frame → syncControls)
-}
+// Klawisze 1 / 2 / 3, T, C i przyciski pada (switch1 / switch2 / switch3, fPosition, camera) wykonują te same akcje
+// (createSimActions) – te same polecenia pętli i te same reguły, więc odtwarzają się z dziennika (P4 etap 2).
+// Przyciski odświeża pętla po kroku, w którym zmiana obowiązuje (frame → syncControls).
+const actions = createSimActions({ session, getModes: () => PROFILES[profileId].modes, nextCamera, onFResult: showFResult });
+const { setSwitch } = actions;
+const toggleFPosition = actions.fPosition;
+const switchAt = (i) => actions[`switch${i + 1}`];
 for (const b of $('modes').children) b.addEventListener('click', () => setSwitch(b.dataset.mode));
-const switchAt = (i) => () => setSwitch(PROFILES[profileId].modes[i]);
 
 function renderCamera() {
   $('btn-camera').textContent = `${CAMERA_LABELS[rig.mode]} → następna`;
@@ -416,13 +423,24 @@ for (const s of document.querySelectorAll('select')) s.addEventListener('change'
 // Wejście czytane raz na klatkę; akumulator i limit nadrabiania (MAX_FRAME_DT = 0,25 s → maks. 30 kroków)
 // w FixedStepClock pętli; w każdym kroku stepTick, potem gimbal z tą samą ramką (session.js).
 // Renderowanie z czasem klatki, bez interpolacji (jak w 1.0.0).
+const padActions = new ActionTracker();
 let last = performance.now();
 let lastUi = 0;
 let shownMode = null;
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.25);
   last = t;
-  session.advance(dt, sources[sourceName].getState());
+  // Pad: kreator w toku wstrzymuje sterowanie i akcje; przyciski pada → akcje (jedno naciśnięcie = jedna zmiana).
+  const device = sourceName === 'gamepad' && padPanel.active ? zeroState() : sources[sourceName].getState();
+  if (sourceName === 'gamepad' && !padPanel.active) {
+    const pad = sources.gamepad;
+    runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), actions);
+  } else {
+    padActions.reset();
+  }
+  padPanel.tick();
+  // zoom do etapu 3 nie jest przekazywany do sesji (oś zoomu w dzienniku zostaje 0)
+  session.advance(dt, { ...device, zoom: 0 });
   const m = model();
   const gimbal = session.gimbal;
   syncControls(); // przyciski i HUD pokazują stan z sesji najpóźniej po kroku, w którym zmiana obowiązuje
@@ -448,7 +466,10 @@ function frame(t) {
   });
   if (t - lastUi > 500) {
     lastUi = t;
-    if (sourceName === 'gamepad') renderInput();
+    if (sourceName === 'gamepad') {
+      renderInput();
+      padPanel.render();
+    }
   }
   requestAnimationFrame(frame);
 }

@@ -4,6 +4,9 @@ import { GamepadSource } from './input/gamepad.js';
 import { KeyboardSource } from './input/keyboard.js';
 import { Calibration, CalibrationSession, AXES, MODE2 } from './input/calibration.js';
 import { GimbalController } from './input/gimbal.js';
+import { padStatus, padHint } from './input/padUi.js';
+import { WizardPanel } from './input/wizardPanel.js';
+import { TARGET_LABELS } from './input/mappingWizard.js';
 import { toHex } from './input/duml.js';
 import { GIMBAL } from './config.js';
 
@@ -94,7 +97,7 @@ function setBar(el, v) {
 
 // --- getState() lista ---
 const stateEls = {};
-for (const k of ['roll', 'pitch', 'yaw', 'throttle', 'gimbal']) {
+for (const k of ['roll', 'pitch', 'yaw', 'throttle', 'gimbal', 'zoom', 'akcje']) {
   const dt = document.createElement('dt');
   dt.textContent = k;
   const dd = document.createElement('dd');
@@ -115,6 +118,7 @@ $('source').addEventListener('change', (e) => {
 function renderSource() {
   $('rc-controls').hidden = sourceName !== 'rc';
   $('gamepad-info').hidden = sourceName !== 'gamepad';
+  $('pad-controls').hidden = sourceName !== 'gamepad';
   $('keyboard-info').hidden = sourceName !== 'keyboard';
   $('serial-warning').hidden = RCN1WebSerial.supported;
   $('btn-calibrate').disabled = sourceName !== 'rc';
@@ -133,9 +137,8 @@ function renderStatus() {
     $('btn-reconnect').disabled = !rc.port || rc.connected || rc.state === 'connecting';
     $('btn-disconnect').disabled = !rc.connected;
   } else if (sourceName === 'gamepad') {
-    text = gamepad.connected ? 'gamepad aktywny' : 'brak gamepada – naciśnij dowolny przycisk';
-    cls = gamepad.connected ? 'ok' : '';
-    $('gamepad-info').textContent = gamepad.name ?? 'Podłącz gamepad i naciśnij przycisk (wymóg przeglądarki).';
+    ({ text, cls } = padStatus(gamepad, GamepadSource.supported));
+    $('gamepad-info').textContent = padHint(gamepad.mapping, gamepad.connected); // z mapowania, bez identyfikatora urządzenia
   } else {
     text = 'klawiatura';
     cls = 'ok';
@@ -143,6 +146,9 @@ function renderStatus() {
   el.textContent = text;
   el.className = `badge ${cls}`;
 }
+
+// Kreator mapowania pada: ta sama logika i to samo okno co w symulatorze.
+const padPanel = new WizardPanel({ root: $('pad-controls'), gamepad, now: () => new Date().toISOString(), onChange: renderStatus });
 
 // --- RC: przyciski ---
 $('btn-connect').addEventListener('click', async () => {
@@ -256,7 +262,10 @@ function frame(t) {
     r.norm.textContent = v === null ? '—' : fmt(v);
     setBar(r.fill, v ?? 0);
   }
-  for (const k in stateEls) stateEls[k].textContent = fmt(state[k]);
+  for (const k in stateEls) if (k !== 'akcje') stateEls[k].textContent = fmt(state[k] ?? 0);
+  const pressed = sourceName === 'gamepad' ? Object.keys(gamepad.getActions()).map((a) => TARGET_LABELS[a]) : [];
+  stateEls.akcje.textContent = pressed.length ? pressed.join(', ') : '—';
+  padPanel.tick();
 
   // gimbal
   const p = gimbal.profile;
@@ -283,7 +292,10 @@ function frame(t) {
       .sort()
       .map(([k, v]) => `${k}: ${v.toFixed(0)} Hz`)
       .join('   ');
-    if (sourceName === 'gamepad') renderStatus();
+    if (sourceName === 'gamepad') {
+      renderStatus();
+      padPanel.render();
+    }
   }
   requestAnimationFrame(frame);
 }

@@ -31,3 +31,34 @@ export function fPositionButtons(switchPos, fPosition) {
   const active = switchPos === 'F';
   return { active, on: { T: active && fPosition === 'T', A: active && fPosition === 'A' }, noteVisible: !active };
 }
+
+/**
+ * Akcje sterowania, wspólne dla klawiszy (1 / 2 / 3, T, C) i przycisków pada (switch1 / switch2 / switch3,
+ * fPosition, camera – P4 etap 2). Jedna tabela = te same polecenia pętli i te same reguły:
+ * - przełącznik: tylko zmiana pozycji (jedno naciśnięcie = jeden wpis w `settings` dziennika), także w locie;
+ * - pozycja F (T / A): tylko przy przełączniku w F i w profilu z pozycją F (inaczej ignorowana – decyzja z 23.11.2026);
+ * - kamera: wybór oglądającego, poza dziennikiem.
+ * Bez DOM i bez własnego stanu – stan jest w sesji.
+ * @param {object} o
+ * @param {import('./session.js').FlightSession} o.session
+ * @param {() => string[]} o.getModes – pozycje przełącznika bieżącego profilu (profile.modes)
+ * @param {() => void} o.nextCamera
+ * @param {(r: { ok: boolean, position: string|null }) => void} [o.onFResult] – po zmianie pozycji F (odświeżenie interfejsu)
+ */
+export function createSimActions({ session, getModes, nextCamera, onFResult = () => {} }) {
+  const setSwitch = (pos) => {
+    if (session.running && session.loop.targetSwitchPos !== pos) session.loop.setSwitch(pos); // od następnego kroku
+  };
+  const switchAt = (i) => () => {
+    const pos = getModes()[i];
+    if (pos) setSwitch(pos);
+  };
+  return {
+    setSwitch,
+    switch1: switchAt(0),
+    switch2: switchAt(1),
+    switch3: switchAt(2),
+    fPosition: () => onFResult(session.toggleFPosition()),
+    camera: () => nextCamera(),
+  };
+}

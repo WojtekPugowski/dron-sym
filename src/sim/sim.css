@@ -130,3 +130,8 @@ select option { background: #1a1f26; }
   .hud-right { display: none; }
   .hud-left { left: 12px; bottom: 12px; min-width: 160px; }
 }
+/* kreator mapowania pada (P4 etap 2) */
+.wizard-box { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.wizard-prompt { margin: 6px 0; font-size: 13px; font-weight: 600; }
+.wizard-box p { margin: 4px 0; }
+.wizard-box [hidden], #pad-controls [hidden] { display: none; }

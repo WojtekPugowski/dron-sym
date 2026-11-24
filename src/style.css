@@ -123,3 +123,11 @@ kbd { font: 11px ui-monospace, Menlo, monospace; padding: 1px 4px; border: 1px s
   header, main { padding-left: 16px; padding-right: 16px; }
   .axes th:nth-child(5), .axes td:nth-child(5) { display: none; }
 }
+
+/* kreator mapowania pada (P4 etap 2) */
+.wizard-box { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; }
+.wizard-prompt { margin: 6px 0; font-weight: 600; }
+.wizard-box p { margin: 4px 0; }
+.wizard-box label { display: inline-flex; gap: 6px; align-items: center; }
+.wizard-box .note { color: var(--warn); }
+.wizard-box [hidden], #pad-controls [hidden] { display: none; }

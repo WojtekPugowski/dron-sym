@@ -37,7 +37,8 @@ export class GamepadSource {
   }
 
   get pad() {
-    const pads = Array.from(this.getGamepads() ?? []).filter(Boolean);
+    // Odłączony pad bywa jeszcze na liście z `connected: false` – nie steruje (bez zawieszonych osi).
+    const pads = Array.from(this.getGamepads() ?? []).filter((p) => p && p.connected !== false);
     return pads.find((p) => p.index === this.index) ?? pads[0] ?? null;
   }
 
