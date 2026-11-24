@@ -197,7 +197,7 @@ describe('zoom w sesji i odtwarzaniu', () => {
   });
 
   it('zoomFromLog: dziennik bez ruchu zoomu (np. wzorzec z P3) → 1×', () => {
-    const log = JSON.parse(readFileSync('test/fixtures/dziennik-chrome.json', 'utf8'));
+    const log = JSON.parse(readFileSync('test/fixtures/dziennik-p3-bez-zoomu.json', 'utf8'));
     expect(log.inputs.every((e) => e.frame.zoom === 0)).toBe(true);
     expect(zoomFromLog(log)).toBe(1);
   });
