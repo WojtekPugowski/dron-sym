@@ -52,10 +52,11 @@ describe('sesja – pętla i gimbal na krok symulacji', () => {
     expect(JSON.stringify(snap)).not.toContain(String(s.gimbal.pitch));
   });
 
-  it('zoom = 0 do P4 (nie wpływa na sesję), wejście bez zoomu', () => {
+  it('wejście bez zoomu → oś zoomu 0 w dzienniku, krotność 1× (P4 etap 3 – test/zoom.test.js)', () => {
     const s = newSession();
     s.stepTick({ throttle: 1 });
     expect(s.loop.log.inputs[0].frame.zoom).toBe(0);
+    expect(s.zoom.factor).toBe(1);
   });
 
   it('limit nadrabiania: maks. 30 kroków na klatkę (MAX_FRAME_DT = 0,25 s)', () => {

@@ -9,12 +9,12 @@ import { PROFILES } from '../src/profiles.js';
 import { importLog } from '../src/sim/core/flightLog.js';
 import { replay } from '../src/sim/core/loop.js';
 import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
-import { gimbalFromLog } from '../src/sim/session.js';
+import { gimbalFromLog, zoomFromLog } from '../src/sim/session.js';
 
 const path = process.env.DZIENNIK?.replace(/^~(?=\/|$)/, homedir());
 
 describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
-  it('skrót każdej próbki (co 120 kroków) i skrót końcowy zgodne z zapisem; kąt gimbala', () => {
+  it('skrót każdej próbki (co 120 kroków) i skrót końcowy zgodne z zapisem; kąt gimbala i powiększenie', () => {
     const log = importLog(readFileSync(path, 'utf8')); // format 1 – błąd z komunikatem (od formatu 2)
     const r = replay(log, { profiles: PROFILES });
     const { meta, end } = log;
@@ -31,10 +31,13 @@ describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
     if (end) console.log(`Skrót końcowy: oczekiwany ${end.hash}, otrzymany ${r.finalHash}`);
     else console.log('Dziennik bez zakończenia (brak end) – porównano tylko próbki.');
     const compared = r.loop.log.samples.filter((s) => log.samples.some((x) => x.t === s.t)).length;
-    console.log(`Porównane próbki: ${compared} z ${log.samples.length}; kąt gimbala po odtworzeniu: ${gimbalFromLog(log)}°`);
+    const zoom = zoomFromLog(log);
+    console.log(`Porównane próbki: ${compared} z ${log.samples.length}; kąt gimbala po odtworzeniu: ${gimbalFromLog(log)}°; powiększenie po odtworzeniu: ${zoom}×`);
     expect(r.mismatches).toEqual([]);
     if (end) expect(r.finalHash).toBe(end.hash);
     expect(compared).toBe(log.samples.length);
     expect(Number.isFinite(gimbalFromLog(log))).toBe(true);
+    expect(zoom).toBeGreaterThanOrEqual(1);
+    expect(zoom).toBeLessThanOrEqual(PROFILES[meta.exercise.profileId].camera.zoomMax);
   });
 });

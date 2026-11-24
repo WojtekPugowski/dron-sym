@@ -7,13 +7,17 @@
 // - Gimbal (src/input/gimbal.js) jest poza stanem symulacji: kąt liczony w każdym kroku PO stepTick,
 //   z tą samą ramką wejścia i krokiem DT – zależy wyłącznie od strumieni `inputs` i `settings`
 //   (gimbalMode), więc odtwarzanie odtwarza widok kamery (decyzja P1 nr 8).
+// - Powiększenie (zoom, src/sim/zoom.js – P4 etap 3) – jak gimbal: poza stanem symulacji, liczone w każdym kroku
+//   PO gimbalu, z osi `zoom` tej samej ramki; start każdej sesji (reset, zmiana profilu lub kategorii) – 1×;
+//   odtwarzanie: zoomFromLog.
 // - Rodzaj kamery (pościgowa / z drona / pilot) nie jest zapisywany – to wybór oglądającego.
 
 import { DT } from './flightModel.js';
 import { SimLoop, normalizeFrame } from './core/loop.js';
 import { exportLog } from './core/flightLog.js';
 import { GimbalController } from '../input/gimbal.js';
-import { gimbalProfiles } from '../profiles.js';
+import { PROFILES, gimbalProfiles } from '../profiles.js';
+import { ZoomController } from './zoom.js';
 
 /** Ile ostatnich dzienników trzymać w pamięci karty – ILUSTRACYJNE (decyzja z 23.11.2026). */
 export const KEEP_LOGS = 5;
@@ -25,6 +29,10 @@ const hasFlight = (log) => log.events.some((e) => e.type === 'lot.start');
 
 function makeGimbal(profileId, mode) {
   return new GimbalController({ profiles: gimbalProfiles(), profile: profileId, mode });
+}
+
+function makeZoom(profiles, profileId) {
+  return new ZoomController(profiles[profileId]?.camera);
 }
 
 /**
@@ -49,6 +57,8 @@ export class FlightSession {
     this.logs = [];
     this.loop = null;
     this.gimbal = null;
+    /** Powiększenie kamery gimbala (ZoomController) – `zoom.factor`. */
+    this.zoom = null;
   }
 
   /**
@@ -61,6 +71,7 @@ export class FlightSession {
     if (this.loop && !this.loop.finished) this.finish(end);
     this.loop = new SimLoop({ profiles: this.profiles, areaId: DEFAULT_AREA, ...o });
     this.gimbal = makeGimbal(o.profileId, this.loop.gimbalMode);
+    this.zoom = makeZoom(this.profiles, o.profileId); // każda sesja od 1×
     return this.loop;
   }
 
@@ -68,12 +79,13 @@ export class FlightSession {
     return !!this.loop && !this.loop.finished;
   }
 
-  /** Jeden krok: model, potem gimbal z tą samą ramką. */
+  /** Jeden krok: model, potem gimbal i powiększenie z tą samą ramką. */
   stepTick(input) {
     const frame = normalizeFrame(input);
     this.loop.stepTick(frame);
     this.gimbal.setMode(this.loop.gimbalMode); // zmiana trybu gimbala obowiązuje od tego samego kroku co w dzienniku
     this.gimbal.update(frame.gimbal, DT);
+    this.zoom.update(frame.zoom, DT);
     return frame;
   }
 
@@ -159,4 +171,20 @@ export function gimbalFromLog(log) {
     g.update(frame.gimbal, DT);
   }
   return g.pitch;
+}
+
+/**
+ * Krotność powiększenia odtworzona z dziennika: ramki `inputs` (oś `zoom`), krok DT, ta sama kolejność co
+ * w FlightSession.stepTick, start 1×. Zwraca krotność po ostatnim kroku.
+ */
+export function zoomFromLog(log, profiles = PROFILES) {
+  const z = makeZoom(profiles, log.meta.exercise.profileId);
+  const endTick = log.end?.tick ?? Math.max(0, ...log.inputs.map((e) => e.t), ...log.settings.map((e) => e.t));
+  const inputs = new Map(log.inputs.map((e) => [e.t, e.frame]));
+  let frame = normalizeFrame();
+  for (let t = 1; t <= endTick; t++) {
+    if (inputs.has(t)) frame = inputs.get(t);
+    z.update(frame.zoom, DT);
+  }
+  return z.factor;
 }

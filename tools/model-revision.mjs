@@ -4,11 +4,12 @@
 // zmiany (także nowe pliki). Bez gita – „nieznana”. Używa tylko git z wiersza poleceń (bez pakietów).
 import { execFileSync } from 'node:child_process';
 
-/** Pliki, od których zależy stan symulacji lub porównywany kąt gimbala (importy rdzenia i modelu). */
+/** Pliki, od których zależy stan symulacji lub porównywany kąt gimbala i powiększenie (importy rdzenia i modelu). */
 export const SIM_PATHS = [
   'src/sim/core',
   'src/sim/flightModel.js',
   'src/sim/session.js',
+  'src/sim/zoom.js',
   'src/profiles.js',
   'src/input/gimbal.js',
   'src/config.js',

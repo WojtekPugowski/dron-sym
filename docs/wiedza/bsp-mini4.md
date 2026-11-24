@@ -2,7 +2,7 @@
 
 **Cel pliku:** dane techniczne modelu „Mini4” używane w symulatorze (`src/profiles.js`, profil `mini4pro`): osiągi, czujniki, bateria, gimbal, kamery.
 
-**Stan na 22.11.2026.** Wartości ze specyfikacji – stan na 20.11.2026.
+**Stan na 24.11.2026.** Wartości ze specyfikacji – stan na 20.11.2026; zoom – „do uzupełnienia” (24.11.2026).
 
 > Wartości oznaczone „specyfikacja producenta” zostały podane przez właściciela projektu jako dane ze specyfikacji producenta (w kodzie: komentarz „DJI specs, stan 20.11.2026”). Nie były niezależnie sprawdzane w dokumencie producenta – link do uzupełnienia.
 
@@ -34,6 +34,7 @@ Wiersze „Maks. pochylenie” i „Maks. prędkość wiatru” nie zależą od 
 | Parametr | Wartość | Źródło | `verified` | Stan na |
 |---|---|---|---|---|
 | FOV | 82,1° | specyfikacja producenta | true | 20.11.2026 |
+| Zoom (zakres, obiektywy, sposób przełączania) | do uzupełnienia – w symulatorze zoom wyłączony, stałe 1× (decyzja z 24.11.2026) | | | 24.11.2026 |
 | Pozostałe parametry kamery | do uzupełnienia | | | |
 
 Założenie w kodzie (`ilustracyjne`): FOV traktowany jako kąt po przekątnej kadru – do potwierdzenia w specyfikacji.

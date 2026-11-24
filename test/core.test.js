@@ -440,6 +440,7 @@ describe('reguła determinizmu w kodzie symulacji', () => {
     ...readdirSync('src/sim/core').filter((f) => f.endsWith('.js')).map((f) => join('src/sim/core', f)),
     'src/sim/flightModel.js',
     'src/sim/session.js',
+    'src/sim/zoom.js',
   ];
   const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   for (const f of files) {
@@ -450,7 +451,8 @@ describe('reguła determinizmu w kodzie symulacji', () => {
   }
 
   // Decyzja z 23.11.2026: w symulacji tylko dmath (Math.sin/cos/atan2 różnią się między Chrome a Node).
-  // Obejmuje też pliki wpływające na stan lub porównywany kąt gimbala (src/input/gimbal.js, src/profiles.js).
+  // Obejmuje też pliki wpływające na stan lub porównywany kąt gimbala (src/input/gimbal.js, src/profiles.js)
+  // i powiększenie (src/sim/zoom.js – P4 etap 3).
   const mathFiles = [...files, 'src/input/gimbal.js', 'src/profiles.js'];
   const FORBIDDEN_MATH = /Math\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log1p|log2|log10|hypot|pow|cbrt)\b|\*\*/;
   for (const f of mathFiles) {

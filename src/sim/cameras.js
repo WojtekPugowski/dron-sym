@@ -30,8 +30,12 @@ export class CameraRig {
     return this.mode;
   }
 
-  /** FOV z profilu (zakładamy przekątną kadru) → pionowy FOV three.js. */
+  /**
+   * FOV kamery „Gimbal (z drona)” (zakładamy przekątną kadru) → pionowy FOV three.js. Wywoływane co klatkę
+   * z FOV wynikającym z powiększenia (zoomOptics – P4 etap 3); kamery pościgowa i pilota bez zmian.
+   */
   setFov(diagDeg) {
+    if (diagDeg === this.fovDiag) return;
     this.fovDiag = diagDeg;
     this._applyFov();
   }

@@ -161,8 +161,10 @@ describe('teksty interfejsu pada i kreatora (P4 etap 2)', () => {
     expect(app).toContain("if (sourceName === 'gamepad' && !padPanel.blocksPad)");
     expect(app).toContain('KeyT: toggleFPosition');
     expect(app).toContain('Digit1: switchAt(0)');
-    // zoom do etapu 3 nie trafia do sesji
-    expect(app).toContain('{ ...device, zoom: 0 }');
+    // zoom (P4 etap 3): pad + klawisze Z / X + przyciski ekranowe, przy każdym źródle; większa co do modułu
+    expect(app).not.toContain('{ ...device, zoom: 0 }');
+    expect(app).toContain('session.advance(dt, combineInputs(device, { zoom: auxZoom }));');
+    expect(app).toContain('sources.keyboard.getState().zoom');
   });
 
   it('strona testu wejścia pokazuje stan z mapowania (padStatus, padHint) bez identyfikatora urządzenia', () => {
@@ -170,5 +172,28 @@ describe('teksty interfejsu pada i kreatora (P4 etap 2)', () => {
     expect(m).toContain('padStatus(gamepad');
     expect(m).toContain('padHint(gamepad.mapping');
     expect(m).not.toMatch(/gamepad\.name/);
+  });
+});
+
+describe('powiększenie (zoom) w interfejsie (P4 etap 3)', () => {
+  it('przyciski ekranowe „+” / „−” na przytrzymanie, bez „1×”; klawisze Z / X w nagłówku i podpowiedzi', () => {
+    const html = files['index.html'];
+    expect(html).toContain('Powiększenie (zoom)');
+    expect(html).toContain('data-zoom="1"');
+    expect(html).toContain('data-zoom="-1"');
+    expect(html).toContain('(Z / X)');
+    expect(html).not.toMatch(/>\s*1×\s*</);
+    const app = read('src/sim/app.js');
+    expect(app).toContain("'pointerdown'");
+    expect(app).toMatch(/pointerup.*pointercancel/);
+    expect(app).toContain('Z/X – powiększenie');
+  });
+
+  it('FOV z powiększenia tylko dla kamery „Gimbal (z drona)”; HUD dostaje krotność i obiektyw', () => {
+    const app = read('src/sim/app.js');
+    expect(app).toContain('rig.setFov(optics.fovDiagDeg)');
+    expect(app).toContain('zoom: { factor: zoom.factor, enabled: zoom.enabled, lensId: optics.lensId }');
+    const cams = read('src/sim/cameras.js');
+    expect(cams).toMatch(/_applyFov\(\) \{\s*this\.fpv\.fov =/);
   });
 });

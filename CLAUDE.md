@@ -32,10 +32,10 @@ Symulator w przeglądarce (HTTPS) do nauki latania i sprawdzania wiedzy kursanta
 - Architektura fizyki i plan etapów: docs/architektura-fizyki.md.
 
 ## Architektura
-- src/input/ – wejście: pilot USB (Web Serial, protokół DUML), gamepad, klawiatura; kalibracja; gimbal. Wspólny interfejs getState() → {roll, pitch, yaw, throttle, gimbal}, Mode 2.
-- src/sim/ – model lotu (stały krok 120 Hz), scena three.js, kamery, HUD, app.js.
+- src/input/ – wejście: pilot USB (Web Serial, protokół DUML), pad (Gamepad API – wyłącznie przez mapowanie z kreatora: mapping.js, mappingWizard.js, padUi.js), klawiatura; kalibracja; gimbal; łączenie z ekranem (combine.js). Wspólny interfejs getState() → {roll, pitch, yaw, throttle, gimbal, zoom}, Mode 2 (RC-N1: zoom zawsze 0).
+- src/sim/ – model lotu (stały krok 120 Hz), powiększenie kamery gimbala (zoom.js – poza stanem symulacji, jak gimbal), scena three.js, kamery, HUD, app.js.
 - src/sim/core/ – rdzeń deterministyczny (P1): pętla z numerem kroku jako jedynym zegarem, generator z ziarnem (xorshift32), szyna zdarzeń, kolejka poleceń, dziennik JSON i odtwarzanie, skrót stanu, interfejs transportu. W kodzie symulacji zakaz Math.random, Date.now, performance.now, new Date (test w test/core.test.js).
-- Matematyka w symulacji tylko z src/sim/core/dmath.js (sin, cos, atan2, exp, hypot – wynik bitowo ten sam w Chrome i Node). Zakaz Math.sin/cos/tan/atan/atan2/exp/log/hypot/pow i ** w src/sim/core/, flightModel.js, session.js, src/input/gimbal.js, src/profiles.js (test w test/core.test.js); renderowanie i HUD bez ograniczeń. Nowa funkcja matematyczna potrzebna w modelu → dopisz ją do dmath (tylko + − × ÷, Math.sqrt, Math.abs, Math.floor), z testem dokładności. Zmiana wyników modelu lub pól dziennika = nowy numer formatu dziennika (LOG_FORMAT).
+- Matematyka w symulacji tylko z src/sim/core/dmath.js (sin, cos, atan2, exp, hypot – wynik bitowo ten sam w Chrome i Node). Zakaz Math.sin/cos/tan/atan/atan2/exp/log/hypot/pow i ** w src/sim/core/, flightModel.js, session.js, src/sim/zoom.js, src/input/gimbal.js, src/profiles.js (test w test/core.test.js; te pliki i src/config.js wyznaczają rewizję modelu – tools/model-revision.mjs); renderowanie i HUD bez ograniczeń. Nowa funkcja matematyczna potrzebna w modelu → dopisz ją do dmath (tylko + − × ÷, Math.sqrt, Math.abs, Math.floor), z testem dokładności. Zmiana wyników modelu lub pól dziennika = nowy numer formatu dziennika (LOG_FORMAT).
 - src/profiles.js – profile BSP (dane z docs/wiedza/bsp-*.md).
 - tools/rcn1_probe.py – narzędzie diagnostyczne pilota (pyserial).
 - Strony: index.html (symulator), input-test.html (test wejścia).

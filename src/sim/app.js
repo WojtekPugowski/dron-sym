@@ -11,6 +11,8 @@ import { ActionTracker, runActions } from '../input/actions.js';
 import { padStatus, padHint } from '../input/padUi.js';
 import { WizardPanel } from '../input/wizardPanel.js';
 import { zeroState } from '../input/mapping.js';
+import { combineInputs } from '../input/combine.js';
+import { zoomOptics } from './optics.js';
 import {
   PROFILES, SPEC_SOURCE, DEFAULT_F_POSITION, F_POSITIONS, FLIGHT_CATEGORIES, CATEGORY_LABELS,
   regulatorModes, profileOptions, resolveProfile,
@@ -149,9 +151,9 @@ rc.addEventListener('state', renderInput);
 
 // Podpowiedź pada jest generowana z mapowania (padHint – tylko numery elementów, bez identyfikatora urządzenia).
 const HINTS = {
-  rc: 'Układ drążków: Mode 2. Kalibracja i odwracanie osi: strona testu wejścia.',
+  rc: 'Układ drążków: Mode 2. Kalibracja i odwracanie osi: strona testu wejścia. Powiększenie: klawisze Z / X albo przyciski ekranowe.',
   keyboard:
-    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A.',
+    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, Z/X – powiększenie (przybliż / oddal), 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A.',
 };
 const hintText = () => (sourceName === 'gamepad' ? padHint(sources.gamepad.mapping, sources.gamepad.connected) : HINTS[sourceName]);
 
@@ -384,6 +386,18 @@ $('btn-params-reset').addEventListener('click', () => {
   renderParams({ ...PROFILES[profileId].params });
 });
 
+// ---------- powiększenie: przyciski ekranowe „+” / „−” (przytrzymanie = ciągły zoom, bez „1×”) ----------
+let screenZoom = 0;
+for (const b of $('zoom-buttons').children) {
+  const v = Number(b.dataset.zoom);
+  b.addEventListener('pointerdown', (e) => {
+    screenZoom = v;
+    b.setPointerCapture?.(e.pointerId);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { if (screenZoom === v) screenZoom = 0; });
+}
+addEventListener('blur', () => { screenZoom = 0; });
+
 // ---------- reset, panel, klawisze ----------
 function reset() {
   startSession(); // zamyka sesję (dziennik, gdy był start) i zaczyna nową na punkcie startu (przełącznik w N)
@@ -440,8 +454,10 @@ function frame(t) {
     padActions.reset();
   }
   padPanel.tick();
-  // zoom do etapu 3 nie jest przekazywany do sesji (oś zoomu w dzienniku zostaje 0)
-  session.advance(dt, { ...device, zoom: 0 });
+  // Zoom: urządzenie (pad), klawisze Z / X i przyciski ekranowe „+” / „−” – przy każdym źródle wejścia
+  // (RC-N1: tylko ekran i klawiatura); wygrywa wartość większa co do modułu (combine.js).
+  const auxZoom = combineInputs({ zoom: sources.keyboard.getState().zoom }, { zoom: screenZoom }).zoom;
+  session.advance(dt, combineInputs(device, { zoom: auxZoom }));
   const m = model();
   const gimbal = session.gimbal;
   syncControls(); // przyciski i HUD pokazują stan z sesji najpóźniej po kroku, w którym zmiana obowiązuje
@@ -453,6 +469,9 @@ function frame(t) {
 
   const scale = PROFILES[profileId].visualScale;
   world.updateDrone(m, scale, dt);
+  const zoom = session.zoom;
+  const optics = zoomOptics(PROFILES[profileId].camera, zoom.factor);
+  rig.setFov(optics.fovDiagDeg); // tylko kamera „Gimbal (z drona)”
   rig.update(m, gimbal.pitch, scale, world.drone.cameraOffset, dt);
   renderer.render(world.scene, rig.active);
 
@@ -460,6 +479,7 @@ function frame(t) {
     telemetry: m.telemetry(),
     gimbalPitch: gimbal.pitch,
     gimbalError: gimbal.error,
+    zoom: { factor: zoom.factor, enabled: zoom.enabled, lensId: optics.lensId },
     profileId,
     profileLabel: PROFILES[profileId].label,
     cameraLabel: CAMERA_LABELS[rig.mode],

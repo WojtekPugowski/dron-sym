@@ -56,8 +56,8 @@ describe('klawiatura – skróty przeglądarki (błąd z testu ręcznego 23.11.2
   it('klawisze sterowania dronem z modyfikatorem też są ignorowane (Cmd+W, Cmd+S, Cmd+A)', () => {
     const t = fakeTarget();
     const kb = new KeyboardSource({ target: t });
-    for (const code of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp']) expect(t.fire('keydown', { code, metaKey: true }).defaultPrevented).toBe(false);
-    expect(kb.getState()).toEqual({ roll: 0, pitch: 0, yaw: 0, throttle: 0, gimbal: 0 });
+    for (const code of ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'KeyZ', 'KeyX']) expect(t.fire('keydown', { code, metaKey: true }).defaultPrevented).toBe(false);
+    expect(kb.getState()).toEqual({ roll: 0, pitch: 0, yaw: 0, throttle: 0, gimbal: 0, zoom: 0 });
   });
 });
 

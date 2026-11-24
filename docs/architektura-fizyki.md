@@ -409,7 +409,7 @@ Na podstawie `FlightLog`: oś czasu (zdarzenia, polecenia, komunikaty, moment za
 | Klawiatura | – | jak w 1.0.0 | awaryjnie |
 | Ekran | – | zoom, F/N/S, RTH, pauza, ustawienia, potwierdzenia (bez nagrywania, migawki i ustawień ekspozycji – decyzja z 22.11.2026) | funkcjonalnie wg kontrolera 4T (instr. s. 10–11), własny wygląd, bez nazw i grafiki producenta |
 
-**Zoom to oś wejścia** (`InputFrame.zoom`), niezależna od urządzenia: ekran, spusty pada, pokrętło RC Plus 2 (do sprawdzenia na sprzęcie). Zakresy kamer – [bsp-4t.md](wiedza/bsp-4t.md) (FOV 82° / 35° / 15°, zoom cyfrowy 16×, hybrydowy 112×, termowizja 28×). Przełączanie kamer i przebieg zoomu – do ustalenia.
+**Zoom to oś wejścia** (`InputFrame.zoom`), niezależna od urządzenia: ekran, spusty pada, pokrętło RC Plus 2 (do sprawdzenia na sprzęcie). Zakresy kamer – [bsp-4t.md](wiedza/bsp-4t.md) (FOV 82° / 35° / 15°, zoom cyfrowy 16×, hybrydowy 112×, termowizja 28×). Przebieg zoomu (decyzje z 24.11.2026, P4 etap 3): tryb „prędkość”, zoom ciągły 1–112× w kamerze „Gimbal (z drona)” z przełączaniem obiektywów według ekw. ogniskowych (`src/sim/zoom.js`, `src/sim/optics.js`; parametry – §8.5); „Mini4” – stałe 1× (do uzupełnienia); termowizja – poza P4. Wejście zoomu: pad (z kreatora), klawisze Z / X i przyciski ekranowe „+” / „−” przy każdym źródle; wygrywa wartość większa co do modułu (`src/input/combine.js`).
 
 ---
 
@@ -643,6 +643,23 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
 | Spadek pojemności w niskiej temperaturze | ILUSTRACYJNE (jakościowo: instr. s. 31–32) | %/°C | bsp-4t.md |
 | Nagrzewanie baterii w locie / zawisie | ILUSTRACYJNE (jakościowo: instr. s. 31) | °C/s | bsp-4t.md |
 
+### 8.5. Wejście i kamera gimbala (P4)
+
+| Nazwa | Wartość | Jednostka | Źródło |
+|---|---|---|---|
+| „4T” – obiektywy: FOV szeroki / średni tele / tele | 82 / 35 / 15 | ° | bsp-4t.md (spec., stan na 21.11.2026); FOV jako przekątna – założenie (bsp-4t.md) |
+| „4T” – ekw. ogniskowe obiektywów | 24 / 70 / 168 | mm | bsp-4t.md (spec., stan na 21.11.2026) |
+| „4T” – zoom cyfrowy (tele) / hybrydowy | 16 / 112 | × | bsp-4t.md (spec., stan na 21.11.2026) |
+| „4T” – zakres zoomu w symulatorze | 1 … 112 (ciągły) | × | 112 = 7 × 16 – wyliczenie; zoom ciągły – ILUSTRACYJNE (decyzja z 24.11.2026; bsp-4t.md „Do sprawdzenia”, poz. 15) |
+| „4T” – progi zmiany obiektywu | ok. 2,92 (70/24) / 7 (168/24) | × | wyliczenie z ekw. ogniskowych – ILUSTRACYJNE, do sprawdzenia na sprzęcie (poz. 15) |
+| FOV w obrębie obiektywu | tan(FOV/2) = tan(FOV_obiektywu/2) / k | – | ILUSTRACYJNE (`src/sim/optics.js`) |
+| Prędkość zoomu przy pełnym wychyleniu osi | ×2 na sekundę (1 podwojenie/s) | – | ILUSTRACYJNE (decyzja z 24.11.2026, pyt. 7) |
+| „Mini4” – zoom | wyłączony (stałe 1×) | – | do uzupełnienia (bsp-mini4.md; decyzja z 24.11.2026, pyt. 8) |
+| Termowizja „4T” (DFOV 45°, zoom cyfrowy 28×) | poza P4 | – | bsp-4t.md (spec.); otwarta kwestia bez kroku (decyzje.md 24.11.2026) |
+| Strefa martwa pada (domyślna, ustawialna 0–50%) | 5 | % | ILUSTRACYJNE (wartość z 1.0.0, bez źródła) |
+| Próg wykrycia ruchu w kreatorze mapowania | 0,5 | – | ILUSTRACYJNE (`src/input/mappingWizard.js`) |
+| Próg wciśnięcia elementu przypisanego do akcji | 0,5 | – | ILUSTRACYJNE (`src/input/mapping.js`) |
+
 ---
 
 ## 9. Plan implementacji (kolejność zależności)
@@ -667,6 +684,7 @@ Kolumna „Źródło”: plik docs/wiedza + strona instrukcji / „spec.” albo
   - Plan P4 zaakceptowany 24.11.2026 (odpowiedzi na pytania 1–18 i poprawki – [decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P4”); wykonanie w 4 etapach: (1) wspólna warstwa wejścia i mapowanie, (2) kreator w interfejsie i przyciski pada jako akcje (przez polecenia jak klawisze), (3) zoom (`src/sim/zoom.js`, krok symulacji, nowa rewizja modelu i nowy dziennik wzorcowy z Chrome; HUD „Powiększenie 2,0×”), (4) rozpoznanie RC Plus 2 (wariant po kolejnym teście Wojtka) i dokumentacja. Dziennik zostaje w formacie 2.
   - **Etap 1 (zrobiony 24.11.2026):** `src/input/mapping.js` (`ControllerMapping` – §2.3; oś analogowa albo para elementów, strefa martwa, localStorage ze schematem 1, osobno dla urządzenia), `src/input/mappingWizard.js` (logika kreatora bez DOM: kroki „+” i „−” każdej osi, wykrycie elementu względem spoczynku – próg 0,5 ILUSTRACYJNE, kolizje, pomijanie kroków opcjonalnych, anulowanie, strefa martwa ustawialna), `src/input/combine.js` (urządzenie + ekran; zoom – większa co do modułu), `src/input/gamepad.js` (odczyt wyłącznie przez mapowanie; stałe mapowanie z 1.0.0 usunięte), `src/input/rcn1-webserial.js` (`zoom: 0`). Pliki symulacji bez zmian – rewizja modelu bez zmian (`0602bc3`). **Stan przejściowy do etapu 2:** pad bez mapowania nie steruje, a kreatora w interfejsie jeszcze nie ma. Brak pada u Wojtka – kreator sprawdzony tylko testami na danych udających pad.
   - **Etap 2 (zrobiony 24.11.2026):** kreator w interfejsie w obu miejscach (okno w panelu wejścia symulatora i na stronie testu wejścia; `src/input/padUi.js` – statusy, podpowiedzi z mapowania i sterowanie oknem bez DOM, `src/input/wizardPanel.js` – DOM), przyciski pada jako akcje przełącznika, pozycji F i kamery – **te same akcje co klawisze** (`createSimActions` w `src/sim/keys.js`, wykrywanie zbocza w `src/input/actions.js`), więc te same polecenia pętli i odtwarzanie z dziennika; `InputFrame.buttons` i format dziennika (2) bez zmian. Pliki symulacji bez zmian – rewizja modelu `0602bc3`. Zoom do etapu 3 nie jest przekazywany do sesji. Kreator nie sprawdzony na sprzęcie (brak pada) – kroki testu ręcznego z padem odłożone do pkt 9 planu działania (testy na sprzęcie). Stan przejściowy z etapu 1 (pad nie steruje bez mapowania) obowiązuje dalej, ale kreator jest już dostępny.
+  - **Etap 3 (zrobiony 24.11.2026):** (A) pad wstrzymany także w stanie „gotowe do zapisu” kreatora – do zapisu albo anulowania (`blocksPad`); (B) powiększenie: `src/sim/zoom.js` (`ZoomController` – start 1×, tryb „prędkość” ×2 na sekundę, całkowanie w krokach symulacji, tylko dmath, przycięcie do zakresu profilu; w `SIM_PATHS` i pod regułą dmath i zakazu zegara), `src/sim/optics.js` (`zoomOptics` – obiektyw i FOV, renderowanie), dane kamer w `src/profiles.js` (§8.5), zoom w `src/sim/session.js` po gimbalu (`session.zoom`, `zoomFromLog`; reset, nowa sesja, zmiana profilu lub kategorii → 1×), wejście: pad, klawisze Z / X, przyciski ekranowe „+” / „−” (przy każdym źródle), FOV tylko kamery „Gimbal (z drona)”, HUD „Powiększenie 2,0×” z nazwą obiektywu. Zoom poza stanem symulacji i skrótem – wyniki modelu bez zmian (wzorzec z Chrome rewizji `0602bc3` odtwarza się bez rozbieżności); dziennik w formacie 2. **Nowa rewizja modelu** – `test/chrome-log.test.js` pominięty z ostrzeżeniem do nagrania nowego wzorca przez Wojtka (krok 14, zamknięcie P4).
 - **P5** – Mapa i teren: obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 obliczany wewnętrznie), NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR”; **Wymaganie (decyzja z 22.11.2026):** etykiety mapy na ekranie stref mają stały rozmiar, niezależny od powiększenia mapy; scena 1×1 km jako obszar testowy.
 - **P6** – Otoczenie: wiatr stały z podmuchami, światło, GNSS (poziom 0–5), łącze, temperatura, kompas, widoczność.
 - **P7** – Czujniki ze stanem sprawności i nadpisaniem zewnętrznym oraz wybór źródła pozycji GNSS → wizja → ATTI.

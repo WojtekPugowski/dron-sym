@@ -78,6 +78,13 @@ const MINI4 = {
   gimbalTilt: [-90, 60], // ° – DJI specs, stan 20.11.2026
   gimbalRateDeg: 100, // °/s – DJI specs, stan 20.11.2026
   fovDeg: 82.1, // ° – DJI specs, stan 20.11.2026
+  // Zoom (P4 etap 3): wyłączony – stałe 1× (decyzja z 24.11.2026, pyt. 8); parametry zoomu „Mini4” – do uzupełnienia
+  // (bsp-mini4.md). FOV jako przekątna – założenie, ilustracyjne (bsp-mini4.md).
+  camera: {
+    lenses: [{ id: 'szeroka', fovDeg: 82.1, focalEqMm: null }],
+    zoomMax: 1,
+    zoomDoublingsPerS: 0,
+  },
   maxWind: 10.7, // m/s – DJI specs, stan 20.11.2026
   accessoryLimits: null, // brak limitów „z akcesoriami”
   accessories: [],
@@ -126,6 +133,21 @@ const M4T = {
   gimbalTilt: [-90, 70], // ° – DJI specs, stan 20.11.2026; sprzeczne źródła (35 vs 70) – sprawdź w DJI Pilot 2
   gimbalRateDeg: 100, // °/s – DJI specs, stan 20.11.2026
   fovDeg: 82, // ° (kamera szeroka) – DJI specs, stan 20.11.2026
+  // Zoom kamery gimbala (P4 etap 3, decyzje z 24.11.2026). Źródło: bsp-4t.md, sekcja „Kamery” (strona spec.,
+  // stan na 21.11.2026): FOV obiektywów 82° / 35° / 15°, ekw. ogniskowe 24 / 70 / 168 mm, zoom cyfrowy 16× (tele),
+  // hybrydowy 112×. Wyliczenia – ilustracyjne, do sprawdzenia na sprzęcie (bsp-4t.md, „Do sprawdzenia”, poz. 15):
+  // progi zmiany obiektywu = ogniskowa / 24 mm (ok. 2,92× i 7×); 112× = 7 × 16; zoom ciągły; FOV w obrębie
+  // obiektywu: tan(FOV/2) = tan(FOV_obiektywu/2) / k (src/sim/optics.js); FOV jako przekątna – założenie.
+  // Prędkość: pełne wychylenie = ×2 na sekundę (1 podwojenie/s) – ilustracyjne (pyt. 7). Termowizja – poza P4.
+  camera: {
+    lenses: [
+      { id: 'szeroka', fovDeg: 82, focalEqMm: 24 },
+      { id: 'sredni-tele', fovDeg: 35, focalEqMm: 70 },
+      { id: 'tele', fovDeg: 15, focalEqMm: 168 },
+    ],
+    zoomMax: 112,
+    zoomDoublingsPerS: 1,
+  },
   maxWind: 12, // m/s – DJI specs, stan 20.11.2026 (start i lądowanie)
   // Z zamontowanymi akcesoriami: wznoszenie 6, opadanie 6 m/s – DJI specs, stan 20.11.2026 (pole wyboru w UI,
   // niezależne od profilu „4T + zestaw C5” – decyzja z 23.11.2026)

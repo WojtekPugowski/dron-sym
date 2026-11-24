@@ -44,6 +44,8 @@ body.panel-collapsed .hud-right { right: 16px; }
 .hud-row b.small { font: 600 12.5px/1.5 system-ui, sans-serif; text-align: left; }
 .hud-row i { font-style: normal; font-size: 11px; color: rgba(255, 255, 255, 0.7); min-width: 30px; }
 .hud-row.big b { font-size: 26px; }
+.hud-row.wide-label { grid-template-columns: auto 1fr auto; }
+.hud-row.wide-label span { letter-spacing: 0.02em; }
 .hud-heading b { font: 700 20px ui-monospace, Menlo, monospace; }
 .hud-heading span { font-weight: 600; color: var(--accent); margin-left: 4px; }
 .hud-note { margin-top: 6px; max-width: 240px; font-size: 11px; color: var(--note); }

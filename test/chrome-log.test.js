@@ -8,6 +8,7 @@ import { PROFILES } from '../src/profiles.js';
 import { importLog } from '../src/sim/core/flightLog.js';
 import { replay } from '../src/sim/core/loop.js';
 import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
+import { gimbalFromLog, zoomFromLog } from '../src/sim/session.js';
 
 export const FIXTURE = 'test/fixtures/dziennik-chrome.json';
 
@@ -29,6 +30,15 @@ describe.skipIf(!log)('dziennik wzorcowy z Chrome (test/fixtures)', () => {
     expect(log.samples.length).toBeGreaterThan(0);
     expect(r.mismatches).toEqual([]);
     expect(r.finalHash).toBe(log.end.hash);
+    // widok kamery odtwarzalny z `inputs` (jak gimbal): kąt gimbala i powiększenie w zakresie profilu
+    const p = PROFILES[log.meta.exercise.profileId];
+    const g = gimbalFromLog(log);
+    const z = zoomFromLog(log);
+    console.log(`Wzorzec: kąt gimbala ${g}°, powiększenie ${z}×`);
+    expect(g).toBeGreaterThanOrEqual(p.gimbalTilt[0]);
+    expect(g).toBeLessThanOrEqual(p.gimbalTilt[1]);
+    expect(z).toBeGreaterThanOrEqual(1);
+    expect(z).toBeLessThanOrEqual(p.camera.zoomMax);
   });
 
   it('ostrzeżenie przy innej rewizji modelu – treść', () => {

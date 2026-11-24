@@ -1,7 +1,8 @@
-// Fallback: klawiatura, Mode 2. Interfejs jak RC: getState() → {roll, pitch, yaw, throttle, gimbal}.
+// Fallback: klawiatura, Mode 2. Interfejs jak RC: getState() → {roll, pitch, yaw, throttle, gimbal, zoom}.
 //   W/S = throttle,  A/D = yaw          (lewy drążek)
 //   ↑/↓ = pitch,     ←/→ = roll         (prawy drążek)
 //   R/F = gimbal w górę / w dół         (odpowiednik kółka CAM, samopowrotne)
+//   Z/X = powiększenie: przybliża / oddala (przytrzymanie = ciągły zoom; decyzja z 24.11.2026, pyt. 9)
 
 export const KEY_MAP = {
   throttle: ['KeyW', 'KeyS'],
@@ -9,6 +10,7 @@ export const KEY_MAP = {
   pitch: ['ArrowUp', 'ArrowDown'],
   roll: ['ArrowRight', 'ArrowLeft'],
   gimbal: ['KeyR', 'KeyF'],
+  zoom: ['KeyZ', 'KeyX'],
 };
 
 const HANDLED = new Set(Object.values(KEY_MAP).flat());
@@ -59,6 +61,7 @@ export class KeyboardSource {
       yaw: this.axis(KEY_MAP.yaw),
       throttle: this.axis(KEY_MAP.throttle),
       gimbal: this.axis(KEY_MAP.gimbal),
+      zoom: this.axis(KEY_MAP.zoom),
     };
   }
 

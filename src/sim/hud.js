@@ -1,6 +1,10 @@
 // HUD nad canvasem (własny układ, nie wzorowany na interfejsie DJI).
 import { ALT_LIMIT } from './scene.js';
 import { PROFILES, modeDisplay } from '../profiles.js';
+import { LENS_LABELS } from './optics.js';
+
+/** Krotność z przecinkiem dziesiętnym, np. „2,0×”. */
+export const formatZoom = (f) => `${f.toFixed(1).replace('.', ',')}×`;
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const compass = (deg) => COMPASS[Math.round(deg / 45) % 8];
@@ -21,6 +25,7 @@ export class Hud {
       </div>
       <div class="hud-panel hud-right">
         <div class="hud-row"><span>GIMBAL</span><b data-k="gim">0.0</b><i>°</i></div>
+        <div class="hud-row wide-label"><span>Powiększenie</span><b data-k="zoom">1,0×</b><i data-k="lens">—</i></div>
         <div class="hud-row"><span>TRYB</span><b data-k="mode">N</b><i data-k="modeName">normalny</i></div>
         <div class="hud-row"><span>PROFIL</span><b data-k="prof" class="small">—</b></div>
         <div class="hud-row"><span>KAMERA</span><b data-k="cam" class="small">—</b></div>
@@ -31,7 +36,7 @@ export class Hud {
     for (const n of root.querySelectorAll('[data-k]')) this.el[n.dataset.k] = n;
   }
 
-  update({ telemetry: t, gimbalPitch, gimbalError, profileId, profileLabel, cameraLabel, inputLabel }) {
+  update({ telemetry: t, gimbalPitch, gimbalError, zoom, profileId, profileLabel, cameraLabel, inputLabel }) {
     const e = this.el;
     e.alt.textContent = t.altitude.toFixed(1);
     e.dist.textContent = t.distance.toFixed(0);
@@ -40,6 +45,9 @@ export class Hud {
     e.hdg.textContent = `${String(Math.round(t.heading) % 360).padStart(3, '0')}°`;
     e.hdgc.textContent = compass(t.heading);
     e.gim.textContent = gimbalError ? '—' : gimbalPitch.toFixed(1);
+    // Powiększenie kamery gimbala (P4 etap 3): krotność i obiektyw; profil bez danych zoomu („Mini4”) – stałe 1×
+    e.zoom.textContent = formatZoom(zoom?.factor ?? 1);
+    e.lens.textContent = zoom?.enabled ? (LENS_LABELS[zoom.lensId] ?? '—') : 'do uzupełnienia';
     const md = modeDisplay(PROFILES[profileId], t.mode);
     e.mode.textContent = md.code;
     e.modeName.textContent = md.name;
