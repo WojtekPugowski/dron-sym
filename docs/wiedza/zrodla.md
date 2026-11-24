@@ -156,6 +156,25 @@ Zapytania `GetCoverage` WCS 1.0.0 (postać jak w przykładach GUGiK; `BBOX` east
 
 Zapytań nie ponawiano (decyzja z 24.11.2026); NMT i NMPT – z arkuszy (`url_do_pobrania`), nie przez WCS.
 
+### Próbne arkusze M-34-64-D-b-1-2 – kontrola (24.11.2026)
+
+Po jednym arkuszu każdej warstwy (arkusz z punktem odniesienia), adresy wyłącznie z pola `url_do_pobrania` zapisanych odpowiedzi `GetFeature`; dane poza repozytorium: `~/dev/sym_temp/gugik-dane/arkusze/<warstwa>-<rocznik>/` (pliki pobrane bez archiwów – rozpakowanie niepotrzebne), wyniki kontroli: `~/dev/sym_temp/gugik-dane/pochodne-proby/` (VRT z przypisanym układem, wypisy `gdalinfo`, podglądy PNG). Narzędzia: GDAL 3.13.3.
+
+| Warstwa | Obiekt skorowidza (`gml_id`) | Plik | Rozmiar [B] | SHA-256 |
+|---|---|---|---|---|
+| NMT 2023 | `SkorowidzNMT2023.1356774` (`SkorowidzNMT2023.gml`) | `77532_1356774_M-34-64-D-b-1-2.asc` | 36 941 650 (skorowidz bez `wlk_pliku_mb`) | `af913c48755eb7bb82217a2f728af1226c152aa681ff0750c42792351cd3c070` |
+| NMPT 2023 | `SkorowidzNMPT2023.1356554` (`SkorowidzNMPT2023.gml`) | `77531_1356554_M-34-64-D-b-1-2.asc` | 36 941 650 (skorowidz bez `wlk_pliku_mb`) | `4e0663d8e495905110e5e9490ed7b277acd70c464edd66d558f7c8a8c02ca333` |
+| Ortofotomapa 2024 RGB | `SkorowidzOrtofomapy2024.1371702` (`SkorowidzOrtofomapy2024.gml`) | `81423_1371702_M-34-64-D-b-1-2.tif` | 39 871 414 (= 38,02 MiB; `wlk_pliku_mb` = 38) | `e390475f789b82419be968abe50b65911d4e2e697d876249ed0a0c7998e12ba1` |
+
+Wyniki (`gdalinfo -stats`, `gdallocationinfo`, `gdaldem hillshade`):
+- **NMT i NMPT (ASC):** Arc/Info ASCII Grid, Float32; nagłówek `ncols 2260`, `nrows 2343`, `xllcenter 564704.00`, `yllcenter 253572.00` (**środek piksela**, nie narożnik), `cellsize 1.00`, `nodata_value -9999`. **Plik bez układu współrzędnych** – EPSG:2180 przypisany (VRT, `gdal_translate -a_srs EPSG:2180`) **wyłącznie na podstawie skorowidza** (`uklad_xy` = PL-1992); `x` = easting, `y` = northing. Narożniki pikseli: easting 564703.5–566963.5, northing 253571.5–255914.5 – zgodne z obrysem arkusza w skorowidzu (easting 564703.576–566963.791, northing 253571.292–255914.374) do ok. 0,5 m (obrys arkusza nie jest prostokątem siatki). Jednostki wysokości – w pliku niepodane; metry n.p.m. w PL-EVRF2007-NH wg skorowidza (`uklad_h`). Zakres: NMT 257,07–363,25, NMPT 257,07–378,77; piksele z danymi – 97,6% (brak danych przy krawędziach poza obrysem arkusza).
+- **Wyrównanie siatek:** NMT i NMPT – identyczne (ten sam narożnik 564703.5, 255914.5, piksel 1 m, 2260 × 2343). Ortofotomapa – ten sam lewy górny narożnik, piksel 0,25 m (4 × 4 piksele na piksel NMT), 9042 × 9373 px, zasięg o 0,5 m dalej na wschód (566964.0) i 0,25 m dalej na południe (253571.25).
+- **Ortofotomapa (GeoTIFF):** 3 pasma Byte RGB, kompresja JPEG (YCbCr, jakość 96), przeglądy (overviews) do 17 × 18; układ w pliku „ETRF2000-PL / CS92” z `ID["EPSG",2180]` (GDAL ostrzega, że definicja EPSG:4258 z kluczy GeoTIFF różni się od rejestru EPSG – bez wpływu na odwzorowanie); bez wartości „brak danych”; zakres pasm 3–255 / 16–255 / 8–255.
+- **Punkt odniesienia** (easting 564810.8791, northing 254612.5376 = piksel 107, wiersz 1301): **NMT 310,5 m**, NMPT 310,5 m → **NMPT − NMT = 0,00 m**. Wobec punktu kontrolnego ok. 306 m n.p.m. ([strefy-szkoleniowe.md](strefy-szkoleniowe.md) – wartość wyliczona 426 − 120): **różnica +4,5 m**. Możliwe przyczyny (nierozstrzygnięte): interpretacja „AGL 120 m / AMSL 426 m” jako parametru zapytania mapy PAŻP; inny układ wysokości lub model terenu mapy PAŻP; odczyt PAŻP w punkcie oddalonym o ok. 4–5 m; zaokrąglenia mapy.
+- **Promień 10 m wokół punktu odniesienia** (okno 21 × 21 px, środki pikseli ≤ 10 m): 317 pikseli, maks. NMPT − NMT **8,24 m** w odległości 9,2 m na wschód (easting 564820.0, northing 254611.0); 39 pikseli z NMPT − NMT > 2 m (próg ILUSTRACYJNE). Na ortofotomapie: punkt na skraju pola, przy kępie drzew w ogrodzie po wschodniej stronie – **ryzyko R6: punkt startu na gruncie, ale przeszkoda ok. 8 m w odległości ok. 9 m** (punkt startu – do potwierdzenia, decyzja 8a).
+- **Podgląd** (ortofotomapa zmniejszona do 1130 px, cieniowanie NMT `gdaldem hillshade`; zbliżenie 200 × 200 m wokół punktu): dolina z lasem, drogi i granice pól w tych samych miejscach na obu obrazach; północ siatki u góry (rozmiar piksela w osi `y` ujemny).
+- **Siatka usługi WCS a arkusze:** narożniki siatki usług WCS (DescribeCoverage: …,343 / …,669) różnią się od narożników arkuszy (…,5 / …,5) – mozaika z arkuszy, nie z WCS.
+
 | Strefy geograficzne – PAŻP (dronemap.pansa.pl) | stan | uwagi |
 |---|---|---|
 | Strefy w formacie ED-269 | nie publikowane do pobrania (informacja właściciela, 21.11.2026) | **nie pobierać automatycznie**; strefy szkoleniowe w symulatorze uzupełnia ręcznie właściciel |
