@@ -2,7 +2,7 @@
 
 **Cel pliku:** lista źródeł wiedzy używanych w projekcie, z rodzajem źródła. Hierarchia (z `CLAUDE.md`): przepis → ULC/PAŻP → producent → źródło wtórne.
 
-**Stan na 22.11.2026.**
+**Stan na 24.11.2026.**
 
 Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, specyfikacja, aplikacja producenta; **źródło wtórne** – opracowania i projekty osób trzecich.
 
@@ -68,8 +68,44 @@ Odczyt stron Geoportalu 21.11.2026 (rodzaj źródła: urzędowe – Główny Urz
 Wnioski dla symulatora:
 - Zapis fragmentów i serwowanie statyczne – zgodne z „dowolnym wykorzystaniem” wg stron (21.11.2026). Nazwa licencji i wymóg podania źródła – na stronach nie podano; dalszych poszukiwań teraz nie prowadzić (decyzja z 22.11.2026).
 - **Zasada wyświetlania źródła (decyzja z 22.11.2026, ostateczne brzmienie):** aplikacja zawsze wyświetla napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR” – rok wykonania **każdej użytej warstwy** (`RasterLayer.acquiredYears` dla ortofotomapy, NMT i NMPT) i data pobrania (`RasterLayer.downloadedAt`).
-- Adresy usług WCS – strony odsyłają do wykazu na Geoportalu; przed użyciem potwierdzić przez GetCapabilities. Wyszukiwarka zwróciła starszy przykład `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/StandardResolution` (prezentacja GUGiK, 2023) – niepotwierdzony.
+- Adresy usług WCS – strony odsyłają do wykazu na Geoportalu; przed użyciem potwierdzić przez GetCapabilities. Wyszukiwarka zwróciła starszy przykład `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/StandardResolution` (prezentacja GUGiK, 2023) – niepotwierdzony. **24.11.2026: potwierdzony** (wykaz „Usługi pobierania WCS” i `GetCapabilities` – sekcja niżej).
 - Limit WCS: strony PL (21.11.2026) – 7 km²; starsza wersja EN strony ortofotomapy – 10 km² (sprzeczność; obowiązuje bieżąca strona PL).
+
+### Rozpoznanie usług GUGiK – P5 etap 1 (24.11.2026)
+
+Odczyt w sesji Claude Code 24.11.2026: strony Geoportalu i wyłącznie zapytania `GetCapabilities` / `DescribeCoverage` (WCS) oraz `GetCapabilities` (WFS skorowidzów) – **bez pobierania danych** (`GetCoverage`, `GetMap`, `GetFeature` nie wykonywano). Kopie odpowiedzi – poza repozytorium: `~/dev/sym_temp/gugik-rozpoznanie/` (nazwy plików z datą 2026-11-24). Źródło adresów: oficjalny wykaz [„Usługi pobierania WCS”](https://www.geoportal.gov.pl/pl/usluga/uslugi-pobierania-wcs/) (GUGiK), do którego odsyłają strony danych ORTO, NMT i NMPT.
+
+Usługi WCS (wszystkie: WCS 2.0.1 / 1.1.1 / 1.0.0, układy EPSG:2180, EPSG:4326, EPSG:3857, interpolacja NEAREST / AVERAGE / BILINEAR, rozszerzenie skalowania; `Fees` „none” – w ORTO standardowej „Brak opłat”, `AccessConstraints` „none” – w ORTO standardowej puste):
+
+| Warstwa | Adres usługi (bez parametrów) | CoverageId | Formaty wyjścia | Siatka usługi (DescribeCoverage, `offsetVector`) |
+|---|---|---|---|---|
+| NMT – Arc/Info ASCII Grid | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMT/GRID1/WCS/DigitalTerrainModel` | `DTM_PL-EVRF2007-NH`, `DTM_PL-KRON86-NH` | `image/x-aaigrid`, `image/tiff`, `image/png`, `image/jpeg` i odmiany PNG/JPEG | 1,0 m |
+| NMT – GeoTIFF | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMT/GRID1/WCS/DigitalTerrainModelFormatTIFF` | **tylko** `DTM_PL-KRON86-NH_TIFF` | `image/tiff`, PNG/JPEG | 1,0 m |
+| NMPT – Arc/Info ASCII Grid | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMPT/GRID1/WCS/DigitalSurfaceModel` | `DSM_PL-EVRF2007-NH`, `DSM_PL-KRON86-NH` | `image/x-aaigrid`, `image/tiff`, PNG/JPEG | 0,5 m |
+| Ortofotomapa standardowa | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/StandardResolution` | `Orthoimagery_StandardResolution` | `image/tiff`, PNG/JPEG | 0,10 m (R, G, B) |
+| Ortofotomapa wysokiej rozdzielczości | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/HighResolution` | `Orthoimagery_High_Resolution` | `image/tiff`, PNG/JPEG | 0,10 m (R, G, B) |
+| Prawdziwa ortofotomapa | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WCS/TrueOrto` | `True_Orthoimagery` | `image/tiff`, PNG/JPEG | 0,05 m (R, G, B) |
+
+Ustalenia i zastrzeżenia:
+- Układ wysokościowy – tylko z identyfikatora warstwy (`…_PL-EVRF2007-NH` / `…_PL-KRON86-NH`); DescribeCoverage podaje jednostkę pasma `W.m-2.Sr-1` także dla wysokości – wartość domyślna serwera, **nie jednostka danych** (jednostkę wysokości sprawdzić w pobranym pliku).
+- Zasięg wszystkich warstw w DescribeCoverage – cała Polska w EPSG:2180, osie opisane jako `axisLabels="y x"` (obwiednia) i `x y` (siatka) – **kolejność osi w zapytaniach do potwierdzenia przez PROJ** (`projinfo EPSG:2180`) przed `GetCoverage`.
+- Siatka usługi ≠ rozdzielczość źródła: obie ortofotomapy (standardowa i wysokiej rozdzielczości) mają w usłudze siatkę 0,10 m, a strona ortofotomapy podaje: standardowa – piksel > 0,10 m, wysokiej rozdzielczości – piksel ≤ 0,10 m.
+- **Limity:** dokumenty usług (GetCapabilities, DescribeCoverage) **nie podają** limitu powierzchni ani liczby pikseli. Strony danych: „maksymalnie 7 km²” dotyczy **narzędzia „Pobierz dane z usługi WCS” w serwisie**; dla samej usługi WCS – „zasięg obszaru do jednorazowego pobierania danych jest ograniczony, ale … nadaje się do pobierania fragmentów w zakresie kilkunastu arkuszy” (strony NMT i NMPT, 24.11.2026) – bez liczby; **do sprawdzenia** przy pierwszym pobraniu.
+- Metadane ortofotomapy (INSPIRE): `GetCapabilities` ORTO standardowej wskazuje rekord CSW `ID=f200a9f0-fb2f-11e1-a21f-0800200c9a66` (`mapy.geoportal.gov.pl/wss/service/CSWINSP/guest/CSWStartup`) – nieodczytany.
+
+Skorowidze (źródło lat wykonania warstw dla obszaru – `acquiredYears`), WFS 2.0.0, odczytane tylko listy warstw:
+
+| Skorowidz | Adres | Warstwy (`Name`) |
+|---|---|---|
+| NMT EVRF2007 | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelTerenuEVRF2007/WFS/Skorowidze` | `gugik:SkorowidzNMT2018` … `gugik:SkorowidzNMT2026` (po jednej na rok) |
+| NMPT EVRF2007 | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/NumerycznyModelPokryciaTerenuEVRF2007/WFS/Skorowidze` | `gugik:SkorowidzNMPT2019` … `gugik:SkorowidzNMPT2026` |
+| Ortofotomapa | `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WFS/Skorowidze` | `gugik:SkorowidzOrtofomapy1957` … `gugik:SkorowidzOrtofomapy2026` (pisownia „Ortofomapy” – jak w usłudze) |
+
+- **Rozbieżność:** skorowidz WFS NMPT EVRF2007 ma warstwy z lat 2019–2026, a strona NMPT (24.11.2026) i decyzja z 22.11.2026 podają NMPT EVRF2007 z lat 2018–2021 – do sprawdzenia (zawartość warstw dla obszaru 1).
+- Pola atrybutów skorowidzów (rok, data nalotu, rozdzielczość, link do arkusza) – **do uzupełnienia** (`DescribeFeatureType` / `GetFeature` w zasięgu obszaru 1 – po zgodzie właściciela).
+- Usługi przeglądania skorowidzów (WMS, ze stron danych): `…/PZGIK/ORTO/WMS/SkorowidzeWgAktualnosci`, `…/PZGIK/ORTO/WMS/SkorowidzeWgRozdzielczosci`, `…/PZGIK/NMT/WMS/SkorowidzeUkladEVRF2007`, `…/PZGIK/NMPT/WMS/SkorowidzeWUkladzieEVRF2007`.
+
+Narzędzia przygotowania (decyzja 6a z 24.11.2026), stan na MacBooku 24.11.2026: Homebrew 7.0.15 (`/usr/local/bin/brew`); `gdalinfo`, `gdalwarp`, `cs2cs`, `projinfo` – **brak**; `brew list --versions gdal proj` – brak (niczego nie instalowano).
 
 | Strefy geograficzne – PAŻP (dronemap.pansa.pl) | stan | uwagi |
 |---|---|---|
