@@ -430,9 +430,10 @@ let shownMode = null;
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.25);
   last = t;
-  // Pad: kreator w toku wstrzymuje sterowanie i akcje; przyciski pada → akcje (jedno naciśnięcie = jedna zmiana).
-  const device = sourceName === 'gamepad' && padPanel.active ? zeroState() : sources[sourceName].getState();
-  if (sourceName === 'gamepad' && !padPanel.active) {
+  // Pad: kreator w toku albo gotowy do zapisu wstrzymuje sterowanie i akcje (do zapisu albo anulowania);
+  // przyciski pada → akcje (jedno naciśnięcie = jedna zmiana).
+  const device = sourceName === 'gamepad' && padPanel.blocksPad ? zeroState() : sources[sourceName].getState();
+  if (sourceName === 'gamepad' && !padPanel.blocksPad) {
     const pad = sources.gamepad;
     runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), actions);
   } else {

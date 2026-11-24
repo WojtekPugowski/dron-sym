@@ -156,6 +156,9 @@ describe('teksty interfejsu pada i kreatora (P4 etap 2)', () => {
     const app = read('src/sim/app.js');
     expect(app).toContain('createSimActions({');
     expect(app).toMatch(/runActions\(padActions\.update\(/);
+    // kreator w toku albo gotowy do zapisu – pad wstrzymany (decyzja z 24.11.2026)
+    expect(app).toContain("sourceName === 'gamepad' && padPanel.blocksPad ? zeroState()");
+    expect(app).toContain("if (sourceName === 'gamepad' && !padPanel.blocksPad)");
     expect(app).toContain('KeyT: toggleFPosition');
     expect(app).toContain('Digit1: switchAt(0)');
     // zoom do etapu 3 nie trafia do sesji

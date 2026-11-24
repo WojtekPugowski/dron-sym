@@ -23,6 +23,11 @@ export class WizardPanel {
     return this.controller.active;
   }
 
+  /** Pad wstrzymany (kreator w toku albo gotowy do zapisu) – bez sterowania i akcji. */
+  get blocksPad() {
+    return this.controller.blocksPad;
+  }
+
   /** Co klatkę: kolejna migawka pada dla kreatora w toku. */
   tick() {
     this.controller.tick();

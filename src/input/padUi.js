@@ -71,9 +71,17 @@ export class WizardController {
     this.deadzone = DEFAULT_DEADZONE; // zapamiętywana na czas strony; domyślnie 5% (ILUSTRACYJNE)
   }
 
-  /** Kreator w toku (pad w ruchu / czeka na ruch). Wtedy sterowanie i akcje pada są wstrzymane. */
+  /** Kreator w toku (pad w ruchu / czeka na ruch). */
   get active() {
     return !!this.wizard && (this.wizard.phase === 'oczekiwanie' || this.wizard.phase === 'puszczenie');
+  }
+
+  /**
+   * Pad wstrzymany: kreator w toku albo gotowy do zapisu – pad nie steruje i nie wykonuje akcji aż do zapisu albo
+   * anulowania (decyzja z 24.11.2026, odpowiedź 2 z etapu 2).
+   */
+  get blocksPad() {
+    return this.active || this.wizard?.phase === 'gotowy';
   }
 
   /** Okno kreatora jest otwarte (w toku, gotowe do zapisu albo anulowane). */

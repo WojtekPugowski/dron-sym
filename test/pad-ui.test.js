@@ -441,3 +441,69 @@ describe('akcje pada → polecenia pętli (te same co klawisze 1/2/3, T, C)', ()
     expect(() => actions.fPosition()).not.toThrow();
   });
 });
+
+describe('blokada pada w kreatorze (decyzja z 24.11.2026 – odpowiedź 2 z etapu 2)', () => {
+  /** Klatka jak w src/sim/app.js: przy blokadzie wejście zerowe, akcje wstrzymane (tracker zapomina stan). */
+  const appFrame = (c, gamepad, tracker, handlers) => {
+    const input = c.blocksPad ? { roll: 0, pitch: 0, yaw: 0, throttle: 0, gimbal: 0, zoom: 0 } : gamepad.getState();
+    if (!c.blocksPad) runActions(tracker.update(gamepad.connected && gamepad.mapping ? gamepad.getActions() : null), handlers);
+    else tracker.reset();
+    c.tick();
+    return input;
+  };
+
+  it('pad wstrzymany w toku i w stanie „gotowe do zapisu”; zwolniony po zapisie, anulowaniu albo zamknięciu', () => {
+    const { gamepad, pad } = rig();
+    gamepad.saveMapping(sampleMapping());
+    const c = new WizardController({ gamepad });
+    expect(c.blocksPad).toBe(false);
+    c.start();
+    expect(c.blocksPad).toBe(true);
+    for (const [el, v] of DRIVE) drive(c, pad, el, v);
+    while (c.view().box.canSkip) c.skip();
+    expect(c.view().box.canSave).toBe(true);
+    expect(c.active).toBe(false);
+    expect(c.blocksPad).toBe(true); // gotowe do zapisu – nadal wstrzymany
+    c.save();
+    expect(c.blocksPad).toBe(false);
+
+    c.start();
+    c.cancel();
+    expect(c.blocksPad).toBe(false);
+    c.start();
+    for (const [el, v] of DRIVE) drive(c, pad, el, v);
+    while (c.view().box.canSkip) c.skip();
+    c.cancel(); // anulowanie w stanie „gotowe”
+    expect(c.blocksPad).toBe(false);
+    c.close();
+    expect(c.blocksPad).toBe(false);
+  });
+
+  it('w stanie „gotowe do zapisu” stare mapowanie nie steruje i przyciski nie wykonują akcji', () => {
+    const { gamepad, pad } = rig();
+    gamepad.saveMapping(sampleMapping());
+    const c = new WizardController({ gamepad });
+    const tracker = new ActionTracker();
+    const camera = vi.fn();
+    const handlers = { camera };
+    c.start();
+    for (const [el, v] of DRIVE) drive(c, pad, el, v);
+    while (c.view().box.canSkip) c.skip();
+    expect(c.view().box.canSave).toBe(true);
+    pad.axes[1] = -1; // gaz do oporu (stare mapowanie: +1)
+    appFrame(c, gamepad, tracker, handlers);
+    press(pad, 4); // kamera (stare mapowanie)
+    for (let i = 0; i < 5; i++) expect(appFrame(c, gamepad, tracker, handlers).throttle).toBe(0);
+    expect(camera).not.toHaveBeenCalled();
+    c.cancel();
+    // po anulowaniu: przytrzymany przycisk nie uruchamia akcji; sterowanie wraca
+    expect(appFrame(c, gamepad, tracker, handlers).throttle).toBe(1);
+    appFrame(c, gamepad, tracker, handlers);
+    expect(camera).not.toHaveBeenCalled();
+    release(pad, 4);
+    appFrame(c, gamepad, tracker, handlers);
+    press(pad, 4);
+    appFrame(c, gamepad, tracker, handlers);
+    expect(camera).toHaveBeenCalledTimes(1);
+  });
+});
