@@ -5,3 +5,5 @@ dist/
 .env*
 .claude/settings.local.json
 __pycache__/
+# dane obszarów ćwiczeń GUGiK – tylko lokalnie, nigdy w gicie (decyzja 5b, P5)
+public/obszary/

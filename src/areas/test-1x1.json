@@ -1,0 +1,14 @@
+{
+  "schemat": 1,
+  "id": "test-1x1",
+  "namePl": "Obszar testowy",
+  "status": "zweryfikowany",
+  "opis": "Scena 1×1 km z wersji 1.0.0 (src/sim/scene.js, TERRAIN_SIZE) – obszar testowy bez georeferencji (decyzja z 21.11.2026).",
+  "anchor": null,
+  "sizeM": { "x": 1000, "z": 1000 },
+  "napisZrodla": "Obszar testowy – bez danych GUGiK",
+  "napisZrodlaOpis": "decyzja z 22.11.2026 (docs/wiedza/decyzje.md, P2 – pyt. 4)",
+  "takeoffPoints": [{ "id": "start-1", "namePl": "Punkt startu H", "pos": { "x": 0, "z": 0 }, "status": "zweryfikowany" }],
+  "layers": [],
+  "obstacles": []
+}

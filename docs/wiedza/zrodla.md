@@ -175,6 +175,47 @@ Wyniki (`gdalinfo -stats`, `gdallocationinfo`, `gdaldem hillshade`):
 - **Podgląd** (ortofotomapa zmniejszona do 1130 px, cieniowanie NMT `gdaldem hillshade`; zbliżenie 200 × 200 m wokół punktu): dolina z lasem, drogi i granice pól w tych samych miejscach na obu obrazach; północ siatki u góry (rozmiar piksela w osi `y` ujemny).
 - **Siatka usługi WCS a arkusze:** narożniki siatki usług WCS (DescribeCoverage: …,343 / …,669) różnią się od narożników arkuszy (…,5 / …,5) – mozaika z arkuszy, nie z WCS.
 
+### Pełne pobranie i przygotowanie – obszar 1 (24.11.2026)
+
+Pobranie 9 pozostałych arkuszy (decyzja 1 z 24.11.2026) – `wget -c`, wyłącznie adresy z pola `url_do_pobrania` zapisanych odpowiedzi `GetFeature` (obiekt skorowidza przy każdym arkuszu w `src/areas/przybyslawice.json`, `zrodla.arkusze`). Wszystkie 12 arkuszy zgodne ze skorowidzem (godło, `gml_id`, `akt_rok`, `char_przestrz` / `piksel`, `kolor` = RGB); rozmiary ortofotomapy zgodne z `wlk_pliku_mb` (37–38 MiB). Pliki ASC – nagłówki `xllcenter` / `yllcenter` (środek piksela), bez układu (EPSG:2180 przypisany wg skorowidza, `uklad_xy` = PL-1992). Data pobrania: 24.11.2026.
+
+| Godło | Warstwa | Rocznik (akt_data) | Piksel | Rozmiar [B] | SHA-256 |
+|---|---|---|---|---|---|
+| M-34-64-D-b-1-1 | nmt-2023 | 2023 (2023-03-18) | 1 m | 36 913 994 | `f99e646d4c36992184d385ce9f0e379fa2c814f628603763e3b19dfcc935be84` |
+| M-34-64-D-b-1-2 | nmt-2023 | 2023 (2023-03-18) | 1 m | 36 941 650 | `af913c48755eb7bb82217a2f728af1226c152aa681ff0750c42792351cd3c070` |
+| M-34-64-D-b-1-3 | nmt-2023 | 2023 (2023-09-08) | 1 m | 36 971 916 | `10690178663450eb268777e87fed4064cd169b814cc76ceab5815fcc3030761b` |
+| M-34-64-D-b-1-4 | nmt-2023 | 2023 (2023-03-19) | 1 m | 36 958 392 | `da9cbb56b84bb877afd1b8a92023730dea87fe3d018bdd853eae548debcb60d1` |
+| M-34-64-D-b-1-1 | nmpt-2023 | 2023 (2023-03-18) | 1 m | 36 913 994 | `01d694bce2f65c57fb312cb58d603ef9f04d222156c73e64e1f1decd93a25216` |
+| M-34-64-D-b-1-2 | nmpt-2023 | 2023 (2023-03-18) | 1 m | 36 941 650 | `4e0663d8e495905110e5e9490ed7b277acd70c464edd66d558f7c8a8c02ca333` |
+| M-34-64-D-b-1-3 | nmpt-2023 | 2023 (2023-09-08) | 0.5 m | 147 828 447 | `226881eba8b1effc071000c3382b93eb96500d9541fd6c797c4d5e027416e496` |
+| M-34-64-D-b-1-4 | nmpt-2023 | 2023 (2023-03-19) | 1 m | 36 958 392 | `2f4cd634e1c03e6aae534d3a99459e07e870c9671e9654c85ea0ed3a03b1e116` |
+| M-34-64-D-b-1-1 | orto-standard-rgb-2024 | 2024 (2024-06-21) | 0.25 m | 39 176 266 | `c707936d62e31a5d86d780d8ac7e3f0aa2c9a5c08d5c302c0c6d5b13a54a6128` |
+| M-34-64-D-b-1-2 | orto-standard-rgb-2024 | 2024 (2024-06-21) | 0.25 m | 39 871 414 | `e390475f789b82419be968abe50b65911d4e2e697d876249ed0a0c7998e12ba1` |
+| M-34-64-D-b-1-3 | orto-standard-rgb-2024 | 2024 (2024-06-21) | 0.25 m | 40 250 006 | `784a6f3463b07f6f7458c934706478970d10f96b5813944226da1d028270fdef` |
+| M-34-64-D-b-1-4 | orto-standard-rgb-2024 | 2024 (2024-06-21) | 0.25 m | 40 330 470 | `580e97176ce932cdfb2cfd971dcd8ca3aa95c1a1973d1c503ac76357a6c43035` |
+
+Przygotowanie – `tools/prepare-area.mjs` (GDAL 3.13.3, PROJ 9.9.0; wynik powtarzalny – identyczne sumy przy dwóch uruchomieniach):
+- NMPT b-1-3 (0,50 m): siatka źródłowa przesunięta o 0,25 m względem narożników …,5 siatki 1 m (środek pierwszego piksela 562499.50 / 251229.00) – `gdalwarp -r max -tr 1 1` na siatkę …,5 (komórka 1 m bierze maksimum z nachodzących pikseli 0,5 m – niewielkie poszerzenie przeszkód, zgodne z „nie zaniżać”);
+- mozaiki `gdalbuildvrt`: arkusze 1 m sąsiednich godeł nie mają wspólnych pikseli z danymi (przycięte do obrysów); przeskalowany b-1-3 nachodzi na b-1-1 i b-1-4 – w kwadracie 697 pikseli (mediana różnicy 0,67–1,08 m, maks. 23,88 m); **pierwszeństwo arkuszy natywnych 1 m** („do potwierdzenia”);
+- przycięcie `gdal_translate -projwin` do kwadratu (decyzja 2) – bez przepróbkowania; narożniki wszystkich wyników: lewy górny 563560.5, 255862.5 (easting, northing), prawy dolny 566060.5, 253362.5 (`gdalinfo`); NMT i NMPT – 100% pikseli z danymi;
+- NMPT − NMT – w Node na surowych Float32 (GDAL z Homebrew bez `muparser` – `gdal raster calc` z wyrażeniem niedostępne); ujemne obcięte do 0: **234 811 pikseli** (3.76% kwadratu), minimum przed obcięciem **-0.92 m**;
+- siatka 5 m: `gdalwarp -r average -tr 5 5`; ortofotomapa: mozaika 0,25 m → `gdalwarp -r average -ts 4000 4000` → JPEG (jakość 90 – ILUSTRACYJNE).
+
+Pliki wynikowe (`public/obszary/przybyslawice/`, poza gitem):
+
+| Plik | Wymiary | Piksel | Rozmiar [B] | SHA-256 |
+|---|---|---|---|---|
+| `nmt-1m.f32` | 2500 × 2500 | 1 m | 25 000 000 | `88439d50a153babd46c703e9bb42b533c6b7c6a8a3ef75c1b7535cb106715e33` |
+| `nmt-5m.f32` | 500 × 500 | 5 m | 1 000 000 | `ef1fe8cb090281117006177891aff69ba80abf5c9d3f7536bf2654beb18c6d12` |
+| `nmpt-minus-nmt-1m.f32` | 2500 × 2500 | 1 m | 25 000 000 | `db6d0d4fe48525498597c4de518d4e3c76305a4a9905981327080fdde325e8c2` |
+| `orto-0625m.jpg` | 4000 × 4000 | 0.625 m | 3 404 195 | `bc87bdd29395b92eef21ca9ec9c4c50a96f97f1373982505320b4618f2d2dbe1` |
+
+Kontrola (24.11.2026):
+- NMT: min 251.54, max 350.92, średnia 303.986 m; NMPT − NMT (po obcięciu): min 0, max 37.23, średnia 1.4382 m;
+- punkt odniesienia po mozaice: NMT **310.5 m**, NMPT − NMT **0,00 m** – jak przy próbnym arkuszu; promień 10 m: maks. NMPT − NMT **8.24 m** w odległości 9.2 m (układ lokalny x = 9.1209 m na wschód, z = 1.5376 m na południe), 39 pikseli > 2 m (próg ILUSTRACYJNE);
+- styki arkuszy NMT: średni |skok| wysokości na styku 0,062–0,095 m wobec 0,057–0,131 m między sąsiednimi kolumnami / wierszami – bez nieciągłości;
+- ortofotomapa wobec cieniowania NMT (`gdaldem hillshade`) – cały kwadrat i 3 miejsca (A: easting 563650–563950, northing 255450–255750; B: styk arkuszy, easting 564581.5–564881.5, northing 253422.5–253722.5; narożnik północno-wschodni): drogi i granice pól w tych samych miejscach, północ siatki u góry; w narożniku północno-wschodnim ciemniejszy fragment lasu z ostrą granicą przy northing ok. 255742 – **cecha arkusza źródłowego b-1-2** (wartości 33–46, nie „brak danych”; widoczna też w podglądzie arkusza). Podglądy: `~/dev/sym_temp/gugik-dane/podglady-przybyslawice/`.
+
 | Strefy geograficzne – PAŻP (dronemap.pansa.pl) | stan | uwagi |
 |---|---|---|
 | Strefy w formacie ED-269 | nie publikowane do pobrania (informacja właściciela, 21.11.2026) | **nie pobierać automatycznie**; strefy szkoleniowe w symulatorze uzupełnia ręcznie właściciel |

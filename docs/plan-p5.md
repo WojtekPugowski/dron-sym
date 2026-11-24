@@ -52,7 +52,14 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 - przewidywany napis źródła: „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano DD.MM.RRRR” (data – do uzupełnienia przy pobraniu);
 - najpierw po jednym arkuszu każdej warstwy (M-34-64-D-b-1-2) z kontrolą, pozostałe – po zgodzie Wojtka.
 
-**Stan etapu 1 (24.11.2026):** krok 1.0 zrobiony; przeliczenie PROJ, skorowidze i decyzje o arkuszach – zapisane; **następny krok:** próbne arkusze M-34-64-D-b-1-2 (kontrola), potem pełne pobranie po zgodzie.
+**Stan etapu 1 (24.11.2026): krok 1.1 zrobiony – dane obszaru 1 pobrane i przygotowane** (decyzje z 24.11.2026 – [wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 etap 1 (pełne pobranie)”):
+- 12 arkuszy (NMT 2023, NMPT 2023, ortofotomapa standardowa 2024 RGB; M-34-64-D-b-1-1…4) z adresów `url_do_pobrania` skorowidzów – zgodne ze skorowidzem (godło, obiekt, rocznik, rozdzielczość); poza repozytorium: `~/dev/sym_temp/gugik-dane/arkusze/`;
+- kwadrat dopasowany do siatki arkuszy (decyzja 2): EPSG:2180 (kolejność osi northing, easting) – northing 253362.5–255862.5, easting 563560.5–566060.5; środek kwadratu przesunięty względem punktu odniesienia o **0,38 m na zachód i 0,04 m na południe** (`tools/prepare-area.mjs`: easting −0,3791 m, northing −0,0376 m);
+- narzędzie `tools/prepare-area.mjs` (GDAL 3.13.3, PROJ 9.9.0) – odtwarza całe przygotowanie, wynik powtarzalny (identyczne sumy SHA-256 przy dwóch uruchomieniach);
+- pliki wynikowe w `public/obszary/przybyslawice/` (w `.gitignore`; decyzja 3) – Vite kopiuje `public/` do wersji publikowanej (`dist/`), napis źródła zawsze widoczny; opis i sumy SHA-256 – `src/areas/przybyslawice.json` (także `src/areas/test-1x1.json`);
+- napis źródła: „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano 24.11.2026”;
+- **wybory „do potwierdzenia”:** format siatek – surowe Float32 little-endian, wiersze od północy, bez nagłówka (`nmt-1m.f32`, `nmt-5m.f32`, `nmpt-minus-nmt-1m.f32`); siatka obrazu 5 m – komórki 500 × 500 ze średnią 5 × 5 m (nie wierzchołki 501 × 501); ortofotomapa `orto-0625m.jpg` (JPEG jakość 90 – ILUSTRACYJNE, decyzja 7); na styku arkuszy NMPT pierwszeństwo arkuszy natywnych 1 m przed przeskalowanym b-1-3 (697 pikseli w kwadracie); NMPT − NMT liczone w Node (GDAL z Homebrew bez `muparser`); wartości ujemne NMPT − NMT obcięte do 0 (234 811 pikseli, minimum -0.92 m przed obcięciem);
+- **następny krok:** test ręczny P5-1 i P5-2 (Wojtek; [test-reczny.md](test-reczny.md)), potem etap 2 (moduł terenu).
 
 **Krok 1.1 – po zgodzie Wojtka:**
 - Pliki:
@@ -62,10 +69,10 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
   - dane: katalog poza gitem (dopisany do `.gitignore`), w repozytorium tylko opis obszaru z sumami kontrolnymi i narzędzie (decyzja 5b);
   - [wiedza/zrodla.md](wiedza/zrodla.md), [wiedza/decyzje.md](wiedza/decyzje.md).
 - Testy automatyczne:
-  - przeliczenie przez PROJ – punkty kontrolne **ze źródła urzędowego** (do uzupełnienia), dopuszczalny błąd oznaczony; test pomijany z ostrzeżeniem, gdy PROJ niedostępny;
+  - przeliczenie przez PROJ – punkty kontrolne **ze źródła urzędowego** (do uzupełnienia), dopuszczalny błąd oznaczony; test pomijany z ostrzeżeniem, gdy PROJ niedostępny (24.11.2026: `test/areas.test.js` – zgodność punktu odniesienia z sekcją pochodną, 1 mm; punkty urzędowe – nadal do uzupełnienia);
   - poprawność pliku opisu (w tym zakaz pól EPSG:2180 w zapisie źródłowym);
   - odczyt małej siatki próbnej, zgodność sum kontrolnych; testy aplikacji na terenie syntetycznym (bez pobranych danych).
-- Test ręczny: **P5-1** – Wojtek uruchamia narzędzie przygotowania (polecenia [MacBook-terminal]); **P5-2** – NMT w punkcie odniesienia wobec punktu kontrolnego ok. 306 m n.p.m. (różnica zapisana; przyczyna – np. układ wysokości mapy PAŻP – otwarta).
+- Test ręczny: **P5-1** – Wojtek uruchamia narzędzie przygotowania (polecenia [MacBook-terminal]); **P5-2** – NMT w punkcie odniesienia wobec punktu kontrolnego ok. 306 m n.p.m. (różnica zapisana; przyczyna – np. układ wysokości mapy PAŻP – otwarta). **24.11.2026:** opisane w [test-reczny.md](test-reczny.md), sprawdzone automatycznie (NMT 310,5 m, różnica +4,5 m; sumy powtarzalne).
 - Etap zrobiony, gdy: dane w ustalonym miejscu, opis obszaru z prawdziwymi latami warstw i datą pobrania, punkt kontrolny porównany, `npm test` zielony, rewizja modelu `fd3e0c7`.
 
 ### Etap 2 – moduł terenu (logika bez DOM)
@@ -138,6 +145,10 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 | Zbieżność południków w punkcie odniesienia | 0,69681428° – `proj -V` (PROJ 9.9.0), kontrola `cs2cs` (zrodla.md) |
 | Częstość liczenia odległości od terenu | 10 razy na sekundę – ILUSTRACYJNE (decyzja 7) |
 | Próg wysokości przeszkody z NMPT − NMT | ILUSTRACYJNE (do ustalenia w etapie 3) |
+| Kwadrat obszaru 1 (EPSG:2180, northing, easting) | northing 253362.5–255862.5, easting 563560.5–566060.5 – decyzja 2 z 24.11.2026; przesunięcie środka 0,38 m W, 0,04 m S (`tools/prepare-area.mjs`) |
+| NMT w punkcie odniesienia | 310.5 m (PL-EVRF2007-NH) – NMT 2023, `tools/prepare-area.mjs`; wobec ok. 306 m (PAŻP, wyliczone): +4,5 m – otwarta kwestia |
+| NMPT − NMT: wartości ujemne | obcięte do 0 (decyzja z 24.11.2026); przed obcięciem 234 811 pikseli, min -0.92 m |
+| Jakość JPEG ortofotomapy | 90 – ILUSTRACYJNE (decyzja 7 z 24.11.2026) |
 | Mgła i zasięg kamery dla 2,5 km; rozmiar etykiet mapy w px | ILUSTRACYJNE (etapy 3–4) |
 | Wielkości plików | wyliczenie (punkt e) |
 

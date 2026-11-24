@@ -164,6 +164,42 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 
 **Znane ograniczenia makiety P2:** funkcje fotograficzne (ekspozycja, zdjęcie, nagrywanie) – poza zakresem („może kiedyś”); „Pobierz dziennik” i „Odtwórz” to atrapy (logika w P13 / P14); kompas to atrapa ze stałym kursem 265° (ILUSTRACYJNE) – pierścień nie obraca się w czasie; elementy przeszkód wrócą w P11; format liczb i jednostki VS, WS, AMSL – do potwierdzenia ([telemetria-4t.md](wiedza/telemetria-4t.md)); wszystkie wartości pomiarowe to „—” (brak symulacji); mapa to schemat, nie dane GUGiK; granice stref „do uzupełnienia”; wielkość obszaru 1 (2,5 × 2,5 km) to założenie; komunikaty to tłumaczenia robocze; symulator (`/`) ma od P3 tryby F / N / S („Mini4”: A / N / S) i polskie podpowiedzi; makieta nie została przeniesiona do symulatora (etap 6).
 
+## Dane obszaru 1 – P5 etap 1 (przygotowanie danych, bez interfejsu)
+
+**Stan na 24.11.2026.** Dane obszaru 1 Przybysławice przygotowane narzędziem `tools/prepare-area.mjs` z 12 arkuszy GUGiK (NMT 2023, NMPT 2023, ortofotomapa standardowa 2024 RGB; [wiedza/zrodla.md](wiedza/zrodla.md)). Pliki wynikowe w `public/obszary/przybyslawice/` – **poza gitem** (`.gitignore`); opis i sumy SHA-256 – `src/areas/przybyslawice.json`. W przeglądarce nic się jeszcze nie zmienia (scena obszaru 1 – etap 3). Wymaga GDAL i PROJ z Homebrew (`/opt/homebrew`).
+
+| Krok | Co zrobić | Oczekiwany wynik |
+|---|---|---|
+| P5-1 | **Odtworzenie przygotowania danych.** Arkusze w `~/dev/sym_temp/gugik-dane/arkusze/` (pobrane 24.11.2026). Uruchom narzędzie (polecenie niżej) i porównaj sumy. | Narzędzie kończy się „# gotowe”, bez „BŁĄD”: 12 arkuszy „OK”, kontrola PROJ (punkt odniesienia, zbieżność 0,69681428°, kwadrat), mozaiki – 100% pikseli z danymi. Sumy SHA-256 czterech plików w `public/obszary/przybyslawice/` **identyczne** z polami `sha256` warstw w `src/areas/przybyslawice.json`. **Sprawdzone automatycznie 24.11.2026 (Claude Code): dwa kolejne uruchomienia – sumy identyczne.** Do wykonania przez Wojtka: jedno uruchomienie i porównanie. |
+| P5-2 | **Punkt kontrolny NMT.** Odczytaj NMT w punkcie odniesienia (polecenie niżej) i porównaj z punktem kontrolnym ok. 306 m n.p.m. ([wiedza/strefy-szkoleniowe.md](wiedza/strefy-szkoleniowe.md) – wartość wyliczona z mapy PAŻP). Obejrzyj podglądy. | NMT = **310.5 m** (PL-EVRF2007-NH); różnica **+4.5 m** – otwarta kwestia (przyczyna nierozstrzygnięta). NMPT − NMT w punkcie = **0,00 m**; w promieniu 10 m maks. **8.24 m** w odległości 9.2 m (drzewa na wschodzie; punkt startu „do potwierdzenia”). **Wartości sprawdzone automatycznie 24.11.2026 (Claude Code).** Do obejrzenia przez Wojtka: `~/dev/sym_temp/gugik-dane/podglady-przybyslawice/` – `orto-calosc.png` i `cien-nmt-calosc.png` oraz `miejsce-A-*`, `miejsce-B-*` (drogi i granice pól w tych samych miejscach, północ siatki u góry). |
+
+[MacBook-terminal] P5-1 – odtworzenie przygotowania i porównanie sum:
+```bash
+cd ~/dev/sym_temp/dron-sym
+node tools/prepare-area.mjs
+shasum -a 256 public/obszary/przybyslawice/*
+node -e 'for (const l of require("./src/areas/przybyslawice.json").layers) console.log(l.sha256, l.file)'
+```
+
+[MacBook-terminal] P5-2 – NMT i NMPT w punkcie odniesienia (pliki robocze narzędzia; `gdallocationinfo -geoloc` przyjmuje EPSG:2180 w kolejności **easting, northing**):
+```bash
+cd ~/dev/sym_temp/gugik-dane/robocze-przybyslawice
+gdallocationinfo -valonly -geoloc nmt-1m.tif 564810.8791 254612.5376
+gdallocationinfo -valonly -geoloc nmpt-1m.tif 564810.8791 254612.5376
+open ~/dev/sym_temp/gugik-dane/podglady-przybyslawice/
+```
+
+Pliki wynikowe (format i nazwy – „do potwierdzenia”):
+
+| Plik | Wymiary | Piksel | Rozmiar [B] | Zawartość |
+|---|---|---|---|---|
+| `nmt-1m.f32` | 2500 × 2500 | 1 m | 25 000 000 | NMT do obliczeń, Float32 |
+| `nmt-5m.f32` | 500 × 500 | 5 m | 1 000 000 | siatka obrazu terenu (średnia z 5 × 5 m – ILUSTRACYJNE), Float32 |
+| `nmpt-minus-nmt-1m.f32` | 2500 × 2500 | 1 m | 25 000 000 | przeszkody NMPT − NMT [m nad terenem], ujemne obcięte do 0, Float32 |
+| `orto-0625m.jpg` | 4000 × 4000 | 0,625 m | 3 404 195 | ortofotomapa JPEG RGB (jakość 90 – ILUSTRACYJNE) |
+
+Siatki Float32: little-endian, wiersze od północy siatki EPSG:2180, kolumny od zachodu, bez nagłówka. **Uwaga:** Vite kopiuje `public/` do wersji publikowanej (`dist/`) – dane obszaru trafiają do budowy aplikacji; napis źródła („Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano 24.11.2026”) jest w aplikacji zawsze widoczny (etap 3).
+
 ## Znane ograniczenia
 
 - **Tryb A** (ATTI): w P3 tylko nazwa i limity – bez dryfu i samoczynnego hamowania (P8). Limity A: „4T” – wartość S (**ILUSTRACYJNE**), „Mini4” – 12 / 5 / 5 m/s (**ILUSTRACYJNE**).
@@ -179,7 +215,7 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 - **Pad – dodatkowe akcje przycisków** (np. RTH / pauza): do ustalenia po podłączeniu pada (pkt 9 planu działania); RTH i pauza – po P11. Teraz: przełącznik 1 / 2 / 3, pozycja F (T / A), następna kamera.
 - **Pad:** bez mapowania nie steruje (stan docelowy – kreator w interfejsie jest od P4 etapu 2); **kreator nie sprawdzony na sprzęcie** (brak pada u właściciela – kroki P4-7…P4-12 odłożone do pkt 9 planu działania).
 - Brak RTH, pauzy, CSC, baterii, wiatru, czujników, komunikatów 4T.
-- Teren: scena testowa 1×1 km bez georeferencji (obszar 1 Przybysławice – P5).
+- Teren: scena testowa 1×1 km bez georeferencji; dane obszaru 1 Przybysławice przygotowane (P5 etap 1, poza gitem), w aplikacji – od etapu 3 P5.
 - Stałe czasowe, prędkość obrotu i progi startu/lądowania – **ilustracyjne**.
 - Ustawienia (źródło, kategoria, profil, pozycja F, kamera, parametry) są zapamiętywane w przeglądarce (`localStorage`) – po ponownym otwarciu strona wraca do ostatnich ustawień. Wyjątek: pozycja przełącznika trybu (F/N/S, A/N/S) nie jest zapamiętywana – każda nowa sesja startuje w N.
 
@@ -194,3 +230,4 @@ Zmiany stanu (kategoria, przełącznik nakładki) nie są zapisywane – po odś
 | P4 (etap 3) | sekcja „Powiększenie (zoom)” – kroki Z-1…Z-5 (klawisze Z / X i przyciski ekranowe, granice 1× / 112× i obiektywy, „Mini4” 1×, reset → 1×, RC-N1) – **sprawdzone 24.11.2026 (Wojtek): Z-1…Z-5 OK**; **Z-6** (determinizm z zoomem i gimbalem, nowy dziennik wzorcowy z Chrome) – **sprawdzone 24.11.2026 (Wojtek, Chrome): OK** – lot „4T”, rewizja `fd3e0c7`, ziarno 3959639262, 94 z 94 próbek zgodnych, skrót końcowy `13eba456`, gimbal 70°, powiększenie 20,275515172593096× (po odtworzeniu w Node identycznie); dziennik zapisany jako wzorzec `test/fixtures/dziennik-chrome.json`; blokada pada w stanie „gotowe do zapisu” – odłożone (brak pada, pkt 9 planu działania) |
 | P4 (etap 4) | nic nowego w przeglądarce – dokumentacja i rozpoznanie RC Plus 2 (bez kodu); znane ograniczenia po P4 – sekcja „Znane ograniczenia” |
 | **P4 – wynik testu ręcznego** | **24.11.2026 (Wojtek): P4-1…P4-6 OK (klawiatura + RC-N1), Z-1…Z-5 OK, Z-6 OK** (dane wyżej). Kroki z padem (P4-7…P4-12, blokada w stanie „gotowe do zapisu”) – **odłożone, brak pada, do pkt 9 planu działania (testy na sprzęcie)**. **P4 zaakceptowane 24.11.2026.** |
+| P5 (etap 1) | sekcja „Dane obszaru 1 – P5 etap 1” – P5-1 (odtworzenie przygotowania, sumy SHA-256), P5-2 (NMT w punkcie odniesienia wobec punktu kontrolnego, podglądy) – **sprawdzone automatycznie 24.11.2026 (Claude Code)**; do wykonania przez Wojtka |

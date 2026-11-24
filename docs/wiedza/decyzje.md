@@ -190,6 +190,21 @@ Decyzje Wojtka z 24.11.2026 po raportach rozpoznania usług GUGiK i skorowidzów
 | 24.11.2026 | Arkusze, pyt. 6: dokumentacja punktów 1–2 (PROJ, skorowidze) – osobnym commitem. Przewidywany napis źródła obszaru 1: „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano DD.MM.RRRR” (data – do uzupełnienia przy pobraniu). | – | polecenie właściciela, 24.11.2026 |
 | 24.11.2026 | Kolejne kroki etapu 1: najpierw po jednym arkuszu każdej warstwy (M-34-64-D-b-1-2) z kontrolą; pozostałe arkusze – po zgodzie właściciela. | Kontrola zgodności pliku ze skorowidzem przed pełnym pobraniem. | polecenie właściciela, 24.11.2026 |
 
+## 24.11.2026 – P5 etap 1 (pełne pobranie)
+
+Odpowiedzi Wojtka z 24.11.2026 na pytania 1–7 raportu z próbnych arkuszy ([zrodla.md](zrodla.md), sekcja „Pełne pobranie i przygotowanie – obszar 1”; [../plan-p5.md](../plan-p5.md)).
+
+| Data | Decyzja | Uzasadnienie | Źródło |
+|---|---|---|---|
+| 24.11.2026 | 1. **Pobranie 9 pozostałych arkuszy** (ok. 0,45 GB) – zgoda na pobranie z GUGiK **wyłącznie z adresów `url_do_pobrania`** z odczytanych skorowidzów WFS; żadnych innych adresów. | Pełne dane obszaru 1. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | 2. **Kwadrat dopasowany do siatki arkuszy:** EPSG:2180 (kolejność osi: northing, easting) – northing 253362.5–255862.5, easting 563560.5–566060.5. Środek kwadratu przesunięty względem punktu odniesienia o 0,38 m na zachód i 0,04 m na południe. | NMT bez przepróbkowania. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | 3. **Pliki wynikowe w `public/obszary/przybyslawice/`**, dopisane do `.gitignore`. Vite kopiuje `public/` do wersji publikowanej (`dist/`); napis źródła jest zawsze widoczny. | Serwowanie statyczne bez danych w gicie. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | 4. **Punkt startu zostaje w punkcie odniesienia** z adnotacją „do potwierdzenia” (ok. 9 m na wschód drzewa ok. 8 m – NMPT − NMT); docelowo wybór na mapie (otwarte pole) w etapie 4. | Ryzyko R6 znane, decyzja odroczona. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | 5. Różnica **NMT 310,5 m wobec ok. 306 m z mapy PAŻP (+4,5 m)** – do otwartych kwestii. | Przyczyna nierozstrzygnięta. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | 6. **`src/areas/przybyslawice.json` – utworzyć po pełnym pobraniu** (sumy SHA-256, data pobrania). | – | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | 7. **Ortofotomapa w aplikacji w JPEG** (jakość – ILUSTRACYJNE). | Mały plik. | polecenie właściciela, 24.11.2026 |
+| 24.11.2026 | **NMPT − NMT: wartości ujemne obcięte do 0**; raport liczby i minimum przed obcięciem (wynik: 234 811 pikseli, minimum -0.92 m). | Wysokość przeszkody nie może być ujemna. | polecenie właściciela, 24.11.2026 |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -210,6 +225,7 @@ Decyzje Wojtka z 24.11.2026 po raportach rozpoznania usług GUGiK i skorowidzów
 | 22.11.2026 | NAVIGATION WARNING FIR EPWW – treść i okres obowiązywania. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
 | 24.11.2026 | **Lata NMPT EVRF2007:** skorowidz WFS ma warstwy 2019–2026, a strona NMPT i decyzja z 22.11.2026 – lata 2018–2021. **Potwierdzone** w obszarze 1: NMPT z lat 2021, 2023, 2025; do symulatora – 2023. Wpis „NMPT EVRF2007, lata 2018–2021” z 22.11.2026 – do aktualizacji przez właściciela. | [zrodla.md](zrodla.md) | otwarte |
 | 22.11.2026 | Punkt kontrolny NMT: teren ok. 306 m n.p.m. (wyliczone z 426 m AMSL − 120 m AGL) – porównać z NMT; możliwa różnica układu wysokości mapy PAŻP względem PL-EVRF2007-NH. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
+| 24.11.2026 | **Punkt kontrolny NMT – różnica +4,5 m:** NMT 2023 w punkcie odniesienia = 310,5 m (PL-EVRF2007-NH; `tools/prepare-area.mjs`), punkt kontrolny z mapy PAŻP ok. 306 m (wyliczony 426 − 120). Możliwe przyczyny (nierozstrzygnięte): interpretacja „AGL 120 m / AMSL 426 m” jako parametru zapytania; inny układ wysokości lub model terenu mapy PAŻP; odczyt PAŻP ok. 4–5 m od punktu; zaokrąglenia. | [zrodla.md](zrodla.md), [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
 | 22.11.2026 | Limit 120 m w kategorii otwartej: brzmienie art. 4 ust. 1 lit. e i UAS.OPEN.010 pkt 3 (105 m, 50 m w poziomie, +15 m, „na wniosek” podmiotu odpowiedzialnego) – odczyt w czacie projektu 22.11.2026 (fragmenty wyników wyszukiwania; kopie: UK, polska kopia załącznika, Transportstyrelsen, ULC). Próg 120 m w streszczeniu EASA FAQ – uproszczenie strony FAQ, nie brzmienie przepisu. | [przepisy.md](przepisy.md) | potwierdzone w kopiach tekstu; EUR-Lex PL – do potwierdzenia |
 | 22.11.2026 | Odczyt „AGL 120 m / AMSL 426 m” jako parametr zapytania mapy PAŻP – interpretacja do sprawdzenia. | [strefy-szkoleniowe.md](strefy-szkoleniowe.md) | otwarte |
 | 22.11.2026 | Obszar 1 Przybysławice: rola punktu odniesienia (środek obszaru) i wielkość 2,5 × 2,5 km – założenie, do potwierdzenia przez właściciela. | [../architektura-fizyki.md](../architektura-fizyki.md) | zamknięte 24.11.2026 – decyzja 1a (P5) |

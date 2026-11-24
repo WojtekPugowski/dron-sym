@@ -1,0 +1,398 @@
+{
+  "schemat": 1,
+  "id": "przybyslawice",
+  "namePl": "Przybysławice",
+  "status": "szkic",
+  "opis": "Obszar ćwiczeń 1 (decyzje z 22.11.2026 i 24.11.2026, docs/plan-p5.md). Dane szkoleniowe GUGiK pobrane raz i serwowane statycznie z public/obszary/przybyslawice/ (poza gitem).",
+  "anchor": {
+    "wgs84": {
+      "lat": 50.155191755,
+      "lon": 19.907535648
+    },
+    "rola": "środek obszaru (decyzja 1a, 24.11.2026)",
+    "heightAmsl": null
+  },
+  "sizeM": {
+    "x": 2500,
+    "z": 2500
+  },
+  "ukladLokalny": "metry; początek = punkt odniesienia; x – wschód siatki EPSG:2180, z – południe siatki (−z = północ siatki, decyzja 2a); y – w górę",
+  "zbieznoscPoludnikowDeg": 0.69681428,
+  "zbieznoscOpis": "kurs geograficzny = kurs w siatce + 0,6968° (proj -V, PROJ 9.9.0; kontrola cs2cs; docs/wiedza/zrodla.md)",
+  "bounds": {
+    "minX": -1250.3791,
+    "minZ": -1249.9624,
+    "maxX": 1249.6209,
+    "maxZ": 1250.0376
+  },
+  "boundsOpis": "kwadrat dopasowany do siatki arkuszy (decyzja 2 z 24.11.2026) w układzie lokalnym; środek kwadratu przesunięty względem punktu odniesienia o 0,38 m na zachód i 0,04 m na południe",
+  "narozniki": {
+    "opis": "narożniki kwadratu dopasowanego (szer., dł., WGS84) – cs2cs -d 9 EPSG:2180 EPSG:4326, PROJ 9.9.0, 24.11.2026",
+    "pnZach": {
+      "lat": 50.166571164,
+      "lon": 19.890237876
+    },
+    "pnWsch": {
+      "lat": 50.166297546,
+      "lon": 19.9252485
+    },
+    "pdZach": {
+      "lat": 50.144082602,
+      "lon": 19.889820376
+    },
+    "pdWsch": {
+      "lat": 50.143809201,
+      "lon": 19.924814586
+    }
+  },
+  "pochodneEpsg2180": {
+    "uwaga": "Wartości pochodne do pracy z danymi GUGiK (tools/prepare-area.mjs) – NIE zapis źródłowy. Kolejność osi: northing, easting (wg EPSG).",
+    "zrodlo": "cs2cs EPSG:4326 EPSG:2180, PROJ 9.9.0; kwadrat – decyzja 2 z 24.11.2026",
+    "anchor": {
+      "northing": 254612.5376,
+      "easting": 564810.8791
+    },
+    "kwadrat": {
+      "northingMin": 253362.5,
+      "northingMax": 255862.5,
+      "eastingMin": 563560.5,
+      "eastingMax": 566060.5
+    }
+  },
+  "heightDatum": "PL-EVRF2007-NH",
+  "napisZrodla": "Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano 24.11.2026",
+  "downloadedAt": "24.11.2026",
+  "takeoffPoints": [
+    {
+      "id": "start-1",
+      "namePl": "Punkt startu (punkt odniesienia)",
+      "pos": {
+        "x": 0,
+        "z": 0
+      },
+      "status": "do potwierdzenia",
+      "uwaga": "decyzja 4 z 24.11.2026: zostaje w punkcie odniesienia; ok. 9 m na wschód drzewa ok. 8 m (NMPT − NMT); docelowo wybór na mapie (otwarte pole) w etapie 4"
+    }
+  ],
+  "layers": [
+    {
+      "kind": "nmt",
+      "rola": "obliczenia (wysokość terenu, AGL, odległość od terenu)",
+      "file": "obszary/przybyslawice/nmt-1m.f32",
+      "format": "Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka (do potwierdzenia)",
+      "width": 2500,
+      "height": 2500,
+      "resolutionM": 1,
+      "bounds": {
+        "minX": -1250.3791,
+        "minZ": -1249.9624,
+        "maxX": 1249.6209,
+        "maxZ": 1250.0376
+      },
+      "source": "GUGiK, geoportal.gov.pl – arkusze M-34-64-D-b-1-1…4 (zrodla.arkusze); EPSG:2180, PL-EVRF2007-NH",
+      "acquiredYears": "2023",
+      "downloadedAt": "24.11.2026",
+      "license": null,
+      "rozmiarB": 25000000,
+      "sha256": "88439d50a153babd46c703e9bb42b533c6b7c6a8a3ef75c1b7535cb106715e33"
+    },
+    {
+      "kind": "nmt",
+      "rola": "obraz terenu (siatka trójkątów; komórki 5 × 5 m – średnia; ILUSTRACYJNE)",
+      "file": "obszary/przybyslawice/nmt-5m.f32",
+      "format": "Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka (do potwierdzenia)",
+      "width": 500,
+      "height": 500,
+      "resolutionM": 5,
+      "bounds": {
+        "minX": -1250.3791,
+        "minZ": -1249.9624,
+        "maxX": 1249.6209,
+        "maxZ": 1250.0376
+      },
+      "source": "GUGiK, geoportal.gov.pl – arkusze M-34-64-D-b-1-1…4 (zrodla.arkusze); EPSG:2180, PL-EVRF2007-NH",
+      "acquiredYears": "2023",
+      "downloadedAt": "24.11.2026",
+      "license": null,
+      "rozmiarB": 1000000,
+      "sha256": "ef1fe8cb090281117006177891aff69ba80abf5c9d3f7536bf2654beb18c6d12"
+    },
+    {
+      "kind": "nmpt",
+      "rola": "przeszkody: NMPT − NMT [m nad terenem], wartości ujemne obcięte do 0",
+      "file": "obszary/przybyslawice/nmpt-minus-nmt-1m.f32",
+      "format": "Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka (do potwierdzenia)",
+      "width": 2500,
+      "height": 2500,
+      "resolutionM": 1,
+      "bounds": {
+        "minX": -1250.3791,
+        "minZ": -1249.9624,
+        "maxX": 1249.6209,
+        "maxZ": 1250.0376
+      },
+      "source": "GUGiK, geoportal.gov.pl – arkusze M-34-64-D-b-1-1…4 (zrodla.arkusze); EPSG:2180, PL-EVRF2007-NH",
+      "acquiredYears": "2023",
+      "downloadedAt": "24.11.2026",
+      "license": null,
+      "rozmiarB": 25000000,
+      "sha256": "db6d0d4fe48525498597c4de518d4e3c76305a4a9905981327080fdde325e8c2"
+    },
+    {
+      "kind": "ortofoto",
+      "rola": "tekstura terenu (JPEG, jakość 90 – ILUSTRACYJNE; RGB)",
+      "file": "obszary/przybyslawice/orto-0625m.jpg",
+      "format": "JPEG RGB, wiersze od północy",
+      "width": 4000,
+      "height": 4000,
+      "resolutionM": 0.625,
+      "bounds": {
+        "minX": -1250.3791,
+        "minZ": -1249.9624,
+        "maxX": 1249.6209,
+        "maxZ": 1250.0376
+      },
+      "source": "GUGiK, geoportal.gov.pl – arkusze M-34-64-D-b-1-1…4 (zrodla.arkusze); EPSG:2180",
+      "acquiredYears": "2024",
+      "downloadedAt": "24.11.2026",
+      "license": null,
+      "rozmiarB": 3404195,
+      "sha256": "bc87bdd29395b92eef21ca9ec9c4c50a96f97f1373982505320b4618f2d2dbe1"
+    }
+  ],
+  "obstacles": [],
+  "zrodla": {
+    "opis": "arkusze GUGiK z pola url_do_pobrania skorowidzów WFS (odpowiedzi GetFeature z 24.11.2026); pobrane 24.11.2026; dane poza gitem: ~/dev/sym_temp/gugik-dane/arkusze/",
+    "arkusze": [
+      {
+        "warstwa": "nmt-2023",
+        "godlo": "M-34-64-D-b-1-1",
+        "plik": "77532_1356773_M-34-64-D-b-1-1.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-03-18",
+        "rozdzielczoscM": 1,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMT2023.gml / SkorowidzNMT2023.1356773",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMT/77532/77532_1356773_M-34-64-D-b-1-1.asc",
+        "rozmiarB": 36913994,
+        "sha256": "f99e646d4c36992184d385ce9f0e379fa2c814f628603763e3b19dfcc935be84"
+      },
+      {
+        "warstwa": "nmt-2023",
+        "godlo": "M-34-64-D-b-1-2",
+        "plik": "77532_1356774_M-34-64-D-b-1-2.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-03-18",
+        "rozdzielczoscM": 1,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMT2023.gml / SkorowidzNMT2023.1356774",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMT/77532/77532_1356774_M-34-64-D-b-1-2.asc",
+        "rozmiarB": 36941650,
+        "sha256": "af913c48755eb7bb82217a2f728af1226c152aa681ff0750c42792351cd3c070"
+      },
+      {
+        "warstwa": "nmt-2023",
+        "godlo": "M-34-64-D-b-1-3",
+        "plik": "78992_1476907_M-34-64-D-b-1-3.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-09-08",
+        "rozdzielczoscM": 1,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMT2023.gml / SkorowidzNMT2023.1476907",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMT/78992/78992_1476907_M-34-64-D-b-1-3.asc",
+        "rozmiarB": 36971916,
+        "sha256": "10690178663450eb268777e87fed4064cd169b814cc76ceab5815fcc3030761b"
+      },
+      {
+        "warstwa": "nmt-2023",
+        "godlo": "M-34-64-D-b-1-4",
+        "plik": "77532_1356775_M-34-64-D-b-1-4.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-03-19",
+        "rozdzielczoscM": 1,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMT2023.gml / SkorowidzNMT2023.1356775",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMT/77532/77532_1356775_M-34-64-D-b-1-4.asc",
+        "rozmiarB": 36958392,
+        "sha256": "da9cbb56b84bb877afd1b8a92023730dea87fe3d018bdd853eae548debcb60d1"
+      },
+      {
+        "warstwa": "nmpt-2023",
+        "godlo": "M-34-64-D-b-1-1",
+        "plik": "77531_1356553_M-34-64-D-b-1-1.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-03-18",
+        "rozdzielczoscM": 1,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMPT2023.gml / SkorowidzNMPT2023.1356553",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMPT/77531/77531_1356553_M-34-64-D-b-1-1.asc",
+        "rozmiarB": 36913994,
+        "sha256": "01d694bce2f65c57fb312cb58d603ef9f04d222156c73e64e1f1decd93a25216"
+      },
+      {
+        "warstwa": "nmpt-2023",
+        "godlo": "M-34-64-D-b-1-2",
+        "plik": "77531_1356554_M-34-64-D-b-1-2.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-03-18",
+        "rozdzielczoscM": 1,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMPT2023.gml / SkorowidzNMPT2023.1356554",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMPT/77531/77531_1356554_M-34-64-D-b-1-2.asc",
+        "rozmiarB": 36941650,
+        "sha256": "4e0663d8e495905110e5e9490ed7b277acd70c464edd66d558f7c8a8c02ca333"
+      },
+      {
+        "warstwa": "nmpt-2023",
+        "godlo": "M-34-64-D-b-1-3",
+        "plik": "78991_1476818_M-34-64-D-b-1-3.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-09-08",
+        "rozdzielczoscM": 0.5,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMPT2023.gml / SkorowidzNMPT2023.1476818",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMPT/78991/78991_1476818_M-34-64-D-b-1-3.asc",
+        "rozmiarB": 147828447,
+        "sha256": "226881eba8b1effc071000c3382b93eb96500d9541fd6c797c4d5e027416e496"
+      },
+      {
+        "warstwa": "nmpt-2023",
+        "godlo": "M-34-64-D-b-1-4",
+        "plik": "77531_1356555_M-34-64-D-b-1-4.asc",
+        "akt_rok": 2023,
+        "akt_data": "2023-03-19",
+        "rozdzielczoscM": 1,
+        "kolor": null,
+        "uklad_xy": "PL-1992",
+        "uklad_h": "PL-EVRF2007-NH",
+        "skorowidz": "SkorowidzNMPT2023.gml / SkorowidzNMPT2023.1356555",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/NumDaneWys/NMPT/77531/77531_1356555_M-34-64-D-b-1-4.asc",
+        "rozmiarB": 36958392,
+        "sha256": "2f4cd634e1c03e6aae534d3a99459e07e870c9671e9654c85ea0ed3a03b1e116"
+      },
+      {
+        "warstwa": "orto-standard-rgb-2024",
+        "godlo": "M-34-64-D-b-1-1",
+        "plik": "81423_1371701_M-34-64-D-b-1-1.tif",
+        "akt_rok": 2024,
+        "akt_data": "2024-06-21",
+        "rozdzielczoscM": 0.25,
+        "kolor": "RGB",
+        "uklad_xy": "PL-1992",
+        "uklad_h": null,
+        "skorowidz": "SkorowidzOrtofomapy2024.gml / SkorowidzOrtofomapy2024.1371701",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/ortofotomapa/81423/81423_1371701_M-34-64-D-b-1-1.tif",
+        "rozmiarB": 39176266,
+        "sha256": "c707936d62e31a5d86d780d8ac7e3f0aa2c9a5c08d5c302c0c6d5b13a54a6128"
+      },
+      {
+        "warstwa": "orto-standard-rgb-2024",
+        "godlo": "M-34-64-D-b-1-2",
+        "plik": "81423_1371702_M-34-64-D-b-1-2.tif",
+        "akt_rok": 2024,
+        "akt_data": "2024-06-21",
+        "rozdzielczoscM": 0.25,
+        "kolor": "RGB",
+        "uklad_xy": "PL-1992",
+        "uklad_h": null,
+        "skorowidz": "SkorowidzOrtofomapy2024.gml / SkorowidzOrtofomapy2024.1371702",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/ortofotomapa/81423/81423_1371702_M-34-64-D-b-1-2.tif",
+        "rozmiarB": 39871414,
+        "sha256": "e390475f789b82419be968abe50b65911d4e2e697d876249ed0a0c7998e12ba1"
+      },
+      {
+        "warstwa": "orto-standard-rgb-2024",
+        "godlo": "M-34-64-D-b-1-3",
+        "plik": "81423_1371703_M-34-64-D-b-1-3.tif",
+        "akt_rok": 2024,
+        "akt_data": "2024-06-21",
+        "rozdzielczoscM": 0.25,
+        "kolor": "RGB",
+        "uklad_xy": "PL-1992",
+        "uklad_h": null,
+        "skorowidz": "SkorowidzOrtofomapy2024.gml / SkorowidzOrtofomapy2024.1371703",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/ortofotomapa/81423/81423_1371703_M-34-64-D-b-1-3.tif",
+        "rozmiarB": 40250006,
+        "sha256": "784a6f3463b07f6f7458c934706478970d10f96b5813944226da1d028270fdef"
+      },
+      {
+        "warstwa": "orto-standard-rgb-2024",
+        "godlo": "M-34-64-D-b-1-4",
+        "plik": "81423_1371704_M-34-64-D-b-1-4.tif",
+        "akt_rok": 2024,
+        "akt_data": "2024-06-21",
+        "rozdzielczoscM": 0.25,
+        "kolor": "RGB",
+        "uklad_xy": "PL-1992",
+        "uklad_h": null,
+        "skorowidz": "SkorowidzOrtofomapy2024.gml / SkorowidzOrtofomapy2024.1371704",
+        "url_do_pobrania": "https://opendata.geoportal.gov.pl/ortofotomapa/81423/81423_1371704_M-34-64-D-b-1-4.tif",
+        "rozmiarB": 40330470,
+        "sha256": "580e97176ce932cdfb2cfd971dcd8ca3aa95c1a1973d1c503ac76357a6c43035"
+      }
+    ]
+  },
+  "notes": "Licencja: nieustalana (decyzja z 22.11.2026; strony GUGiK: dane bezpłatne i możliwe do dowolnego wykorzystania). Vite kopiuje public/ do wersji publikowanej (dist/) – napis źródła jest zawsze widoczny w aplikacji.",
+  "kontrolaPrzygotowania": {
+    "data": "2026-11-24",
+    "punktOdniesienia": {
+      "nmtM": 310.5,
+      "nmptMinusNmtM": 0,
+      "punktKontrolnyPazpM": 306,
+      "roznicaM": 4.5
+    },
+    "promien10m": {
+      "pikseli": 317,
+      "maksNmptMinusNmtM": 8.24,
+      "odlegloscM": 9.2,
+      "x": 9.1209,
+      "z": 1.5376,
+      "pikseliPowyzejProguRaportu": 39,
+      "progRaportuM": 2
+    },
+    "nmt": {
+      "min": 251.54,
+      "max": 350.92,
+      "srednia": 303.986
+    },
+    "nmptMinusNmt": {
+      "minPrzedObcieciem": -0.920013427734375,
+      "liczbaUjemnych": 234811,
+      "min": 0,
+      "max": 37.230010986328125,
+      "srednia": 1.4382
+    },
+    "przesuniecieSrodkaKwadratu": {
+      "xM": -0.3791,
+      "zM": 0.0376,
+      "opis": "układ lokalny: x – wschód, z – południe"
+    }
+  },
+  "przygotowanie": {
+    "narzedzie": "tools/prepare-area.mjs",
+    "gdal": "GDAL 3.13.3 \"Iowa City\", released 2026/08/13",
+    "proj": "PROJ Rel. 9.9.0, September 15th, 2026",
+    "parametry": {
+      "nmtResolutionM": 1,
+      "renderGridM": 5,
+      "orthoPx": 4000,
+      "jpegQuality": 90,
+      "controlRadiusM": 10,
+      "obstacleReportThresholdM": 2
+    }
+  }
+}
