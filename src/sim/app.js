@@ -20,6 +20,7 @@ import {
 import { FlightSession, sessionStartOptions } from './session.js';
 import { handleSimKey, fPositionButtons, createSimActions } from './keys.js';
 import { createWorld } from './scene.js';
+import { AREAS, loadAreaData } from '../areas/loader.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 
@@ -107,8 +108,38 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-const world = createWorld(renderer);
+// Podgląd obszaru z danych (P5 etap 3A, tylko dla dewelopera do czasu listy „Obszar” – etap 3B): adres z parametrem
+// ?obszar=przybyslawice. Scena obszaru z dronem na ziemi w punkcie startu; LOT ZABLOKOWANY – patrz blokada startu
+// w frame() (gaz ograniczony do ≤ 0, gdy dron stoi na ziemi). Brak plików danych → komunikat w konsoli i na ekranie,
+// powrót do obszaru testowego.
+const NOTICE_PREVIEW = 'Obszar 1 w przygotowaniu – lot po etapie 4'; // tłumaczenie robocze – docs/wiedza/komunikaty.md
+const areaNotice = $('area-notice');
+function showAreaNotice(text) {
+  areaNotice.textContent = text;
+  areaNotice.hidden = false;
+}
+async function loadPreviewArea() {
+  const id = new URLSearchParams(location.search).get('obszar');
+  if (id === null) return null;
+  const area = AREAS[id];
+  if (!area || area.layers.length === 0) {
+    console.warn(`Nieznany obszar w adresie („obszar=${id}”) – dostępne z danymi: ${Object.keys(AREAS).filter((k) => AREAS[k].layers.length).join(', ')}; użyto obszaru testowego.`);
+    return null;
+  }
+  try {
+    return await loadAreaData(area);
+  } catch (e) {
+    console.error(e);
+    showAreaNotice(`${e.message} – użyto obszaru testowego.`);
+    return null;
+  }
+}
+const areaData = await loadPreviewArea();
+const startBlocked = areaData !== null; // blokada startu w obszarze z danych do etapu 4 (kolizje)
+if (startBlocked) showAreaNotice(NOTICE_PREVIEW);
+const world = createWorld(renderer, areaData);
 const rig = new CameraRig();
+if (world.area) rig.setFar(world.area.cameraFar);
 if (CAMERA_MODES.includes(settings.camera)) rig.mode = settings.camera;
 rig.setFov(PROFILES[profileId].fovDeg);
 const hud = new Hud($('hud'));
@@ -446,7 +477,11 @@ function frame(t) {
   last = t;
   // Pad: kreator w toku albo gotowy do zapisu wstrzymuje sterowanie i akcje (do zapisu albo anulowania);
   // przyciski pada → akcje (jedno naciśnięcie = jedna zmiana).
-  const device = sourceName === 'gamepad' && padPanel.blocksPad ? zeroState() : sources[sourceName].getState();
+  const deviceRaw = sourceName === 'gamepad' && padPanel.blocksPad ? zeroState() : sources[sourceName].getState();
+  // Blokada startu w podglądzie obszaru z danych (do etapu 4): na ziemi gaz co najwyżej 0 – próg startu
+  // (TAKEOFF_THROTTLE = 0,5) nie zostaje przekroczony, więc model się nie unosi. Bez zmian w flightModel.js;
+  // zablokowany gaz trafia też do dziennika (dziennik zapisuje wejście po blokadzie).
+  const device = startBlocked && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
   if (sourceName === 'gamepad' && !padPanel.blocksPad) {
     const pad = sources.gamepad;
     runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), actions);

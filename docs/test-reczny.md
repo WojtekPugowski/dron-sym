@@ -2,7 +2,7 @@
 
 **Cel pliku:** instrukcja ręcznego sprawdzenia symulatora w przeglądarce. Aktualizowana po każdym kroku P (zasada w `CLAUDE.md`).
 
-**Stan na 24.11.2026.** Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
+**Stan na 25.11.2026 (P5 etap 3A: podgląd obszaru 1 – sekcja niżej).** Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
 
 ## Uruchomienie (MacBook)
 
@@ -200,6 +200,21 @@ Pliki wynikowe (format i nazwy – „do potwierdzenia”):
 
 Siatki Float32: little-endian, wiersze od północy siatki EPSG:2180, kolumny od zachodu, bez nagłówka. **Uwaga:** Vite kopiuje `public/` do wersji publikowanej (`dist/`) – dane obszaru trafiają do budowy aplikacji; napis źródła („Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano 24.11.2026”) jest w aplikacji zawsze widoczny (etap 3).
 
+## Podgląd obszaru 1 – P5 etap 3A (scena, bez lotu)
+
+**Stan na 25.11.2026.** Scena obszaru 1 Przybysławice z danych (powierzchnia NMPT: teren, budynki i drzewa jako bryły, ortofotomapa). **Lot w obszarze 1 jest zablokowany** do etapu 4 (kolizje). Podgląd tylko dla dewelopera – parametr adresu; lista „Obszar” – etap 3B.
+
+| Krok | Co zrobić | Oczekiwany wynik |
+|---|---|---|
+| P5-3 | **Podgląd obszaru 1.** Dane obszaru muszą być w `public/obszary/przybyslawice/` (krok P5-1). `npm run dev`, otwórz adres z parametrem: <http://localhost:5173/?obszar=przybyslawice> (port jak poda Vite). Poczekaj na załadowanie (pliki ok. 53 MB). Sprawdź: (1) teren z ortofotomapą – pola, drogi, zabudowa rozpoznawalne, bez „odwróconego” obrazu; (2) bryły budynków i drzew (korony jako pełne bryły, bez pni); (3) kierunki świata N / E / S / W na krawędziach kwadratu – północ tam, gdzie na ortofotomapie jest północ (górna krawędź zdjęcia); (4) dron stoi na lądowisku H w punkcie startu, na terenie (nie zagłębiony, nie wiszący); (5) **start zablokowany**: gaz w górę (W / drążek) nie unosi drona, u góry ekranu komunikat „Obszar 1 w przygotowaniu – lot po etapie 4”; (6) kamery: pościgowa, pilot, gimbal – obraz płynny, bez migotania; zwróć uwagę na brzeg kwadratu (płaszczyzna za nim, mgła), płaszczyzna 120 m i ostrzeżenia bez zmian; (7) dodaj do adresu błędny obszar (`?obszar=xyz`) – obszar testowy bez zmian. Bez parametru (`/`) – obszar testowy 1.0.0 bez zmian. | Wszystko jak opisano. **Zapisz:** czas ładowania, płynność (klatki/s w przybliżeniu) przy oknie pełnoekranowym, ewentualne artefakty (dziury w siatce, odwrócone ściany, zbyt jasny / ciemny teren, przesunięcie obrazu względem terenu). Brak plików danych (świeży klon) – komunikat o brakującym pliku i obszar testowy. |
+
+[MacBook-terminal] P5-3 – podgląd:
+```bash
+cd ~/dev/sym_temp/dron-sym
+npm run dev
+# w Chrome: http://localhost:5173/?obszar=przybyslawice
+```
+
 ## Znane ograniczenia
 
 - **Tryb A** (ATTI): w P3 tylko nazwa i limity – bez dryfu i samoczynnego hamowania (P8). Limity A: „4T” – wartość S (**ILUSTRACYJNE**), „Mini4” – 12 / 5 / 5 m/s (**ILUSTRACYJNE**).
@@ -215,7 +230,7 @@ Siatki Float32: little-endian, wiersze od północy siatki EPSG:2180, kolumny od
 - **Pad – dodatkowe akcje przycisków** (np. RTH / pauza): do ustalenia po podłączeniu pada (pkt 9 planu działania); RTH i pauza – po P11. Teraz: przełącznik 1 / 2 / 3, pozycja F (T / A), następna kamera.
 - **Pad:** bez mapowania nie steruje (stan docelowy – kreator w interfejsie jest od P4 etapu 2); **kreator nie sprawdzony na sprzęcie** (brak pada u właściciela – kroki P4-7…P4-12 odłożone do pkt 9 planu działania).
 - Brak RTH, pauzy, CSC, baterii, wiatru, czujników, komunikatów 4T.
-- Teren: scena testowa 1×1 km bez georeferencji; dane obszaru 1 Przybysławice przygotowane (P5 etap 1, poza gitem), w aplikacji – od etapu 3 P5.
+- Teren: scena testowa 1×1 km bez georeferencji; dane obszaru 1 Przybysławice przygotowane (P5 etap 1, poza gitem); od P5 etapu 3A – **podgląd** obszaru 1 (`?obszar=przybyslawice`, lot zablokowany do etapu 4; kolizje z terenem i obiektami – etap 4). Obraz terenu z NMPT: drzewa jako pełne bryły (bez pni i prześwitów), cienkie obiekty (linie, maszty) mogą nie występować; stan danych 2023.
 - Dane obszaru 1 (P5 etap 1, 24.11.2026): siatka obrazu 5 m tylko do obrazu (uśrednianie spłaszcza wierzchołki; siatka z punktów środkowych o 2,5 m węższa z każdej strony – etap 2/3); styk NMPT – pierwszeństwo arkuszy 1 m (697 pikseli, różnica ok. 0,7–1,1 m); NMPT b-1-3 `-r max` – przeszkody poszerzone do ok. 0,25 m (strona bezpieczna); styk NMT w miejscu B – zmiana faktury na cieniowaniu przy skoku w granicach szumu (0,06–0,10 m); ortofotomapa – ciemny blok lasu na północ od prostej granicy zdjęć w arkuszu źródłowym b-1-2 – linia przy northing ok. 255744,5, easting ok. 565925–566125 (szer., dł.: 50.1652512, 19.9233305 – 50.1652289, 19.9261313; odczyt z podglądu źródła 0,5 m/px, ok. ±1 m); w kwadracie obszar ok. 135 × 120 m (narożniki: 50.1652287, 19.9233301; 50.1652136, 19.9252276; 50.1662975, 19.9252485; 50.1663126, 19.9233509; środek 50.1657631, 19.9242893) – cecha arkusza źródłowego.
 - Stałe czasowe, prędkość obrotu i progi startu/lądowania – **ilustracyjne**.
 - Ustawienia (źródło, kategoria, profil, pozycja F, kamera, parametry) są zapamiętywane w przeglądarce (`localStorage`) – po ponownym otwarciu strona wraca do ostatnich ustawień. Wyjątek: pozycja przełącznika trybu (F/N/S, A/N/S) nie jest zapamiętywana – każda nowa sesja startuje w N.
@@ -232,3 +247,4 @@ Siatki Float32: little-endian, wiersze od północy siatki EPSG:2180, kolumny od
 | P4 (etap 4) | nic nowego w przeglądarce – dokumentacja i rozpoznanie RC Plus 2 (bez kodu); znane ograniczenia po P4 – sekcja „Znane ograniczenia” |
 | **P4 – wynik testu ręcznego** | **24.11.2026 (Wojtek): P4-1…P4-6 OK (klawiatura + RC-N1), Z-1…Z-5 OK, Z-6 OK** (dane wyżej). Kroki z padem (P4-7…P4-12, blokada w stanie „gotowe do zapisu”) – **odłożone, brak pada, do pkt 9 planu działania (testy na sprzęcie)**. **P4 zaakceptowane 24.11.2026.** |
 | P5 (etap 1) | sekcja „Dane obszaru 1 – P5 etap 1” – P5-1 (odtworzenie przygotowania, sumy SHA-256), P5-2 (NMT w punkcie odniesienia wobec punktu kontrolnego, podglądy) – **sprawdzone automatycznie 24.11.2026 (Claude Code); Wojtek, 24.11.2026: P5-1 OK, P5-2 OK, porównanie wzrokowe zgodne – etap 1 zamknięty** |
+| P5 (etap 3A) | sekcja „Podgląd obszaru 1 – P5 etap 3A” – krok P5-3 (`?obszar=przybyslawice`: teren z NMPT i ortofotomapa, kierunki świata, lądowisko H, blokada startu); lot w obszarze 1 – po etapie 4 |

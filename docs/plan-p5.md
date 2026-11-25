@@ -2,28 +2,29 @@
 
 **Cel pliku:** plan kroku P5 (mapa i teren) z [architektura-fizyki.md](architektura-fizyki.md) §9 – zakres, etapy, testy, kroki testu ręcznego, determinizm, dane terenu, wartości i ryzyka. **Dokument – bez implementacji.**
 
-**Stan na 25.11.2026.** Uproszczenie planu (etapy 3–5; decyzje z 25.11.2026 – [wiedza/decyzje.md](wiedza/decyzje.md), „Odpowiedzi do raportu 2A i uproszczenie P5”). Poniżej stan z 24.11.2026: Wersja kodu 1.0.0 (bez zmian). Plan zaakceptowany przez Wojtka 24.11.2026 z decyzjami 1–13 i dodatkami ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 (plan)”). Stan wyjściowy: commit `b7f6e1d` (zamknięcie P4), rewizja modelu `fd3e0c7`, dziennik w formacie 2, testy 360 + 1 pominięty.
+**Stan na 25.11.2026.** Etapy 1 i 2 zamknięte. Etapy 3–5 **przepisane według decyzji z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcje „P5 etap 2 (decyzje)” i „P5: kolizje z terenem i obiektami”): **dron nie przenika przez obiekty – kolizje wchodzą do P5 (nowy etap 4)**, scena obszaru 1 rysuje powierzchnię NMPT; mapa 2D z etykietami – P16. Poniżej stan z 24.11.2026: Wersja kodu 1.0.0 (bez zmian). Plan zaakceptowany przez Wojtka 24.11.2026 z decyzjami 1–13 i dodatkami ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 (plan)”). Stan wyjściowy: commit `b7f6e1d` (zamknięcie P4), rewizja modelu `fd3e0c7`, dziennik w formacie 2, testy 360 + 1 pominięty.
 
 ---
 
 ## a) Zakres P5
 
-**§9, P5:** obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 liczony tylko wewnętrznie), NMT, ortofotomapa i ~~przeszkody z NMPT − NMT~~ (uproszczenie z 25.11.2026: bez przeszkód 3D – dane `nmpt-minus-nmt-1m.f32` zostają), serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR”; ~~wymaganie z 22.11.2026: etykiety mapy mają stały rozmiar, niezależny od powiększenia mapy~~ (→ P16, uproszczenie z 25.11.2026); scena 1×1 km jako obszar testowy.
+**§9, P5:** obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 liczony tylko wewnętrznie), NMT, ortofotomapa i przeszkody z NMPT − NMT (obraz: powierzchnia NMPT; kolizje – etap 4), serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR”; ~~wymaganie z 22.11.2026: etykiety mapy mają stały rozmiar, niezależny od powiększenia mapy~~ (→ P16, uproszczenie z 25.11.2026); scena 1×1 km jako obszar testowy.
 
 Z decyzji przypisane do P5:
 - **Odległość od terenu (NMT)** – decyzja z 22.11.2026 („Telemetria – wariant C”) i §9 P2. Wymaganie §7: odległość geometryczna do najbliższego punktu terenu z NMT, nie tylko AGL. Przypadki testowe: lot pod górę, lot ze szczytu nad doliną (H < 0); przeszkoda sztuczna > 105 m – tylko dane (`highestObstacleWithin` zamrożona, nieużywana). Symulator nie wymusza limitu.
+- **Kolizje z terenem i obiektami (decyzja z 25.11.2026):** dron nie może przenikać przez żadne obiekty (pnie drzew, ściany, wzgórza); kolizje na powierzchni NMPT 1 m – etap 4 (część P9 przeniesiona wcześniej).
 
 Poza P5:
 
 | Krok | Co przejmuje |
 |---|---|
 | P7 | wizja i podczerwień 3D wykrywające przeszkody z danych terenu |
-| P9 | `heightAt(x, z)` w warstwie 9: przyziemienie i kolizje z terenem i przeszkodami; moduł terenu wchodzi do `SIM_PATHS` |
+| P9 | pozostaje: CSC, zwalnianie przy lądowaniu, efekt przypowierzchniowy, ochrona przy lądowaniu (kolizje z terenem i obiektami oraz moduł terenu w `SIM_PATHS` – **w P5, etap 4**) |
 | P11 | limity, unikanie przeszkód |
 | P12 | wyświetlanie nakładki szkoleniowej z odległością od terenu; ekran pilota bez zmian (ALT względem startu) |
-| P13 / P14 | **format dziennika 3**: suma kontrolna danych obszaru w nagłówku, razem z rodzajem kontrolera (decyzja z 24.11.2026); przełącznik nakładki (P13); omówienie i ocena wyjątku „+15 m” (P14) |
+| P13 / P14 | przełącznik nakładki (P13); omówienie i ocena wyjątku „+15 m” (P14); **format dziennika 3 – już w P5, etap 4** (decyzja z 25.11.2026: suma kontrolna danych obszaru, rodzaj kontrolera, usunięcie record/shutter z `BUTTONS`) |
 | P15 | jakość obrazu terenu: kafle ortofotomapy, szczegóły przy zbliżeniu, oświetlenie |
-| P16 | strefy szkoleniowe i krok „sprawdzenie stref przed lotem”; **mapa 2D ze stałymi etykietami i wybór punktu startu na mapie** (przeniesione z P5 etap 4, decyzja z 25.11.2026), razem z granicami obszaru lotu (STS-02) |
+| P16 | strefy szkoleniowe i krok „sprawdzenie stref przed lotem”; **mapa 2D ze stałymi etykietami i wybór punktu startu na mapie** (przeniesione z P5, decyzja z 25.11.2026; dawny krok P5-9), razem z granicami obszaru lotu (STS-02) |
 
 `ALT_LIMIT` (120 m nad startem) bez zmian.
 
@@ -80,41 +81,53 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 
 ### Etap 2 – moduł terenu (logika bez DOM)
 
-**Stan: zamknięty 25.11.2026.** Commity: 2A `dcbc3a2` (moduł i testy syntetyczne), 2B – commit „P5 etap 2B…” (test na danych obszaru 1, decyzje, uproszczenie planu).
+**Stan: zamknięty 25.11.2026.** Commity: 2A `dcbc3a2` (moduł i testy syntetyczne), 2B `ef2ef7a` (test na danych obszaru 1, decyzje, uproszczenie planu).
 
-- Pliki: `src/sim/terrain.js` – odczyt siatki z `ArrayBuffer`; `heightAt` (dwuliniowo), `aglAt`; `nearestTerrainDistance` – odległość geometryczna, przeszukiwanie ograniczone promieniem = AGL; zapytanie „najwyższa przeszkoda w promieniu R”; przejście układ obszaru ↔ układ symulacji (początek w punkcie startu). Tylko `+ − × ÷`, `Math.sqrt`, `Math.abs`, `Math.floor`; plik dopisany do listy reguły dmath w `test/core.test.js`; **poza `SIM_PATHS` do P9** (decyzja 12a; zapis w `CLAUDE.md`).
+- Pliki: `src/sim/terrain.js` – odczyt siatki z `ArrayBuffer`; `heightAt` (trójkąty na środkach komórek, stała przekątna NW–SE – nie dwuliniowo), `aglAt`; `nearestTerrainDistance` – odległość geometryczna, pierścienie bloków + piramida (wynik dokładny, ten sam co pełne przeszukanie w promieniu AGL); zapytanie „najwyższa przeszkoda w promieniu R”; przejście układ obszaru ↔ układ symulacji (początek w punkcie startu). Tylko `+ − × ÷`, `Math.sqrt`, `Math.abs`, `Math.floor`, `Math.min`, `Math.max`; plik dopisany do listy reguły dmath w `test/core.test.js`; **poza `SIM_PATHS` do P9** (decyzja 12a; zapis w `CLAUDE.md`).
 - Testy (teren syntetyczny): płaski (odległość = AGL); stok o znanym nachyleniu (odległość < AGL, wynik analityczny); lot pod górę (przykład 2 z [wiedza/przepisy.md](wiedza/przepisy.md)); ze szczytu nad doliną (przykład 3, H < 0); przeszkoda > 105 m w promieniu 50 m (dane; ocena wyjątku – P12/P14); skraj i poza obszarem; zgodność bitowa przy podmienionych `Math.*` (jak `test/browser-math.test.js`).
 - Test ręczny: brak.
 - Etap zrobiony, gdy: testy zielone; czas zapytania tylko mierzony i wypisywany, **bez budżetu** (decyzja z 25.11.2026; liczenie 10 razy na sekundę – ILUSTRACYJNE). Test na danych rzeczywistych: `test/terrain-data.test.js`.
-- **Decyzje z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „25.11.2026 – P5 etap 2 (decyzje)”): jedna powierzchnia – trójkąty na środkach komórek, stała przekątna NW–SE (**zamiast „dwuliniowo”**, 1b); pas 0,5 m – clamp, poza `bounds` – `null` / `poza`, `niepelne` (2a); pierścienie + piramida bloków 16 × 16 (ILUSTRACYJNE), wynik dokładny, budżet ≤ 2 ms – **zniesiony 25.11.2026**, tylko pomiar (3b); odległość do NMT, pod terenem `distance = 0` (4); `highestObstacleWithin` (5); układ symulacji od punktu startu, bez obrotu (6); reguła ścisła z `Math.min` / `Math.max`, kontrola little-endian (7). Etap w dwóch częściach (10b): **2A** – moduł i testy syntetyczne (25.11.2026); **2B** – dane rzeczywiste, budżet, dokumentacja.
+- **Decyzje z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „25.11.2026 – P5 etap 2 (decyzje)”): jedna powierzchnia – trójkąty na środkach komórek, stała przekątna NW–SE (**zamiast „dwuliniowo”**, 1b); pas 0,5 m – clamp, poza `bounds` – `null` / `poza`, `niepelne` (2a); pierścienie + piramida bloków 16 × 16 (ILUSTRACYJNE), wynik dokładny; budżet ≤ 2 ms – **zniesiony 25.11.2026**, tylko pomiar (3b); odległość do NMT, pod terenem `distance = 0` (4); `highestObstacleWithin` (5); układ symulacji od punktu startu, bez obrotu (6); reguła ścisła z `Math.min` / `Math.max`, kontrola little-endian (7). Etap w dwóch częściach (10b): **2A** – moduł i testy syntetyczne (25.11.2026); **2B** – dane rzeczywiste (zrobione), bez budżetu czasu.
 
-### Etap 3 – scena obszaru 1, wybór obszaru, napis źródła, komunikat o przenikaniu
+### Etap 3 – scena obszaru 1 z NMPT, wybór obszaru, napis źródła (Sonnet)
 
-Uproszczenie z 25.11.2026: **bez przeszkód 3D z NMPT − NMT** (budynki i drzewa widoczne na ortofotomapie); plik `nmpt-minus-nmt-1m.f32` zostaje (ewentualne kolizje z drzewami – P9 lub później, do decyzji).
+Decyzje z 25.11.2026 („P5: kolizje z terenem i obiektami”): obraz terenu = powierzchnia NMPT (NMT + NMPT − NMT) z siatką 2 m (ILUSTRACYJNE) – budynki i drzewa jako bryły; komunikat o przenikaniu **odpada** (kolizje – etap 4); obszar 1 jest na liście od etapu 3, ale **lot w nim dopiero po etapie 4** („w przygotowaniu”).
 
-- Pliki:
-  - `src/sim/scene.js` – `createWorld(renderer, area)`: obszar testowy bez zmian; obszar 1 – siatka trójkątów z NMT (krok 5 m; siatka 2,5 m węższa z każdej strony – decyzja 9 z 25.11.2026, do rozwiązania w tym etapie), prosta tekstura z ortofotomapy 4000 × 4000 px (decyzja 11a), lądowisko H na wysokości terenu; mgła, zasięg kamery i cienie dla 2,5 km;
-  - `src/sim/app.js`, `index.html` – lista „Obszar” (zmiana tylko na ziemi, nowa sesja jak przy profilu, localStorage), `areaId` do `session.start`, przesunięcie obrazu o wysokość terenu w punkcie startu; napis źródła zawsze (obszar testowy: „Obszar testowy – bez danych GUGiK”); komunikat przy braku plików danych; przy ładowaniu tylko kontrola rozmiaru plików; odległość od terenu tylko w konsoli (`__sim.terrain…`);
-  - **komunikat o znanym ograniczeniu przy wyborze obszaru 1** (decyzja z 24.11.2026): dron przenika przez wzniesienia do P9. Propozycja treści (tłumaczenie robocze, do zatwierdzenia, wpis do [wiedza/komunikaty.md](wiedza/komunikaty.md)): „Obszar 1: teren jest tylko obrazem – dron przenika przez wzniesienia i nie zejdzie poniżej punktu startu (ziemia i kolizje – w kolejnym kroku).”;
-  - ujednolicenie identyfikatora obszaru z makietą P2: `area1` → `przybyslawice` (decyzja 9a).
-- Testy: napis źródła z opisu obszaru (dokładne brzmienie); komunikat o przenikaniu tylko dla obszaru 1; blokada wyboru obszaru w locie; `meta.exercise.areaId`; **pliki `SIM_PATHS` bez zmian** (rewizja `fd3e0c7`, `test/chrome-log.test.js` nie pominięty).
-- Test ręczny: **P5-3** wybór obszaru i blokada w locie, komunikat o przenikaniu przy obszarze 1; **P5-4** teren i ortofotomapa, kierunki świata; **P5-5** napis źródła na obu obszarach; **P5-6** odległość od terenu w konsoli – na stoku i nad doliną, wobec AGL; **P5-7** znane ograniczenie – przenikanie przez wzniesienia, brak zejścia poniżej startu (do P9); **P5-8** lot w obszarze 1 zapisany i odtworzony w Node (`test/replay-file.test.js`, `DZIENNIK=…`) – zgodny.
-- Etap zrobiony, gdy: P5-3…P5-8 zaliczone, rewizja `fd3e0c7`.
+**3A – scena (zrobione 25.11.2026):**
+- `src/sim/terrainMesh.js` (bez DOM i three.js): powierzchnia NMPT przez `createTerrain` na sumie NMT + (NMPT − NMT); siatka obrazu krok 2 m wyrównana do `bounds`, wierzchołki także na granicach (obszar 1: 1251 × 1251 = 1 565 001 wierzchołków, 3 125 000 trójkątów); UV (narożniki = narożniki ortofotomapy, wiersze od północy); układ sceny = układ symulacji (y = 0 na gruncie NMT w punkcie startu);
+- `src/areas/loader.js`: opisy obszarów (`AREAS`), pobranie NMT 1 m, NMPT − NMT 1 m i ortofotomapy z `public/obszary/<id>/` z kontrolą rozmiaru; polskie komunikaty błędów;
+- `src/sim/scene.js`: `createWorld(renderer, areaData)` – obszar testowy bez zmian; obszar 1: siatka z `terrainMesh.js` + tekstura `orto-0625m.jpg`, płaszczyzna za kwadratem (kolor ziemi, średnia wysokość krawędzi, z otworem na kwadrat), kierunki świata na krawędziach, lądowisko H na terenie w punkcie startu, płaszczyzna 120 m nad startem w środku kwadratu, mgła 800–2500 m, zasięg kamer 4000 m (`CameraRig.setFar`), cienie ±250 m wokół drona (słońce podąża za dronem); teren nie rzuca cieni (koszt);
+- `src/sim/app.js`: **podgląd tylko dla dewelopera** – parametr adresu `?obszar=przybyslawice`; dron stoi na ziemi w punkcie startu; **start zablokowany** w `app.js` (gaz ograniczony do ≤ 0, gdy dron stoi; próg startu to 0,5, więc model się nie unosi; bez zmian w `flightModel.js` i innych plikach `SIM_PATHS`) z komunikatem „Obszar 1 w przygotowaniu – lot po etapie 4” (tłumaczenie robocze – [wiedza/komunikaty.md](wiedza/komunikaty.md)); brak plików danych – komunikat i powrót do obszaru testowego.
+- Testy: `test/terrain-mesh.test.js` (teren syntetyczny: liczba wierzchołków, wysokości = `heightAt` powierzchni NMPT, pełne pokrycie `bounds`, UV w narożnikach, przesunięcie o NMT startu, budynek widoczny w siatce, kierunek trójkątów; loader: kontrola rozmiaru i błędy); na prawdziwych danych (pomijany z ostrzeżeniem bez plików): liczba wierzchołków, wysokość w punkcie startu = 0, czas budowy (tylko wypisanie); obszar testowy bez zmian; **pliki `SIM_PATHS` bez zmian** (rewizja `fd3e0c7`, `test/chrome-log.test.js` nie pominięty).
+- Test ręczny: **P5-3** – podgląd obszaru 1 (teren, ortofotomapa, bryły budynków i drzew, kierunki świata, blokada startu).
 
-### Etap 4 – przeniesiony do P16
+**3B – interfejs (do zrobienia):**
+- `src/sim/app.js`, `index.html`: lista „Obszar” (zmiana tylko na ziemi, nowa sesja jak przy profilu, `localStorage`; domyślnie obszar testowy), `areaId` do `session.start`; napis źródła zawsze (obszar testowy: „Obszar testowy – bez danych GUGiK”); komunikat „w przygotowaniu” dla obszaru 1 do etapu 4; komunikat przy braku plików danych i powrót do obszaru testowego; kontrola rozmiaru plików przy ładowaniu; ujednolicenie identyfikatora z makietą P2: `area1` → `przybyslawice` (decyzja 9a z 24.11.2026); odległość od terenu tylko w konsoli (`__sim.terrain…`).
+- Testy: napis źródła z opisu obszaru (dokładne brzmienie); blokada wyboru obszaru w locie; `meta.exercise.areaId`; pliki `SIM_PATHS` bez zmian.
+- Test ręczny: **P5-4** wybór obszaru, blokada w locie, „w przygotowaniu”, zapamiętanie wyboru; **P5-5** napis źródła na obu obszarach; **P5-6** brak plików danych – komunikat i powrót do obszaru testowego.
+- Etap 3 zrobiony, gdy: P5-3…P5-6 zaliczone, rewizja `fd3e0c7`.
 
-Mapa obszaru 2D ze stałymi etykietami (`src/map/areaMap.js`, panel „Mapa obszaru”), wybór punktu startu na mapie i krok testu **P5-9** – **przeniesione do P16** (decyzja z 25.11.2026), razem ze strefami i granicami obszaru lotu (STS-02). W P5 punkt startu obszaru 1 zostaje w punkcie odniesienia (status „do potwierdzenia” bez zmian); ziemią w symulatorze jest NMT.
+### Etap 4 – kolizje z terenem i obiektami, format dziennika 3, nowy wzorzec Z-6 (Opus)
 
-### Etap 5 – krótkie zamknięcie
+Część P9 przeniesiona wcześniej (decyzja z 25.11.2026); zmienia stan symulacji.
+- **Powierzchnia NMPT w modelu lotu:** kolizje na siatce 1 m (powierzchnia NMPT = NMT + NMPT − NMT); dron = kula o promieniu z wymiarów ze specyfikacji producenta z datą odczytu (**wymiarów nie ma w `bsp-4t.md` ani `bsp-mini4.md`** – „do uzupełnienia”, do czasu odczytu promień ILUSTRACYJNY); `src/sim/terrain.js` do `SIM_PATHS` (rewizja modelu się zmienia), reguła ścisła jak dla dmath zostaje.
+- **Zderzenie z obiektem** (komórka NMPT wyraźnie ponad NMT) = rozbicie i koniec lotu (zdarzenie w dzienniku); **teren:** poniżej progu prędkości – przyziemienie (także na stoku), powyżej – rozbicie; progi – ILUSTRACYJNE, do sprawdzenia przy P9; lądowanie bez zwalniania – znane ograniczenie do P9.
+- **Odległość od terenu** do limitu 120 m – z NMT (bez zmian).
+- **Format dziennika 3** (LOG_FORMAT): suma kontrolna danych obszaru w nagłówku, rodzaj kontrolera, usunięcie `record` / `shutter` z `BUTTONS`; **nowy dziennik wzorcowy z Chrome (Z-6)** i nowa rewizja modelu.
+- Odblokowanie lotu w obszarze 1 (usunięcie blokady z 3A, zniknięcie komunikatu „w przygotowaniu”).
+- Testy: kolizje na terenie syntetycznym (ściana, drzewo jako bryła, wzgórze, przyziemienie na stoku, rozbicie), zgodność bitowa przy podmienionych `Math.*`, odtworzenie lotu z obszaru 1 w Node, format 3, nowy wzorzec; rewizja – nowa, `test/chrome-log.test.js` nie pominięty.
+- Test ręczny: **P5-7** odległość od terenu w konsoli – na stoku (x 863, z −288 z testu 2B) i nad doliną, wobec AGL; **P5-8** przyziemienie na stoku; **P5-9** zderzenie z budynkiem lub drzewem (rozbicie); **P5-10** zderzenie z terenem; **P5-11** lot w obszarze 1 zapisany i odtworzony w Node (`test/replay-file.test.js`, `DZIENNIK=…`) oraz krok Z-6 (nowy wzorzec). (Dawny P5-9 – mapa 2D – przeniesiony do P16.)
+- Etap zrobiony, gdy: P5-7…P5-11 zaliczone.
 
-§9 P5 (stan, commity), §10, §8 (nowe wartości ILUSTRACYJNE), [wiedza/decyzje.md](wiedza/decyzje.md), [wiedza/zrodla.md](wiedza/zrodla.md), [test-reczny.md](test-reczny.md) (stan na, sekcja P5, znane ograniczenia, „Nowe do sprawdzenia”), `CLAUDE.md` (położenie danych obszaru; moduł terenu pod regułą dmath, poza `SIM_PATHS` do P9). Etap zrobiony, gdy: akceptacja Wojtka.
+### Etap 5 – zamknięcie (Sonnet)
+
+§9 P5 i P9 (stan, commity), §10, §8 (wartości ILUSTRACYJNE), [wiedza/decyzje.md](wiedza/decyzje.md), [wiedza/zrodla.md](wiedza/zrodla.md), [test-reczny.md](test-reczny.md) (stan na, sekcja P5, znane ograniczenia, „Nowe do sprawdzenia”), `CLAUDE.md` (położenie danych obszaru; moduł terenu w `SIM_PATHS`; format 3); **usunięcie `nmt-5m.f32` z opisu obszaru, narzędzia przygotowania i `public/`** (decyzja 4 z 25.11.2026). Etap zrobiony, gdy: akceptacja Wojtka.
 
 ## d) Determinizm
 
-- Pliki rewizji modelu (`tools/model-revision.mjs`): `src/sim/core`, `src/sim/flightModel.js`, `src/sim/session.js`, `src/sim/zoom.js`, `src/profiles.js`, `src/input/gimbal.js`, `src/config.js`. **P5 nie zmienia żadnego z nich** (decyzja 3a): teren tylko w obrazie i w obliczeniach poza stanem symulacji; obszar przekazuje `app.js` przez `...o` w `session.js:72`.
-- Rewizja zostaje `fd3e0c7`; **format dziennika zostaje 2** (`meta.exercise.areaId` istnieje, wyniki modelu nie zależą od obszaru). Nowy wzorzec z Chrome (Z-6) – niepotrzebny; oba stałe dzienniki bez zmian; P5-8 sprawdza odtworzenie lotu z obszaru 1.
-- **Suma kontrolna danych obszaru w dzienniku – format 3**, w P13/P14 razem z rodzajem kontrolera (decyzja z 24.11.2026). W P5 – nie.
-- Moduł terenu pod regułą dmath, poza `SIM_PATHS` do P9 (decyzja 12a).
+- Pliki rewizji modelu (`tools/model-revision.mjs`): `src/sim/core`, `src/sim/flightModel.js`, `src/sim/session.js`, `src/sim/zoom.js`, `src/profiles.js`, `src/input/gimbal.js`, `src/config.js`.
+- **Etapy 1–3 nie zmieniają żadnego z nich** – rewizja zostaje `fd3e0c7`, format dziennika 2, oba stałe dzienniki bez zmian (w etapie 3 lot w obszarze 1 zablokowany w `app.js`).
+- **Etap 4 zmienia model** (decyzja z 25.11.2026, zmiana decyzji 3a z 24.11.2026): `src/sim/terrain.js` wchodzi do `SIM_PATHS` (wcześniej P9, decyzja 12a), nowa rewizja modelu, **format dziennika 3** (suma kontrolna danych obszaru, rodzaj kontrolera, usunięcie `record` / `shutter` z `BUTTONS` – zmiana decyzji „format 3 w P13/P14”), nowy dziennik wzorcowy z Chrome (Z-6), odtworzenie lotu z obszaru 1 w Node. Reguła ścisła dla `terrain.js` (+ − × ÷, `Math.sqrt`, `Math.abs`, `Math.floor`, `Math.min`, `Math.max`) zostaje.
 - Przeliczenie WGS84 → EPSG:2180 i zbieżność południków – PROJ w narzędziu przygotowania (poza symulacją i poza aplikacją); w aplikacji tylko wynik (zasięg siatki w metrach) jako plik pochodny, nie zapis źródłowy.
 
 ## e) Dane terenu
@@ -142,7 +155,7 @@ Mapa obszaru 2D ze stałymi etykietami (`src/map/areaMap.js`, panel „Mapa obsz
 | 120 m, 105 m, 50 m, +15 m | przepisy.md – potwierdzone w kopiach tekstu, EUR-Lex PL do potwierdzenia |
 | `ALT_LIMIT` = 120 m nad startem | kod 1.0.0, bez zmian (rozbieżność §10 nr 6) |
 | Parametry odwzorowania EPSG:2180 | z PROJ (definicja układu w bazie PROJ); punkty kontrolne testu – **do uzupełnienia** ze źródła urzędowego |
-| Siatka obrazu terenu – krok | 5 m – ILUSTRACYJNE (decyzja 7) |
+| Siatka obrazu terenu – krok | 2 m, powierzchnia NMPT – ILUSTRACYJNE (decyzja 4 z 25.11.2026; dawne 5 m z NMT zastąpione; `nmt-5m.f32` niepotrzebny – usunięcie w etapie 5) |
 | NMT do obliczeń | 1 m, pełna rozdzielczość (decyzja 7) |
 | Ortofotomapa w aplikacji | 0,625 m = jedna tekstura 4000 × 4000 px – ILUSTRACYJNE (decyzja 7; kafle – P15) |
 | Roczniki warstw obszaru 1 | ortofotomapa standardowa 2024 RGB (piksel 0,25 m), NMT 2023, NMPT 2023 – skorowidze WFS, 24.11.2026 (zrodla.md); decyzje z 24.11.2026 |
@@ -154,7 +167,9 @@ Mapa obszaru 2D ze stałymi etykietami (`src/map/areaMap.js`, panel „Mapa obsz
 | NMT w punkcie odniesienia | 310.5 m (PL-EVRF2007-NH) – NMT 2023, `tools/prepare-area.mjs`; wobec ok. 306 m (PAŻP, wyliczone): +4,5 m – otwarta kwestia |
 | NMPT − NMT: wartości ujemne | obcięte do 0 (decyzja z 24.11.2026); przed obcięciem 234 811 pikseli, min -0.92 m |
 | Jakość JPEG ortofotomapy | 90 – ILUSTRACYJNE (decyzja 7 z 24.11.2026) |
-| Mgła i zasięg kamery dla 2,5 km | ILUSTRACYJNE (etap 3) |
+| Mgła 800–2500 m, zasięg kamery 4000 m, cienie ±250 m wokół drona | ILUSTRACYJNE (decyzja z 25.11.2026; `AREA_VIEW` w `scene.js`) |
+| Płaszczyzna za kwadratem | kolor ziemi (0x8a7f6a – ILUSTRACYJNE) na średniej wysokości krawędzi, przykryta mgłą (decyzja z 25.11.2026) |
+| Progi prędkości: przyziemienie / rozbicie; „wyraźnie ponad NMT” (komórka przeszkody); promień kuli drona | ILUSTRACYJNE, do sprawdzenia przy P9 (decyzja 2 i 3 z 25.11.2026); wymiary drona w `bsp-4t.md` / `bsp-mini4.md` – brak, „do uzupełnienia” |
 | Blok piramidy `nearestTerrainDistance` | 16 × 16 komórek – ILUSTRACYJNE (decyzja 3b z 25.11.2026); budżet czasu zapytania – brak (zniesiony 25.11.2026) |
 | Wielkości plików | wyliczenie (punkt e) |
 
@@ -167,6 +182,9 @@ Rozbieżności – wpisane do [architektura-fizyki.md](architektura-fizyki.md) �
 - **R4** – świeży klon bez danych terenu → komunikat i narzędzie przygotowania.
 - **R5** – koszt zapytania o najbliższy punkt (przy 1 m i promieniu 120 m – ok. 45 tys. komórek, wyliczenie) → 10 razy na sekundę, nie 120 Hz.
 - **R6** – punkt startu na budynku lub drzewach → sprawdzenie NMPT − NMT (decyzja 8a).
+- **R8** – wydajność: siatka obrazu ok. 1,56 mln wierzchołków (3,1 mln trójkątów) jako jeden obiekt, bez podziału na kawałki i bez poziomów szczegółowości; teren nie rzuca cieni; pomiar na sprzęcie – test ręczny P5-3 (do zdecydowania: kawałki, krok siatki).
+- **R9** – drzewa jako bryły: NMPT to powierzchnia z góry co 1 m – drzewo = pełna bryła od gruntu do wierzchołka korony (bez pni i prześwitów pod koronami); cienkie obiekty (linie, maszty kratowe) mogą nie występować; stan danych 2023. Uproszczenie po stronie bezpiecznej (rozbicie wcześniej, nie później).
+- **R10** – pamięć: NMT 25 MB + NMPT − NMT 25 MB + bufory siatki ok. 70 MB + tekstura 4000 × 4000 px.
 - **R7** – identyfikator: `przybyslawice` (§7) vs `area1` (makieta) → ujednolicenie w etapie 3 (decyzja 9a).
 
 ## h) Decyzje
@@ -179,6 +197,7 @@ Pytania 1–13 planu – rozstrzygnięte 24.11.2026: [wiedza/decyzje.md](wiedza/
 |---|---|---|
 | 1 | Opus | źródła, warunki, przeliczenie układów, rygor „bez liczb z pamięci” |
 | 2 | Opus | geometria odległości, przypadki z przepisów, determinizm |
-| 3 | Sonnet | integracja sceny i interfejsu wg specyfikacji; zabezpieczenie – test niezmienionej rewizji |
-| 4 | – | przeniesiony do P16 (decyzja z 25.11.2026) |
+| 3 (3A scena, 3B interfejs) | Sonnet | integracja sceny i interfejsu wg specyfikacji; zabezpieczenie – test niezmienionej rewizji |
+| 4 (kolizje, format 3, Z-6) | Opus | zmiana modelu, determinizm, nowa rewizja i wzorzec (decyzja 6 z 25.11.2026) |
 | 5 | Sonnet | dokumentacja wg ustalonych wzorców |
+| (mapa 2D) | – | przeniesiona do P16 |

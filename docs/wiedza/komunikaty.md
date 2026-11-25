@@ -138,6 +138,7 @@ Komunikaty bez odpowiednika producenta (**własne symulatora**). Kolumna „Oryg
 | Oryginał (EN) | Polski (PL) | Status PL | Warunek wyzwolenia | Źródło |
 |---|---|---|---|---|
 | brak – własny symulatora (bez odpowiednika EN producenta) | „Uwaga: wlot w strefę {nazwa strefy}. Dane szkoleniowe, nie do planowania lotów.” | tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | wlot drona w strefę szkoleniową w locie; tylko gdy włączona opcja `ExerciseSession.zoneWarningsInFlight` (domyślnie wyłączona) | decyzje.md (22.11.2026); [strefy-szkoleniowe.md](strefy-szkoleniowe.md) |
+| brak – własny symulatora (bez odpowiednika EN producenta) | „Obszar 1 w przygotowaniu – lot po etapie 4” | tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | podgląd obszaru z danych (`?obszar=przybyslawice`, P5 etap 3A): start zablokowany do zakończenia etapu 4 (kolizje); komunikat znika z odblokowaniem lotu | decyzje.md, 25.11.2026 (P5: kolizje) |
 
 ## Źródła
 

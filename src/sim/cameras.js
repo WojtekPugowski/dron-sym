@@ -40,6 +40,14 @@ export class CameraRig {
     this._applyFov();
   }
 
+  /** Zasięg widzenia kamer [m] – obszar z danych: 4000 m (ILUSTRACYJNE, decyzja z 25.11.2026); domyślnie 3000 m. */
+  setFar(far) {
+    for (const c of [this.fpv, this.pilot, this.chase]) {
+      c.far = far;
+      c.updateProjectionMatrix();
+    }
+  }
+
   setAspect(aspect) {
     this.aspect = aspect;
     for (const c of [this.fpv, this.pilot, this.chase]) {

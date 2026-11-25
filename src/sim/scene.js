@@ -2,9 +2,17 @@
 // płaszczyzna 120 m nad startem, prosty model drona (przód w kolorze).
 // Układ: x = wschód, y = góra, z = południe (północ = −z). Jednostki: metry.
 import * as THREE from 'three';
+import { buildTerrainMesh } from './terrainMesh.js';
 
 export const TERRAIN_SIZE = 1000;
 export const ALT_LIMIT = 120;
+
+/**
+ * Parametry sceny obszaru z danych (obszar 1) – wszystkie ILUSTRACYJNE (decyzja z 25.11.2026, „P5: kolizje z terenem
+ * i obiektami”): mgła 800–2500 m, zasięg kamery 4000 m, cienie ±250 m wokół drona; za kwadratem płaska płaszczyzna
+ * w neutralnym kolorze ziemi na średniej wysokości krawędzi, przykryta mgłą.
+ */
+export const AREA_VIEW = { fogNear: 800, fogFar: 2500, cameraFar: 4000, shadowHalfM: 250, surroundSize: 20000, surroundColor: 0x8a7f6a };
 
 const COLORS = {
   sky: 0xbfd4e6,
@@ -159,7 +167,7 @@ function buildObstacles(scene) {
   return obstacles;
 }
 
-function buildHome(scene) {
+function buildHome(scene, { size = TERRAIN_SIZE } = {}) {
   const pad = new THREE.Mesh(new THREE.CircleGeometry(2, 48), new THREE.MeshLambertMaterial({ map: padTexture() }));
   pad.rotation.x = -Math.PI / 2;
   pad.position.y = 0.04;
@@ -168,7 +176,7 @@ function buildHome(scene) {
 
   // płaszczyzna 120 m nad startem
   const limit = new THREE.Mesh(
-    new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE),
+    new THREE.PlaneGeometry(size, size),
     new THREE.MeshBasicMaterial({ color: COLORS.limit, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }),
   );
   limit.rotation.x = -Math.PI / 2;
@@ -176,13 +184,13 @@ function buildHome(scene) {
   limit.renderOrder = 10;
   scene.add(limit);
   const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE)),
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(size, size)),
     new THREE.LineBasicMaterial({ color: COLORS.limit, transparent: true, opacity: 0.6 }),
   );
   edges.rotation.x = -Math.PI / 2;
   edges.position.y = ALT_LIMIT;
   scene.add(edges);
-  return { pad, limit };
+  return { pad, limit, edges };
 }
 
 /** Prosty dron: korpus, 4 ramiona, wirniki; przód (ramiona, wirniki, dziób) pomarańczowy. Przód = −z. */
@@ -236,10 +244,89 @@ export function buildDrone() {
   return { root, body, rotors, blob, cameraOffset: new THREE.Vector3(0, -0.04, -0.13) };
 }
 
-export function createWorld(renderer) {
+/**
+ * Teren obszaru z danych: siatka obrazu z powierzchni NMPT (terrainMesh.js) z ortofotomapą, płaszczyzna za
+ * kwadratem, kierunki świata na krawędziach, lądowisko H na terenie w punkcie startu, płaszczyzna 120 m nad startem.
+ * Układ sceny = układ symulacji (początek w punkcie startu, y = 0 na gruncie NMT w punkcie startu).
+ * @param {object} data – wynik loadAreaData (area, layers, nmt, obstacles, ortofoto)
+ */
+function buildAreaTerrain(scene, renderer, data) {
+  const { area, layers } = data;
+  const start = area.takeoffPoints[0].pos;
+  const mesh = buildTerrainMesh({ layer: layers.nmt, nmt: data.nmt, obstacles: data.obstacles, start });
+  const { bounds, edgeMeanY } = mesh;
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(mesh.uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  geo.computeBoundingBox();
+
+  // ortofotomapa: JPEG z ArrayBuffer przez adres obiektu (HTMLImageElement – flipY działa, v = 1 na północy)
+  const url = URL.createObjectURL(new Blob([data.ortofoto], { type: 'image/jpeg' }));
+  const tex = new THREE.TextureLoader().load(url, () => URL.revokeObjectURL(url));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+  terrain.receiveShadow = true; // cień drona na terenie; teren nie rzuca cieni (koszt – obraz ma cienie w ortofotomapie)
+  terrain.name = 'teren-nmpt';
+  scene.add(terrain);
+
+  // płaszczyzna za kwadratem (z otworem na kwadrat obszaru, żeby nie przykrywała terenu poniżej średniej krawędzi)
+  const R = AREA_VIEW.surroundSize / 2;
+  const shape = new THREE.Shape([new THREE.Vector2(-R, -R), new THREE.Vector2(R, -R), new THREE.Vector2(R, R), new THREE.Vector2(-R, R)]);
+  const x0 = bounds.minX - mesh.start.x, x1 = bounds.maxX - mesh.start.x;
+  const z0 = bounds.minZ - mesh.start.z, z1 = bounds.maxZ - mesh.start.z;
+  // obrót x o −90°: punkt kształtu (sx, sy) → (x = sx, z = −sy)
+  shape.holes.push(new THREE.Path([new THREE.Vector2(x0, -z0), new THREE.Vector2(x0, -z1), new THREE.Vector2(x1, -z1), new THREE.Vector2(x1, -z0)]));
+  const surround = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ color: AREA_VIEW.surroundColor }));
+  surround.rotation.x = -Math.PI / 2;
+  surround.position.y = edgeMeanY;
+  surround.receiveShadow = true;
+  scene.add(surround);
+
+  // kierunki świata na krawędziach kwadratu (północ siatki = −z), nad terenem w środku krawędzi
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const at = (x, z) => mesh.surface.heightAt(x + mesh.start.x, z + mesh.start.z) - mesh.startHeightAmsl;
+  for (const [t, x, z] of [['N', cx, z0 + 20], ['S', cx, z1 - 20], ['E', x1 - 20, cz], ['W', x0 + 20, cz]]) {
+    const sp = labelSprite(t);
+    sp.scale.set(60, 60, 1);
+    sp.position.set(x, at(x, z) + 50, z);
+    scene.add(sp);
+  }
+
+  return { mesh, terrain, groundAt: at };
+}
+
+/** Lądowisko H na terenie w punkcie startu i płaszczyzna 120 m nad startem (rozmiar = obszar). */
+function buildAreaHome(scene, mesh) {
+  const home = buildHome(scene, { size: Math.max(mesh.bounds.maxX - mesh.bounds.minX, mesh.bounds.maxZ - mesh.bounds.minZ) });
+  const y = mesh.surface.heightAt(mesh.start.x, mesh.start.z) - mesh.startHeightAmsl;
+  home.pad.position.y = y + 0.05;
+  home.pad.material.polygonOffset = true;
+  home.pad.material.polygonOffsetFactor = -2;
+  home.pad.material.polygonOffsetUnits = -2;
+  // środek płaszczyzny limitu – środek kwadratu obszaru w układzie sceny
+  const cx = (mesh.bounds.minX + mesh.bounds.maxX) / 2 - mesh.start.x;
+  const cz = (mesh.bounds.minZ + mesh.bounds.maxZ) / 2 - mesh.start.z;
+  for (const o of [home.limit, home.edges]) {
+    o.position.x = cx;
+    o.position.z = cz;
+  }
+  return home;
+}
+
+/**
+ * @param {THREE.WebGLRenderer} renderer
+ * @param {object|null} [areaData] – wynik loadAreaData dla obszaru z danymi; null = obszar testowy (scena 1.0.0)
+ */
+export function createWorld(renderer, areaData = null) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.sky);
-  scene.fog = new THREE.Fog(COLORS.sky, 350, 1400);
+  const real = !!areaData;
+  scene.fog = real ? new THREE.Fog(COLORS.sky, AREA_VIEW.fogNear, AREA_VIEW.fogFar) : new THREE.Fog(COLORS.sky, 350, 1400);
 
   scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5a3a, 1.3));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -247,18 +334,31 @@ export function createWorld(renderer) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;
-  sc.left = -250;
-  sc.right = 250;
-  sc.top = 250;
-  sc.bottom = -250;
+  const half = real ? AREA_VIEW.shadowHalfM : 250;
+  sc.left = -half;
+  sc.right = half;
+  sc.top = half;
+  sc.bottom = -half;
   sc.far = 600;
   scene.add(sun);
+  scene.add(sun.target);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  buildTerrain(scene);
-  const obstacles = buildObstacles(scene);
-  const home = buildHome(scene);
+  let obstacles = [];
+  let home;
+  let groundAt = () => 0;
+  let areaInfo = null;
+  if (real) {
+    const t = buildAreaTerrain(scene, renderer, areaData);
+    groundAt = t.groundAt;
+    home = buildAreaHome(scene, t.mesh);
+    areaInfo = { id: areaData.area.id, mesh: t.mesh, cameraFar: AREA_VIEW.cameraFar };
+  } else {
+    buildTerrain(scene);
+    obstacles = buildObstacles(scene);
+    home = buildHome(scene);
+  }
   const drone = buildDrone();
   scene.add(drone.root);
   scene.add(drone.blob);
@@ -276,10 +376,17 @@ export function createWorld(renderer) {
     drone.body.rotation.z = -tilt.roll * DEG; // + prawe ramię w dół
     spin += (landed ? 0 : 60) * dt;
     for (const r of drone.rotors) r.rotation.y = spin;
-    drone.blob.position.set(pos.x, 0.05, pos.z);
-    drone.blob.scale.setScalar(scale * (1 + Math.min(pos.y, 60) / 30));
-    drone.blob.material.opacity = 0.35 * Math.max(0.1, 1 - pos.y / 80);
+    const g = real ? groundAt(pos.x, pos.z) : 0; // powierzchnia obrazu pod dronem (układ sceny)
+    const h = pos.y - g;
+    drone.blob.position.set(pos.x, g + 0.05, pos.z);
+    drone.blob.scale.setScalar(scale * (1 + Math.min(h, 60) / 30));
+    drone.blob.material.opacity = 0.35 * Math.max(0.1, 1 - h / 80);
+    if (real) {
+      // cienie ±250 m wokół drona: słońce i jego cel podążają za dronem
+      sun.target.position.set(pos.x, pos.y, pos.z);
+      sun.position.set(pos.x - 120, pos.y + 200, pos.z + 80);
+    }
   }
 
-  return { scene, drone, obstacles, home, updateDrone };
+  return { scene, drone, obstacles, home, updateDrone, area: areaInfo };
 }
