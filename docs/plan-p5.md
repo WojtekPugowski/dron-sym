@@ -2,16 +2,16 @@
 
 **Cel pliku:** plan kroku P5 (mapa i teren) z [architektura-fizyki.md](architektura-fizyki.md) §9 – zakres, etapy, testy, kroki testu ręcznego, determinizm, dane terenu, wartości i ryzyka. **Dokument – bez implementacji.**
 
-**Stan na 24.11.2026.** Wersja kodu 1.0.0 (bez zmian). Plan zaakceptowany przez Wojtka 24.11.2026 z decyzjami 1–13 i dodatkami ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 (plan)”). Stan wyjściowy: commit `b7f6e1d` (zamknięcie P4), rewizja modelu `fd3e0c7`, dziennik w formacie 2, testy 360 + 1 pominięty.
+**Stan na 25.11.2026.** Uproszczenie planu (etapy 3–5; decyzje z 25.11.2026 – [wiedza/decyzje.md](wiedza/decyzje.md), „Odpowiedzi do raportu 2A i uproszczenie P5”). Poniżej stan z 24.11.2026: Wersja kodu 1.0.0 (bez zmian). Plan zaakceptowany przez Wojtka 24.11.2026 z decyzjami 1–13 i dodatkami ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 (plan)”). Stan wyjściowy: commit `b7f6e1d` (zamknięcie P4), rewizja modelu `fd3e0c7`, dziennik w formacie 2, testy 360 + 1 pominięty.
 
 ---
 
 ## a) Zakres P5
 
-**§9, P5:** obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 liczony tylko wewnętrznie), NMT, ortofotomapa i przeszkody z NMPT − NMT, serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR”; wymaganie z 22.11.2026: etykiety mapy mają stały rozmiar, niezależny od powiększenia mapy; scena 1×1 km jako obszar testowy.
+**§9, P5:** obszar 1 Przybysławice (2,5 × 2,5 km) z punktem odniesienia w WGS84 (EPSG:2180 liczony tylko wewnętrznie), NMT, ortofotomapa i ~~przeszkody z NMPT − NMT~~ (uproszczenie z 25.11.2026: bez przeszkód 3D – dane `nmpt-minus-nmt-1m.f32` zostają), serwowane statycznie, napis „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa RRRR, NMT RRRR, NMPT RRRR, pobrano DD.MM.RRRR”; ~~wymaganie z 22.11.2026: etykiety mapy mają stały rozmiar, niezależny od powiększenia mapy~~ (→ P16, uproszczenie z 25.11.2026); scena 1×1 km jako obszar testowy.
 
 Z decyzji przypisane do P5:
-- **Odległość od terenu (NMT)** – decyzja z 22.11.2026 („Telemetria – wariant C”) i §9 P2. Wymaganie §7: odległość geometryczna do najbliższego punktu terenu z NMT, nie tylko AGL. Przypadki testowe: lot pod górę, lot ze szczytu nad doliną (H < 0), przeszkoda sztuczna > 105 m. Symulator nie wymusza limitu.
+- **Odległość od terenu (NMT)** – decyzja z 22.11.2026 („Telemetria – wariant C”) i §9 P2. Wymaganie §7: odległość geometryczna do najbliższego punktu terenu z NMT, nie tylko AGL. Przypadki testowe: lot pod górę, lot ze szczytu nad doliną (H < 0); przeszkoda sztuczna > 105 m – tylko dane (`highestObstacleWithin` zamrożona, nieużywana). Symulator nie wymusza limitu.
 
 Poza P5:
 
@@ -23,7 +23,7 @@ Poza P5:
 | P12 | wyświetlanie nakładki szkoleniowej z odległością od terenu; ekran pilota bez zmian (ALT względem startu) |
 | P13 / P14 | **format dziennika 3**: suma kontrolna danych obszaru w nagłówku, razem z rodzajem kontrolera (decyzja z 24.11.2026); przełącznik nakładki (P13); omówienie i ocena wyjątku „+15 m” (P14) |
 | P15 | jakość obrazu terenu: kafle ortofotomapy, szczegóły przy zbliżeniu, oświetlenie |
-| P16 | strefy szkoleniowe i krok „sprawdzenie stref przed lotem” – na komponencie mapy z P5 |
+| P16 | strefy szkoleniowe i krok „sprawdzenie stref przed lotem”; **mapa 2D ze stałymi etykietami i wybór punktu startu na mapie** (przeniesione z P5 etap 4, decyzja z 25.11.2026), razem z granicami obszaru lotu (STS-02) |
 
 `ALT_LIMIT` (120 m nad startem) bez zmian.
 
@@ -38,7 +38,7 @@ Jest:
 - Makieta P2: obszary z napisem-atrapą (`src/makieta/data.js:47-66`, identyfikator `area1`); mapa SVG z napisami skalowanymi razem z mapą (`src/makieta/main.js:104-110`, `makieta.css:37`).
 - Typy `GeoAnchor`, `RasterLayer`, `Obstacle`, `ExerciseArea` – [architektura-fizyki.md](architektura-fizyki.md) §7.
 
-Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przeliczenia WGS84 → EPSG:2180 (PROJ – decyzja 6a); modułu terenu; wyboru obszaru w interfejsie (`index.html` ma tylko źródło, kategorię i profil); sceny obszaru 1 i napisu źródła w symulatorze; mapy 2D ze stałymi etykietami; potwierdzonych adresów WCS.
+Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przeliczenia WGS84 → EPSG:2180 (PROJ – decyzja 6a); modułu terenu; wyboru obszaru w interfejsie (`index.html` ma tylko źródło, kategorię i profil); sceny obszaru 1 i napisu źródła w symulatorze; (mapa 2D ze stałymi etykietami – przeniesiona do P16, 25.11.2026); potwierdzonych adresów WCS.
 
 ## c) Etapy
 
@@ -80,31 +80,32 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 
 ### Etap 2 – moduł terenu (logika bez DOM)
 
+**Stan: zamknięty 25.11.2026.** Commity: 2A `dcbc3a2` (moduł i testy syntetyczne), 2B – commit „P5 etap 2B…” (test na danych obszaru 1, decyzje, uproszczenie planu).
+
 - Pliki: `src/sim/terrain.js` – odczyt siatki z `ArrayBuffer`; `heightAt` (dwuliniowo), `aglAt`; `nearestTerrainDistance` – odległość geometryczna, przeszukiwanie ograniczone promieniem = AGL; zapytanie „najwyższa przeszkoda w promieniu R”; przejście układ obszaru ↔ układ symulacji (początek w punkcie startu). Tylko `+ − × ÷`, `Math.sqrt`, `Math.abs`, `Math.floor`; plik dopisany do listy reguły dmath w `test/core.test.js`; **poza `SIM_PATHS` do P9** (decyzja 12a; zapis w `CLAUDE.md`).
 - Testy (teren syntetyczny): płaski (odległość = AGL); stok o znanym nachyleniu (odległość < AGL, wynik analityczny); lot pod górę (przykład 2 z [wiedza/przepisy.md](wiedza/przepisy.md)); ze szczytu nad doliną (przykład 3, H < 0); przeszkoda > 105 m w promieniu 50 m (dane; ocena wyjątku – P12/P14); skraj i poza obszarem; zgodność bitowa przy podmienionych `Math.*` (jak `test/browser-math.test.js`).
 - Test ręczny: brak.
-- Etap zrobiony, gdy: testy zielone, czas zapytania w budżecie (liczenie 10 razy na sekundę – ILUSTRACYJNE).
-- **Decyzje z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „25.11.2026 – P5 etap 2 (decyzje)”): jedna powierzchnia – trójkąty na środkach komórek, stała przekątna NW–SE (**zamiast „dwuliniowo”**, 1b); pas 0,5 m – clamp, poza `bounds` – `null` / `poza`, `niepelne` (2a); pierścienie + piramida bloków 16 × 16 (ILUSTRACYJNE), wynik dokładny, budżet ≤ 2 ms (ILUSTRACYJNE) – pomiar w 2B (3b); odległość do NMT, pod terenem `distance = 0` (4); `highestObstacleWithin` (5); układ symulacji od punktu startu, bez obrotu (6); reguła ścisła z `Math.min` / `Math.max`, kontrola little-endian (7). Etap w dwóch częściach (10b): **2A** – moduł i testy syntetyczne (25.11.2026); **2B** – dane rzeczywiste, budżet, dokumentacja.
+- Etap zrobiony, gdy: testy zielone; czas zapytania tylko mierzony i wypisywany, **bez budżetu** (decyzja z 25.11.2026; liczenie 10 razy na sekundę – ILUSTRACYJNE). Test na danych rzeczywistych: `test/terrain-data.test.js`.
+- **Decyzje z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „25.11.2026 – P5 etap 2 (decyzje)”): jedna powierzchnia – trójkąty na środkach komórek, stała przekątna NW–SE (**zamiast „dwuliniowo”**, 1b); pas 0,5 m – clamp, poza `bounds` – `null` / `poza`, `niepelne` (2a); pierścienie + piramida bloków 16 × 16 (ILUSTRACYJNE), wynik dokładny, budżet ≤ 2 ms – **zniesiony 25.11.2026**, tylko pomiar (3b); odległość do NMT, pod terenem `distance = 0` (4); `highestObstacleWithin` (5); układ symulacji od punktu startu, bez obrotu (6); reguła ścisła z `Math.min` / `Math.max`, kontrola little-endian (7). Etap w dwóch częściach (10b): **2A** – moduł i testy syntetyczne (25.11.2026); **2B** – dane rzeczywiste, budżet, dokumentacja.
 
 ### Etap 3 – scena obszaru 1, wybór obszaru, napis źródła, komunikat o przenikaniu
 
+Uproszczenie z 25.11.2026: **bez przeszkód 3D z NMPT − NMT** (budynki i drzewa widoczne na ortofotomapie); plik `nmpt-minus-nmt-1m.f32` zostaje (ewentualne kolizje z drzewami – P9 lub później, do decyzji).
+
 - Pliki:
-  - `src/sim/scene.js` – `createWorld(renderer, area)`: obszar testowy bez zmian; obszar 1 – siatka trójkątów z NMT (krok 5 m), prosta tekstura z ortofotomapy 4000 × 4000 px (decyzja 11a), przeszkody z NMPT − NMT jako raster wysokości nad terenem w obrazie (decyzja 13a; `Obstacle` wektorowe z `kind: 'inne'` – P9/P15), lądowisko H na wysokości terenu; mgła, zasięg kamery i cienie dla 2,5 km;
-  - `src/sim/app.js`, `index.html` – lista „Obszar” (zmiana tylko na ziemi, nowa sesja jak przy profilu, localStorage), `areaId` do `session.start`, przesunięcie obrazu o wysokość terenu w punkcie startu; napis źródła zawsze (obszar testowy: „Obszar testowy – bez danych GUGiK”); komunikat przy braku plików danych; odległość od terenu tylko w konsoli (`__sim.terrain…`);
+  - `src/sim/scene.js` – `createWorld(renderer, area)`: obszar testowy bez zmian; obszar 1 – siatka trójkątów z NMT (krok 5 m; siatka 2,5 m węższa z każdej strony – decyzja 9 z 25.11.2026, do rozwiązania w tym etapie), prosta tekstura z ortofotomapy 4000 × 4000 px (decyzja 11a), lądowisko H na wysokości terenu; mgła, zasięg kamery i cienie dla 2,5 km;
+  - `src/sim/app.js`, `index.html` – lista „Obszar” (zmiana tylko na ziemi, nowa sesja jak przy profilu, localStorage), `areaId` do `session.start`, przesunięcie obrazu o wysokość terenu w punkcie startu; napis źródła zawsze (obszar testowy: „Obszar testowy – bez danych GUGiK”); komunikat przy braku plików danych; przy ładowaniu tylko kontrola rozmiaru plików; odległość od terenu tylko w konsoli (`__sim.terrain…`);
   - **komunikat o znanym ograniczeniu przy wyborze obszaru 1** (decyzja z 24.11.2026): dron przenika przez wzniesienia do P9. Propozycja treści (tłumaczenie robocze, do zatwierdzenia, wpis do [wiedza/komunikaty.md](wiedza/komunikaty.md)): „Obszar 1: teren jest tylko obrazem – dron przenika przez wzniesienia i nie zejdzie poniżej punktu startu (ziemia i kolizje – w kolejnym kroku).”;
   - ujednolicenie identyfikatora obszaru z makietą P2: `area1` → `przybyslawice` (decyzja 9a).
 - Testy: napis źródła z opisu obszaru (dokładne brzmienie); komunikat o przenikaniu tylko dla obszaru 1; blokada wyboru obszaru w locie; `meta.exercise.areaId`; **pliki `SIM_PATHS` bez zmian** (rewizja `fd3e0c7`, `test/chrome-log.test.js` nie pominięty).
 - Test ręczny: **P5-3** wybór obszaru i blokada w locie, komunikat o przenikaniu przy obszarze 1; **P5-4** teren i ortofotomapa, kierunki świata; **P5-5** napis źródła na obu obszarach; **P5-6** odległość od terenu w konsoli – na stoku i nad doliną, wobec AGL; **P5-7** znane ograniczenie – przenikanie przez wzniesienia, brak zejścia poniżej startu (do P9); **P5-8** lot w obszarze 1 zapisany i odtworzony w Node (`test/replay-file.test.js`, `DZIENNIK=…`) – zgodny.
 - Etap zrobiony, gdy: P5-3…P5-8 zaliczone, rewizja `fd3e0c7`.
 
-### Etap 4 – mapa obszaru 2D ze stałymi etykietami
+### Etap 4 – przeniesiony do P16
 
-- Pliki: `src/map/areaMap.js` (logika bez DOM: pozycje etykiet na ekranie przy powiększeniu i przesunięciu) + cienka warstwa DOM (etykiety HTML / CSS w stałych pikselach nad podglądem ortofotomapy); punkt odniesienia, punkt startu, północ, podziałka; nowy panel „Mapa obszaru” w symulatorze przed startem (decyzja 10a), do ponownego użycia w P16.
-- Testy: rozmiar etykiety niezależny od powiększenia; pozycja etykiety zgodna z punktem mapy.
-- Test ręczny: **P5-9** – powiększanie i przesuwanie mapy przy oknie 1280 / 1920 / 2560 px; etykiety stałej wielkości.
-- Etap zrobiony, gdy: P5-9 zaliczony.
+Mapa obszaru 2D ze stałymi etykietami (`src/map/areaMap.js`, panel „Mapa obszaru”), wybór punktu startu na mapie i krok testu **P5-9** – **przeniesione do P16** (decyzja z 25.11.2026), razem ze strefami i granicami obszaru lotu (STS-02). W P5 punkt startu obszaru 1 zostaje w punkcie odniesienia (status „do potwierdzenia” bez zmian); ziemią w symulatorze jest NMT.
 
-### Etap 5 – dokumentacja i zamknięcie
+### Etap 5 – krótkie zamknięcie
 
 §9 P5 (stan, commity), §10, §8 (nowe wartości ILUSTRACYJNE), [wiedza/decyzje.md](wiedza/decyzje.md), [wiedza/zrodla.md](wiedza/zrodla.md), [test-reczny.md](test-reczny.md) (stan na, sekcja P5, znane ograniczenia, „Nowe do sprawdzenia”), `CLAUDE.md` (położenie danych obszaru; moduł terenu pod regułą dmath, poza `SIM_PATHS` do P9). Etap zrobiony, gdy: akceptacja Wojtka.
 
@@ -148,12 +149,13 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 | NMPT – wspólna siatka | 1 m; arkusz b-1-3 (0,50 m) → 1 m `-r max` – decyzja z 24.11.2026 |
 | Zbieżność południków w punkcie odniesienia | 0,69681428° – `proj -V` (PROJ 9.9.0), kontrola `cs2cs` (zrodla.md) |
 | Częstość liczenia odległości od terenu | 10 razy na sekundę – ILUSTRACYJNE (decyzja 7) |
-| Próg wysokości przeszkody z NMPT − NMT | ILUSTRACYJNE (do ustalenia w etapie 3) |
+| Próg wysokości przeszkody z NMPT − NMT | nie dotyczy P5 (przeszkody 3D poza P5; decyzja z 25.11.2026) |
 | Kwadrat obszaru 1 (EPSG:2180, northing, easting) | northing 253362.5–255862.5, easting 563560.5–566060.5 – decyzja 2 z 24.11.2026; przesunięcie środka 0,38 m W, 0,04 m S (`tools/prepare-area.mjs`) |
 | NMT w punkcie odniesienia | 310.5 m (PL-EVRF2007-NH) – NMT 2023, `tools/prepare-area.mjs`; wobec ok. 306 m (PAŻP, wyliczone): +4,5 m – otwarta kwestia |
 | NMPT − NMT: wartości ujemne | obcięte do 0 (decyzja z 24.11.2026); przed obcięciem 234 811 pikseli, min -0.92 m |
 | Jakość JPEG ortofotomapy | 90 – ILUSTRACYJNE (decyzja 7 z 24.11.2026) |
-| Mgła i zasięg kamery dla 2,5 km; rozmiar etykiet mapy w px | ILUSTRACYJNE (etapy 3–4) |
+| Mgła i zasięg kamery dla 2,5 km | ILUSTRACYJNE (etap 3) |
+| Blok piramidy `nearestTerrainDistance` | 16 × 16 komórek – ILUSTRACYJNE (decyzja 3b z 25.11.2026); budżet czasu zapytania – brak (zniesiony 25.11.2026) |
 | Wielkości plików | wyliczenie (punkt e) |
 
 ## g) Ryzyka i rozbieżności
@@ -178,5 +180,5 @@ Pytania 1–13 planu – rozstrzygnięte 24.11.2026: [wiedza/decyzje.md](wiedza/
 | 1 | Opus | źródła, warunki, przeliczenie układów, rygor „bez liczb z pamięci” |
 | 2 | Opus | geometria odległości, przypadki z przepisów, determinizm |
 | 3 | Sonnet | integracja sceny i interfejsu wg specyfikacji; zabezpieczenie – test niezmienionej rewizji |
-| 4 | Sonnet | komponent interfejsu z prostą logiką |
+| 4 | – | przeniesiony do P16 (decyzja z 25.11.2026) |
 | 5 | Sonnet | dokumentacja wg ustalonych wzorców |

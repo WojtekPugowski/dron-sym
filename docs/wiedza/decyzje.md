@@ -240,6 +240,26 @@ Decyzje Wojtka do etapu 2 planu P5 (moduł terenu, [../plan-p5.md](../plan-p5.md
 | 25.11.2026 | **9 – siatka obrazu 5 m** (2,5 m węższa) – etap 3; w aplikacji przy ładowaniu tylko kontrola rozmiaru (etap 3); suma kontrolna w dzienniku – format 3. | – | polecenie właściciela, 25.11.2026 |
 | 25.11.2026 | **10b – etap 2 w dwóch poleceniach:** 2A (moduł i testy syntetyczne) i 2B (dane rzeczywiste, budżet, dokumentacja). | – | polecenie właściciela, 25.11.2026 |
 
+### Odpowiedzi do raportu 2A i uproszczenie P5
+
+Wojtek, 25.11.2026 – odpowiedzi do raportu etapu 2A i uproszczenie planu P5.
+
+| Data | Decyzja | Uzasadnienie | Źródło |
+|---|---|---|---|
+| 25.11.2026 | **Odpowiedź 1 – `niepelne`:** według koła o promieniu znalezionej odległości (nie AGL) – przyjęte. | Przy mniejszym kole wynik jest pewny. | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Odpowiedź 2 – pas 0,5 m:** przycięcie współrzędnej do skrajnego środka (bez skoków) – przyjęte. | – | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Odpowiedź 3 – poza `bounds`:** także `niepelne: true` – przyjęte. | – | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Odpowiedź 4 – pod terenem:** `punkt` = teren w pionie nad dronem – przyjęte. | – | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Odpowiedź 5 – `highestObstacleWithin`:** bez flag `niepelne` / `poza`; funkcja zostaje w obecnej postaci (**zamrożona, nieużywana** do czasu obszaru z przeszkodą > 105 m). | Ocena wyjątku 105 m / +15 m – poza P5. | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Odpowiedź 6 – krok res/2** (środek próbki przesunięty o połowę kroku siatki) – przyjęte. | – | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Odpowiedź 7 – prawie remisy w ostatnim bicie** przy porównaniu piramidy z pełnym przeszukaniem – znane ograniczenie teoretyczne (na 600 losowych punktach i w 6 punktach danych rzeczywistych nie wystąpiły). | – | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Odpowiedź 8 – `test-reczny.md`:** bez zmian w etapie 2 – przyjęte. | Etap 2 – „Test ręczny: brak”. | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Budżet czasu – rezygnacja (decyzja 3b zmieniona):** bez budżetu 2 ms; czas zapytania tylko mierzony i wypisywany, bez progu. Przypadek złośliwy „misa” (4,96 ms) nie występuje w obszarze 1; liczenie 10 razy na sekundę (ILUSTRACYJNE). Blok piramidy 16 × 16 – ILUSTRACYJNE. | Pomiar 2A (syntetyczny) i 2B (dane rzeczywiste: mediana ≤ 0,06 ms, maks. 0,18 ms przy AGL 120 m). | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Uproszczenie P5 – etap 3:** scena obszaru 1 = teren (siatka 5 m) z ortofotomapą, wybór obszaru, napis źródła, komunikat o przenikaniu – **bez przeszkód 3D z NMPT − NMT** (budynki i drzewa widoczne na ortofotomapie); plik `nmpt-minus-nmt-1m.f32` zostaje (ewentualne kolizje z drzewami – P9 lub później, do decyzji). | Mapa ma odwzorowywać teren lotu; ocenę terenu i przeszkód pilot MUSI wykonać przed lotem; symulator nie wymusza przepisów. | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Uproszczenie P5 – etap 4 → P16:** mapa 2D ze stałymi etykietami i wybór punktu startu na mapie przeniesione do P16 (razem ze strefami i granicami obszaru lotu – STS-02); krok testu P5-9 → P16. Punkt startu obszaru 1 zostaje w punkcie odniesienia (status „do potwierdzenia” bez zmian; ziemią w symulatorze jest NMT). | j.w. | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Uproszczenie P5 – wyjątek 105 m / +15 m zamrożony** (funkcja `highestObstacleWithin` istnieje, nieużywana); etap 5 – krótkie zamknięcie. | j.w. | polecenie właściciela, 25.11.2026 |
+| 25.11.2026 | **Etap 2B – wynik testu na danych** (`test/terrain-data.test.js`): kolejność wierszy (od północy) i kolumn (od zachodu) siatek potwierdzona; adnotacja „(do potwierdzenia)” usunięta z pola `format` trzech siatek w `przybyslawice.json` (sumy SHA-256 i dane bez zmian). | Test potwierdza: NMT w punkcie odniesienia, położenie przeszkody z kontroli i zgodność siatki 5 m z NMT 1 m. | Claude Code, 25.11.2026 |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
