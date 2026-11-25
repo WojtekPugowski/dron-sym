@@ -84,6 +84,7 @@ Brakuje: danych terenu, narzędzia przygotowania i pliku opisu obszaru; przelicz
 - Testy (teren syntetyczny): płaski (odległość = AGL); stok o znanym nachyleniu (odległość < AGL, wynik analityczny); lot pod górę (przykład 2 z [wiedza/przepisy.md](wiedza/przepisy.md)); ze szczytu nad doliną (przykład 3, H < 0); przeszkoda > 105 m w promieniu 50 m (dane; ocena wyjątku – P12/P14); skraj i poza obszarem; zgodność bitowa przy podmienionych `Math.*` (jak `test/browser-math.test.js`).
 - Test ręczny: brak.
 - Etap zrobiony, gdy: testy zielone, czas zapytania w budżecie (liczenie 10 razy na sekundę – ILUSTRACYJNE).
+- **Decyzje z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „25.11.2026 – P5 etap 2 (decyzje)”): jedna powierzchnia – trójkąty na środkach komórek, stała przekątna NW–SE (**zamiast „dwuliniowo”**, 1b); pas 0,5 m – clamp, poza `bounds` – `null` / `poza`, `niepelne` (2a); pierścienie + piramida bloków 16 × 16 (ILUSTRACYJNE), wynik dokładny, budżet ≤ 2 ms (ILUSTRACYJNE) – pomiar w 2B (3b); odległość do NMT, pod terenem `distance = 0` (4); `highestObstacleWithin` (5); układ symulacji od punktu startu, bez obrotu (6); reguła ścisła z `Math.min` / `Math.max`, kontrola little-endian (7). Etap w dwóch częściach (10b): **2A** – moduł i testy syntetyczne (25.11.2026); **2B** – dane rzeczywiste, budżet, dokumentacja.
 
 ### Etap 3 – scena obszaru 1, wybór obszaru, napis źródła, komunikat o przenikaniu
 

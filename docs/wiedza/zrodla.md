@@ -232,6 +232,13 @@ Uzupełnienie (zamknięcie etapu 1, 24.11.2026):
 | xorshift32, trójka (13, 17, 5) | G. Marsaglia, „Xorshift RNGs”, Journal of Statistical Software 8(14), 2003, DOI [10.18637/jss.v008.i14](https://econpapers.repec.org/RePEc:jss:jstsof:v:008:i14) – algorytm „xor” z s. 4; trójka (13, 17, 5) wg [Wikipedia: Xorshift](https://en.wikipedia.org/wiki/Xorshift) (źródło wtórne). Ograniczenia jakości: S. Vigna, [arXiv:1402.6246](https://arxiv.org/pdf/1402.6246.pdf) – wystarcza do symulacji, nie do kryptografii. Wartość kontrolna 270369 dla stanu 1 – przeliczenie w teście i niezależne przeliczenie w czacie projektu. | `src/sim/core/rng.js` – generator z ziarnem | odczyt w czacie projektu 22.11.2026 (Claude w claude.ai, nie w sesji Claude Code), wyniki wyszukiwania |
 | FNV-1a 32-bit (offset basis 2166136261 = 0x811c9dc5, prime 16777619 = 0x01000193) | specyfikacja [draft-eastlake-fnv](https://datatracker.ietf.org/doc/draft-eastlake-fnv/32/), opublikowana jako RFC 9923 | `src/sim/core/hash.js` – skrót stanu; test: puste wejście = 2166136261 | odczyt w czacie projektu 22.11.2026 (Claude w claude.ai, nie w sesji Claude Code), wyniki wyszukiwania |
 
+### Teren – P5 etap 2A (`src/sim/terrain.js`, 25.11.2026)
+
+| Algorytm | Źródło opisu | Do czego | Stan na |
+|---|---|---|---|
+| Najbliższy punkt trójkąta w 3D – metoda obszarów Voronoia (wierzchołki, krawędzie, wnętrze; współrzędne barycentryczne) | C. Ericson, „Real-Time Collision Detection”, Morgan Kaufmann 2005, rozdz. 5.1.5 – wiedza ogólna, książki nie czytano w tej sesji; implementacja własna z opisu | `nearestTerrainDistance` – odległość do trójkątów NMT | 25.11.2026 |
+| Dolne ograniczenie odległości do bloku: odległość do prostopadłościanu [x] × [min h, max h] × [z] | geometria (wiedza ogólna) | piramida bloków 16 × 16 (ILUSTRACYJNE) i odrzucanie komórek | 25.11.2026 |
+
 ### Matematyka deterministyczna (`src/sim/core/dmath.js`, 23.11.2026)
 
 Implementacja własna z opisu algorytmów (bez kopiowania cudzego kodu i tablic współczynników). Współczynniki to wyrazy szeregów Taylora (1/n!, 1/(2n+1)); stałe (części π/2, π, π/4, ln 2, atan ¼, atan ½, atan ¾) policzone od zera w BigInt narzędziem `tools/dmath-constants.mjs` (π ze wzoru Machina, ln 2 z szeregu atanh(1/3)).

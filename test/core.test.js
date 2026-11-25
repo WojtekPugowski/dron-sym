@@ -441,6 +441,8 @@ describe('reguła determinizmu w kodzie symulacji', () => {
     'src/sim/flightModel.js',
     'src/sim/session.js',
     'src/sim/zoom.js',
+    // P5 etap 2A (decyzja 7 z 25.11.2026): moduł terenu pod regułą, ale poza SIM_PATHS do P9 (decyzja 12a).
+    'src/sim/terrain.js',
   ];
   const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
   for (const f of files) {
@@ -467,6 +469,18 @@ describe('reguła determinizmu w kodzie symulacji', () => {
     const used = [...new Set(code.match(/Math\.\w+/g))].sort();
     expect(used).toEqual(['Math.abs', 'Math.floor', 'Math.sqrt']);
     expect(code).not.toMatch(/\*\*|%|\bimport\b|Number\.|parseFloat|BigInt/);
+  });
+
+  it('terrain.js: tylko + − × ÷, Math.sqrt, Math.abs, Math.floor, Math.min, Math.max i stałe literalne (decyzja 7, 25.11.2026)', () => {
+    const code = stripComments(readFileSync('src/sim/terrain.js', 'utf8'));
+    const used = [...new Set(code.match(/Math\.\w+/g))];
+    expect(used.filter((m) => !['Math.abs', 'Math.floor', 'Math.sqrt', 'Math.min', 'Math.max'].includes(m))).toEqual([]);
+    expect(code).not.toMatch(/\*\*|%|\bimport\b|Number\.|parseFloat|BigInt|\bfetch\b|\bdocument\b|\bwindow\b/);
+  });
+
+  it('terrain.js poza SIM_PATHS do P9 (decyzja 12a)', async () => {
+    const { SIM_PATHS } = await import('../tools/model-revision.mjs');
+    expect(SIM_PATHS.some((p) => 'src/sim/terrain.js'.startsWith(p))).toBe(false);
   });
 
   it('flightModel.js korzysta z dmath', () => {
