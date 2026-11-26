@@ -139,5 +139,5 @@ select option { background: #1a1f26; }
 .wizard-box [hidden], #pad-controls [hidden] { display: none; }
 
 /* Podgląd obszaru z danych (P5 etap 3A): komunikat o zablokowanym starcie */
-#area-notice { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 8px 14px; border-radius: 6px; background: rgba(120, 30, 20, 0.85); color: #fff; font-size: 14px; pointer-events: none; }
+#area-notice { position: fixed; top: 112px; max-width: min(560px, calc(100vw - 340px)); left: 50%; transform: translateX(-50%); z-index: 5; padding: 8px 14px; border-radius: 6px; background: rgba(120, 30, 20, 0.85); color: #fff; font-size: 14px; pointer-events: none; }
 #area-notice[hidden] { display: none; }

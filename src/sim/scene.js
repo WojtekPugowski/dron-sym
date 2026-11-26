@@ -10,9 +10,10 @@ export const ALT_LIMIT = 120;
 /**
  * Parametry sceny obszaru z danych (obszar 1) – wszystkie ILUSTRACYJNE (decyzja z 25.11.2026, „P5: kolizje z terenem
  * i obiektami”): mgła 800–2500 m, zasięg kamery 4000 m, cienie ±250 m wokół drona; za kwadratem płaska płaszczyzna
- * w neutralnym kolorze ziemi na średniej wysokości krawędzi, przykryta mgłą.
+ * w neutralnym kolorze ziemi na średniej wysokości krawędzi, przykryta mgłą; kamera co najmniej 0,5 m nad powierzchnią
+ * (teren, przeszkody; przeszkody w promieniu 1 m) – decyzja z 26.11.2026.
  */
-export const AREA_VIEW = { fogNear: 800, fogFar: 2500, cameraFar: 4000, shadowHalfM: 250, surroundSize: 20000, surroundColor: 0x8a7f6a };
+export const AREA_VIEW = { fogNear: 800, fogFar: 2500, cameraFar: 4000, shadowHalfM: 250, surroundSize: 20000, surroundColor: 0x8a7f6a, cameraClearanceM: 0.5, cameraMarginM: 1 };
 
 const COLORS = {
   sky: 0xbfd4e6,
@@ -245,8 +246,9 @@ export function buildDrone() {
 }
 
 /**
- * Teren obszaru z danych: siatka obrazu z powierzchni NMPT (terrainMesh.js) z ortofotomapą, płaszczyzna za
- * kwadratem, kierunki świata na krawędziach, lądowisko H na terenie w punkcie startu, płaszczyzna 120 m nad startem.
+ * Teren obszaru z danych (wariant b, decyzje z 26.11.2026): siatka terenu z NMT (krok 2 m) z ortofotomapą,
+ * przeszkody jako słupy z pionowymi ścianami (jedna złączona geometria: wierzchy z ortofotomapą + ściany ciemniejsze),
+ * płaszczyzna za kwadratem, kierunki świata na krawędziach, lądowisko H, płaszczyzna 120 m nad startem.
  * Układ sceny = układ symulacji (początek w punkcie startu, y = 0 na gruncie NMT w punkcie startu).
  * @param {object} data – wynik loadAreaData (area, layers, nmt, obstacles, ortofoto)
  */
@@ -256,23 +258,44 @@ function buildAreaTerrain(scene, renderer, data) {
   const mesh = buildTerrainMesh({ layer: layers.nmt, nmt: data.nmt, obstacles: data.obstacles, start });
   const { bounds, edgeMeanY } = mesh;
 
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(mesh.uvs, 2));
-  geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
-  geo.computeBoundingBox();
-
-  // ortofotomapa: JPEG z ArrayBuffer przez adres obiektu (HTMLImageElement – flipY działa, v = 1 na północy)
+  // ortofotomapa: JPEG z ArrayBuffer przez adres obiektu (HTMLImageElement – flipY działa, v = 1 na północy);
+  // mipmapy + filtrowanie anizotropowe w maksimum karty (ostrość przy patrzeniu nisko, decyzja 3 z 26.11.2026)
   const url = URL.createObjectURL(new Blob([data.ortofoto], { type: 'image/jpeg' }));
   const tex = new THREE.TextureLoader().load(url, () => URL.revokeObjectURL(url));
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+  const t = mesh.terrain;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(t.positions, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(t.uvs, 2));
+  geo.setIndex(new THREE.BufferAttribute(t.indices, 1));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
   const terrain = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
-  terrain.receiveShadow = true; // cień drona na terenie; teren nie rzuca cieni (koszt – obraz ma cienie w ortofotomapie)
-  terrain.name = 'teren-nmpt';
+  terrain.receiveShadow = true; // cień drona na terenie; teren nie rzuca cieni (koszt)
+  terrain.name = 'teren-nmt';
   scene.add(terrain);
+
+  // słupy: kolory (ściany ciemniejsze) policzone w terrainMesh.js
+  const ob = mesh.obstacles;
+  let obstaclesMesh = null;
+  if (ob.pillars > 0) {
+    const og = new THREE.BufferGeometry();
+    og.setAttribute('position', new THREE.BufferAttribute(ob.positions, 3));
+    og.setAttribute('uv', new THREE.BufferAttribute(ob.uvs, 2));
+    og.setAttribute('color', new THREE.BufferAttribute(ob.colors, 3, true));
+    og.setIndex(new THREE.BufferAttribute(ob.indices, 1));
+    og.computeBoundingSphere();
+    // normalne z pochodnych w shaderze (flatShading) – bez atrybutu normalnych w GPU (oszczędność pamięci przy ~5,4 mln wierzchołków)
+    obstaclesMesh = new THREE.Mesh(og, new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, flatShading: true }));
+    obstaclesMesh.receiveShadow = true;
+    obstaclesMesh.name = 'przeszkody-slupy';
+    scene.add(obstaclesMesh);
+  }
 
   // płaszczyzna za kwadratem (z otworem na kwadrat obszaru, żeby nie przykrywała terenu poniżej średniej krawędzi)
   const R = AREA_VIEW.surroundSize / 2;
@@ -287,27 +310,33 @@ function buildAreaTerrain(scene, renderer, data) {
   surround.receiveShadow = true;
   scene.add(surround);
 
-  // kierunki świata na krawędziach kwadratu (północ siatki = −z), nad terenem w środku krawędzi
+  // kierunki świata na krawędziach kwadratu (północ siatki = −z), nad powierzchnią w środku krawędzi
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const at = (x, z) => mesh.surface.heightAt(x + mesh.start.x, z + mesh.start.z) - mesh.startHeightAmsl;
-  for (const [t, x, z] of [['N', cx, z0 + 20], ['S', cx, z1 - 20], ['E', x1 - 20, cz], ['W', x0 + 20, cz]]) {
-    const sp = labelSprite(t);
+  const groundAt = (x, z) => mesh.surfaceAt(x, z);
+  for (const [lab, x, z] of [['N', cx, z0 + 20], ['S', cx, z1 - 20], ['E', x1 - 20, cz], ['W', x0 + 20, cz]]) {
+    const sp = labelSprite(lab);
     sp.scale.set(60, 60, 1);
-    sp.position.set(x, at(x, z) + 50, z);
+    sp.position.set(x, groundAt(x, z) + 50, z);
     scene.add(sp);
   }
 
-  return { mesh, terrain, groundAt: at };
+  return { mesh, terrain, obstaclesMesh, groundAt };
 }
 
-/** Lądowisko H na terenie w punkcie startu i płaszczyzna 120 m nad startem (rozmiar = obszar). */
+/**
+ * Lądowisko H na płaskim fragmencie terenu w punkcie startu (siatka wyrównana do wysokości startu w promieniu lądowiska)
+ * i płaszczyzna 120 m nad startem (rozmiar = obszar). Materiał lądowiska: przezroczyste narożniki tekstury odcięte
+ * (alphaTest) – bez czarnej, postrzępionej krawędzi; polygonOffset – bez migotania względem terenu.
+ */
 function buildAreaHome(scene, mesh) {
   const home = buildHome(scene, { size: Math.max(mesh.bounds.maxX - mesh.bounds.minX, mesh.bounds.maxZ - mesh.bounds.minZ) });
-  const y = mesh.surface.heightAt(mesh.start.x, mesh.start.z) - mesh.startHeightAmsl;
-  home.pad.position.y = y + 0.05;
-  home.pad.material.polygonOffset = true;
-  home.pad.material.polygonOffsetFactor = -2;
-  home.pad.material.polygonOffsetUnits = -2;
+  home.pad.material.dispose();
+  const map = padTexture();
+  map.anisotropy = 16;
+  home.pad.material = new THREE.MeshLambertMaterial({
+    map, transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  });
+  home.pad.position.y = (mesh.terrainAt(0, 0) ?? 0) + 0.03; // teren pod lądowiskiem jest płaski: y = 0
   // środek płaszczyzny limitu – środek kwadratu obszaru w układzie sceny
   const cx = (mesh.bounds.minX + mesh.bounds.maxX) / 2 - mesh.start.x;
   const cz = (mesh.bounds.minZ + mesh.bounds.maxZ) / 2 - mesh.start.z;
@@ -353,7 +382,13 @@ export function createWorld(renderer, areaData = null) {
     const t = buildAreaTerrain(scene, renderer, areaData);
     groundAt = t.groundAt;
     home = buildAreaHome(scene, t.mesh);
-    areaInfo = { id: areaData.area.id, mesh: t.mesh, cameraFar: AREA_VIEW.cameraFar };
+    areaInfo = {
+      id: areaData.area.id,
+      mesh: t.mesh,
+      cameraFar: AREA_VIEW.cameraFar,
+      // minimalna wysokość kamery nad terenem i przeszkodami (układ sceny) – tylko obraz (decyzja 4 z 26.11.2026)
+      clearanceAt: (x, z) => t.mesh.surfaceMaxAround(x, z, AREA_VIEW.cameraMarginM) + AREA_VIEW.cameraClearanceM,
+    };
   } else {
     buildTerrain(scene);
     obstacles = buildObstacles(scene);

@@ -139,7 +139,11 @@ const startBlocked = areaData !== null; // blokada startu w obszarze z danych do
 if (startBlocked) showAreaNotice(NOTICE_PREVIEW);
 const world = createWorld(renderer, areaData);
 const rig = new CameraRig();
-if (world.area) rig.setFar(world.area.cameraFar);
+if (world.area) {
+  rig.setFar(world.area.cameraFar);
+  rig.setClearance(world.area.clearanceAt); // kamery nigdy pod powierzchnią terenu i przeszkód (tylko obraz)
+  rig.enableObserver(canvas, { far: world.area.cameraFar }); // kamera obserwatora: mysz; przełączana klawiszem C / przyciskiem
+}
 if (CAMERA_MODES.includes(settings.camera)) rig.mode = settings.camera;
 rig.setFov(PROFILES[profileId].fovDeg);
 const hud = new Hud($('hud'));

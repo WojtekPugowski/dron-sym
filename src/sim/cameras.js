@@ -1,15 +1,21 @@
 // Kamery: (a) z drona przez gimbal, (b) pilot z ziemi przy punkcie startu, (c) pościgowa.
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { verticalFovFromDiagonal } from './optics.js';
 
 const DEG = Math.PI / 180;
 export const CAMERA_MODES = ['chase', 'fpv', 'pilot'];
-export const CAMERA_LABELS = { fpv: 'Gimbal (z drona)', pilot: 'Pilot (z ziemi)', chase: 'Pościgowa' };
+export const CAMERA_LABELS = { fpv: 'Gimbal (z drona)', pilot: 'Pilot (z ziemi)', chase: 'Pościgowa', observer: 'Obserwator (mysz)' };
 
 export class CameraRig {
   constructor({ aspect = 16 / 9, pilotPos = new THREE.Vector3(0, 1.7, 6) } = {}) {
     this.aspect = aspect;
     this.mode = 'chase';
+    this.modes = [...CAMERA_MODES]; // „observer” dochodzi po enableObserver (podgląd obszaru z danych)
+    this._pilotY = pilotPos.y;
+    this.clearance = null; // (x, z) → minimalna wysokość kamery (układ sceny) albo null – tylko obraz
+    this.observer = null;
+    this.controls = null;
     this.fovDiag = 82;
     this.fpv = new THREE.PerspectiveCamera(60, aspect, 0.03, 3000);
     this.fpv.rotation.order = 'YXZ';
@@ -26,8 +32,36 @@ export class CameraRig {
   }
 
   next() {
-    this.mode = CAMERA_MODES[(CAMERA_MODES.indexOf(this.mode) + 1) % CAMERA_MODES.length];
+    this.mode = this.modes[(this.modes.indexOf(this.mode) + 1) % this.modes.length];
     return this.mode;
+  }
+
+  /**
+   * Minimalna wysokość kamery nad powierzchnią (teren i przeszkody) – funkcja (x, z) → y albo null (brak ograniczenia).
+   * Tylko obraz: żadna kamera nie schodzi pod powierzchnię (decyzja z 26.11.2026).
+   */
+  setClearance(fn) {
+    this.clearance = fn;
+  }
+
+  /**
+   * Kamera obserwatora (mysz): obrót (lewy przycisk), przybliżenie (kółko), przesuwanie (prawy przycisk) wokół punktu
+   * `target`. OrbitControls z pakietu three („three/addons”) – bez nowej zależności. Tylko obraz; do ponownego użycia
+   * jako widok instruktora. Włączana w kolejności klawisza C / przycisku „następna” po pozostałych kamerach.
+   */
+  enableObserver(domElement, { target = new THREE.Vector3(0, 1, 0), position = new THREE.Vector3(22, 10, 22), far = 3000 } = {}) {
+    if (this.observer) return;
+    this.observer = new THREE.PerspectiveCamera(60, this.aspect, 0.1, far);
+    this.observer.position.copy(position);
+    this.controls = new OrbitControls(this.observer, domElement);
+    this.controls.target.copy(target);
+    this.controls.minDistance = 1.5;
+    this.controls.maxDistance = 3000;
+    this.controls.maxPolarAngle = Math.PI * 0.495; // nie pod horyzont punktu obserwacji
+    this.controls.screenSpacePanning = true;
+    this.controls.enabled = false;
+    this.controls.update();
+    this.modes.push('observer');
   }
 
   /**
@@ -42,7 +76,8 @@ export class CameraRig {
 
   /** Zasięg widzenia kamer [m] – obszar z danych: 4000 m (ILUSTRACYJNE, decyzja z 25.11.2026); domyślnie 3000 m. */
   setFar(far) {
-    for (const c of [this.fpv, this.pilot, this.chase]) {
+    for (const c of [this.fpv, this.pilot, this.chase, this.observer]) {
+      if (!c) continue;
       c.far = far;
       c.updateProjectionMatrix();
     }
@@ -50,7 +85,8 @@ export class CameraRig {
 
   setAspect(aspect) {
     this.aspect = aspect;
-    for (const c of [this.fpv, this.pilot, this.chase]) {
+    for (const c of [this.fpv, this.pilot, this.chase, this.observer]) {
+      if (!c) continue;
       c.aspect = aspect;
       c.updateProjectionMatrix();
     }
@@ -83,8 +119,11 @@ export class CameraRig {
     const o = this._tmp.copy(offset).multiplyScalar(scale).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -psi);
     this.fpv.position.copy(dronePos).add(o);
     this.fpv.rotation.set(gimbalPitchDeg * DEG, -psi, 0);
+    this._lift(this.fpv);
 
     // (b) pilot: stoi przy H i patrzy na drona
+    this.pilot.position.y = this._pilotY;
+    this._lift(this.pilot);
     this.pilot.lookAt(dronePos);
 
     // (c) pościgowa: za dronem i nad nim, wygładzona
@@ -94,7 +133,22 @@ export class CameraRig {
     if (!this._chasePos) this._chasePos = want.clone();
     else this._chasePos.lerp(want, 1 - Math.exp(-dt / 0.25));
     this._chasePos.y = Math.max(0.3, this._chasePos.y);
+    if (this.clearance) this._chasePos.y = Math.max(this._chasePos.y, this.clearance(this._chasePos.x, this._chasePos.z));
     this.chase.position.copy(this._chasePos);
     this.chase.lookAt(dronePos.x + fx * 2, dronePos.y, dronePos.z + fz * 2);
+
+    // (d) obserwator: sterowanie myszą tylko w tym trybie; po przeliczeniu podniesiony nad powierzchnię
+    if (this.controls) {
+      this.controls.enabled = this.mode === 'observer';
+      this.controls.update();
+      this._lift(this.observer);
+    }
+  }
+
+  /** Podnosi kamerę nad powierzchnię terenu i przeszkód (jeśli ustawiono ograniczenie). */
+  _lift(cam) {
+    if (!this.clearance) return;
+    const min = this.clearance(cam.position.x, cam.position.z);
+    if (cam.position.y < min) cam.position.y = min;
   }
 }

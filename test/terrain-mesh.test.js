@@ -2,7 +2,7 @@
 // Teren syntetyczny; test na prawdziwych danych pomijany z ostrzeżeniem, gdy brak plików.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
-import { buildTerrainMesh, MESH_STEP_M } from '../src/sim/terrainMesh.js';
+import { buildTerrainMesh, MESH_STEP_M, PAD_RADIUS_M, PAD_BLEND_M, OBSTACLE_THRESHOLD_M, WALL_SHADE } from '../src/sim/terrainMesh.js';
 import { createTerrain } from '../src/sim/terrain.js';
 import { AREAS, loadAreaData, areaLayers, AreaDataError } from '../src/areas/loader.js';
 
@@ -25,94 +25,216 @@ const nmt = gridOf(L, ground);
 const obs = gridOf(L, building);
 const start = { x: 0.2, z: -0.4 };
 const m = buildTerrainMesh({ layer: L, nmt, obstacles: obs, start });
+const T = m.terrain, O = m.obstacles;
+const nmtT = createTerrain({ layer: L, nmt });
 
-describe('siatka obrazu terenu z NMPT (syntetyczna)', () => {
+describe('teren z NMT (syntetyczny)', () => {
   it('liczba wierzchołków i trójkątów: krok 2 m, wierzchołki także na granicach kwadratu', () => {
     expect(MESH_STEP_M).toBe(2);
-    expect(m.vertsX).toBe(21);
-    expect(m.vertsZ).toBe(21);
-    expect(m.positions.length).toBe(21 * 21 * 3);
-    expect(m.uvs.length).toBe(21 * 21 * 2);
-    expect(m.indices.length).toBe(20 * 20 * 6);
-    expect(Math.max(...m.indices)).toBe(21 * 21 - 1);
-    expect(m.stepX).toBeCloseTo(2, 12);
+    expect(T.vertsX).toBe(21);
+    expect(T.vertsZ).toBe(21);
+    expect(T.positions.length).toBe(21 * 21 * 3);
+    expect(T.uvs.length).toBe(21 * 21 * 2);
+    expect(T.indices.length).toBe(20 * 20 * 6);
+    expect(Math.max(...T.indices)).toBe(21 * 21 - 1);
+    expect(T.stepX).toBeCloseTo(2, 12);
   });
 
-  it('pełne pokrycie bounds: skrajne wierzchołki leżą dokładnie na granicach (układ sceny = obszar − start)', () => {
+  it('pełne pokrycie bounds: skrajne wierzchołki leżą na granicach (układ sceny = obszar − start)', () => {
     const xs = [], zs = [];
-    for (let k = 0; k < m.positions.length; k += 3) { xs.push(m.positions[k]); zs.push(m.positions[k + 2]); }
+    for (let k = 0; k < T.positions.length; k += 3) { xs.push(T.positions[k]); zs.push(T.positions[k + 2]); }
     expect(Math.min(...xs)).toBeCloseTo(L.bounds.minX - start.x, 5);
     expect(Math.max(...xs)).toBeCloseTo(L.bounds.maxX - start.x, 5);
     expect(Math.min(...zs)).toBeCloseTo(L.bounds.minZ - start.z, 5);
     expect(Math.max(...zs)).toBeCloseTo(L.bounds.maxZ - start.z, 5);
   });
 
-  it('wysokości = heightAt powierzchni NMPT (NMT + NMPT − NMT) minus NMT w punkcie startu', () => {
-    const sumBuf = new Float32Array(40 * 40);
-    const a = new Float32Array(nmt), o = new Float32Array(obs);
-    for (let k = 0; k < sumBuf.length; k++) sumBuf[k] = a[k] + o[k];
-    const surf = createTerrain({ layer: L, nmt: sumBuf.buffer });
-    const nmtT = createTerrain({ layer: L, nmt });
+  it('wysokości = heightAt NMT − NMT startu (poza strefą lądowiska); budynek NIE podnosi terenu', () => {
     expect(m.startHeightAmsl).toBe(nmtT.heightAt(start.x, start.z));
-    for (let j = 0; j < m.vertsZ; j += 3) {
-      for (let i = 0; i < m.vertsX; i += 2) {
-        const k = j * m.vertsX + i;
-        const x = m.positions[k * 3] + start.x, z = m.positions[k * 3 + 2] + start.z;
-        expect(m.positions[k * 3 + 1]).toBeCloseTo(surf.heightAt(x, z) - m.startHeightAmsl, 4);
+    let checked = 0;
+    for (let j = 0; j < T.vertsZ; j++) {
+      for (let i = 0; i < T.vertsX; i++) {
+        const k = j * T.vertsX + i;
+        const x = T.positions[k * 3] + start.x, z = T.positions[k * 3 + 2] + start.z;
+        if (Math.hypot(x - start.x, z - start.z) < m.padFlatRadiusM + PAD_BLEND_M) continue;
+        expect(T.positions[k * 3 + 1]).toBeCloseTo(nmtT.heightAt(x, z) - m.startHeightAmsl, 4);
+        checked++;
       }
     }
+    expect(checked).toBeGreaterThan(300);
   });
 
-  it('przesunięcie o NMT startu: y = 0 na gruncie w punkcie startu (nie NMPT); w układzie sceny start = (0, 0, 0)', () => {
-    expect(m.surface.heightAt(start.x, start.z) - m.startHeightAmsl).toBeCloseTo(0, 4);
-    // środek komórki siatki blisko startu leży na wysokości ≈ 0
-    const k = Math.round((0 - -20.3 - start.x) / 2);
-    expect(Math.abs(m.positions[(10 * m.vertsX + k) * 3 + 1])).toBeLessThan(0.6);
-    // przesunięcie względem startu – wysokość startu z NMT: 300 + 0,1·0,2 + 0,05·(−0,4)
-    expect(m.startHeightAmsl).toBeCloseTo(300 + 0.02 - 0.02, 4);
-  });
-
-  it('przeszkoda widoczna w siatce: budynek podnosi wierzchołki o ok. 12 m nad terenem', () => {
-    let maxAbove = 0, count = 0;
-    for (let j = 0; j < m.vertsZ; j++) {
-      for (let i = 0; i < m.vertsX; i++) {
-        const k = j * m.vertsX + i;
-        const x = m.positions[k * 3] + start.x, z = m.positions[k * 3 + 2] + start.z;
-        const above = m.positions[k * 3 + 1] - (ground(x, z) - m.startHeightAmsl);
-        if (above > 11.9) count++;
-        maxAbove = Math.max(maxAbove, above);
+  it('wyrównanie pod lądowiskiem: w promieniu lądowiska + przekątnej komórki y = 0; dalej płynne przejście do NMT', () => {
+    expect(m.padFlatRadiusM).toBeCloseTo(PAD_RADIUS_M + 2 * Math.SQRT2, 12);
+    let flat = 0, blended = 0;
+    for (let j = 0; j < T.vertsZ; j++) {
+      for (let i = 0; i < T.vertsX; i++) {
+        const k = j * T.vertsX + i;
+        const x = T.positions[k * 3] + start.x, z = T.positions[k * 3 + 2] + start.z;
+        const d = Math.hypot(x - start.x, z - start.z);
+        const y = T.positions[k * 3 + 1];
+        const g = nmtT.heightAt(x, z) - m.startHeightAmsl;
+        if (d <= m.padFlatRadiusM) { expect(y).toBe(0); flat++; }
+        else if (d < m.padFlatRadiusM + PAD_BLEND_M) { expect(Math.abs(y)).toBeLessThanOrEqual(Math.abs(g) + 1e-6); blended++; }
       }
     }
-    expect(maxAbove).toBeGreaterThan(11.9);
-    expect(maxAbove).toBeLessThan(12.1);
-    expect(count).toBeGreaterThanOrEqual(4);
+    expect(flat).toBeGreaterThan(0);
+    expect(blended).toBeGreaterThan(0);
+    // lądowisko (koło o promieniu 2 m) leży na płaskim fragmencie: teren w każdym punkcie koła = 0
+    for (let a = 0; a < 16; a++) {
+      const ang = (a * Math.PI) / 8;
+      expect(m.terrainAt(PAD_RADIUS_M * Math.cos(ang), PAD_RADIUS_M * Math.sin(ang))).toBeCloseTo(0, 6);
+    }
+    expect(m.terrainAt(0, 0)).toBeCloseTo(0, 6);
   });
 
   it('UV: narożniki = narożniki ortofotomapy, wiersze od północy (v = 1 na północy, u = 0 na zachodzie)', () => {
-    const uv = (i, j) => [m.uvs[(j * m.vertsX + i) * 2], m.uvs[(j * m.vertsX + i) * 2 + 1]];
-    expect(uv(0, 0)).toEqual([0, 1]); // północny zachód (minX, minZ)
-    expect(uv(m.vertsX - 1, 0)).toEqual([1, 1]); // północny wschód
-    expect(uv(0, m.vertsZ - 1)).toEqual([0, 0]); // południowy zachód
-    expect(uv(m.vertsX - 1, m.vertsZ - 1)).toEqual([1, 0]); // południowy wschód
+    const uv = (i, j) => [T.uvs[(j * T.vertsX + i) * 2], T.uvs[(j * T.vertsX + i) * 2 + 1]];
+    expect(uv(0, 0)).toEqual([0, 1]);
+    expect(uv(T.vertsX - 1, 0)).toEqual([1, 1]);
+    expect(uv(0, T.vertsZ - 1)).toEqual([0, 0]);
+    expect(uv(T.vertsX - 1, T.vertsZ - 1)).toEqual([1, 0]);
     expect(uv(10, 10)[0]).toBeCloseTo(0.5, 12);
   });
 
-  it('trójkąty skierowane w górę (normalna +y) dla terenu płaskiego', () => {
+  it('trójkąty terenu skierowane w górę (normalna +y)', () => {
     const flat = buildTerrainMesh({ layer: L, nmt: gridOf(L, () => 300), obstacles: gridOf(L, () => 0), start });
-    const p = flat.positions;
+    const p = flat.terrain.positions, ix = flat.terrain.indices;
     const v = (i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
-    for (let t = 0; t < flat.indices.length; t += 3) {
-      const [a, b, c] = [v(flat.indices[t]), v(flat.indices[t + 1]), v(flat.indices[t + 2])];
+    for (let t = 0; t < ix.length; t += 3) {
+      const [a, b, c] = [v(ix[t]), v(ix[t + 1]), v(ix[t + 2])];
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      expect(u[2] * w[0] - u[0] * w[2]).toBeGreaterThan(0); // składowa y iloczynu wektorowego
+      expect(u[2] * w[0] - u[0] * w[2]).toBeGreaterThan(0);
     }
+    expect(flat.obstacles.pillars).toBe(0);
   });
 
-  it('błędy po polsku: brak NMPT − NMT, zły start, start poza danymi, inny rozmiar', () => {
+  it('błędy po polsku: brak NMPT − NMT, zły start, start poza danymi, inny rozmiar, zły krok', () => {
     expect(() => buildTerrainMesh({ layer: L, nmt, obstacles: null, start })).toThrow(/wymaga danych NMPT − NMT/);
     expect(() => buildTerrainMesh({ layer: L, nmt, obstacles: obs, start: {} })).toThrow(/Punkt startu/);
     expect(() => buildTerrainMesh({ layer: L, nmt, obstacles: obs, start: { x: 500, z: 0 } })).toThrow(/poza danymi terenu/);
     expect(() => buildTerrainMesh({ layer: L, nmt, obstacles: new ArrayBuffer(16), start })).toThrow(/inny rozmiar/);
+    expect(() => buildTerrainMesh({ layer: L, nmt, obstacles: obs, start, stepM: 3 })).toThrow(/wielokrotnością/);
+  });
+});
+
+// geometria przeszkód – pomocnicze
+const vertOf = (G, i) => [G.positions[i * 3], G.positions[i * 3 + 1], G.positions[i * 3 + 2]];
+function triangles(G) {
+  const out = [];
+  for (let t = 0; t < G.indices.length; t += 3) out.push([G.indices[t], G.indices[t + 1], G.indices[t + 2]]);
+  return out;
+}
+const cross = (u, w) => [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
+describe('przeszkody jako słupy (wariant b)', () => {
+  it('słup tylko powyżej progu 2 m; wysokość słupa = maksimum NMPT − NMT z 4 komórek 1 m', () => {
+    expect(OBSTACLE_THRESHOLD_M).toBe(2);
+    // budynek x ∈ [4, 10), z ∈ [−3, 3) → komórki 2 m wyrównane do minX = −20,3: kolumny pełne i połowiczne – słupy tam, gdzie
+    // choć jedna z 4 próbek 1 m ma przeszkodę 12 m (maksimum z 4 komórek = 12)
+    expect(O.pillars).toBeGreaterThan(0);
+    for (let cj = 0; cj < O.cellsZ; cj++) {
+      for (let ci = 0; ci < O.cellsX; ci++) {
+        let hMax = 0;
+        for (let jj = 0; jj < 2; jj++) for (let ii = 0; ii < 2; ii++) {
+          const x = L.bounds.minX + 0.5 + ci * 2 + ii, z = L.bounds.minZ + 0.5 + cj * 2 + jj;
+          hMax = Math.max(hMax, building(x, z));
+        }
+        const top = O.top[cj * O.cellsX + ci];
+        if (hMax > 2) {
+          expect(top === top).toBe(true); // jest słup
+          // wierzch ≥ NMT + 12 w każdym punkcie komórki (nigdy niżej niż NMPT w rastrze 1 m)
+          const cx = L.bounds.minX + ci * 2 + 1 - start.x, cz = L.bounds.minZ + cj * 2 + 1 - start.z;
+          expect(top).toBeGreaterThanOrEqual(nmtT.heightAt(cx + start.x, cz + start.z) - m.startHeightAmsl + 12 - 1e-4);
+        } else {
+          expect(top !== top).toBe(true); // brak słupa
+        }
+      }
+    }
+  });
+
+  it('poniżej progu – brak słupa (przeszkoda 1,9 m); powyżej progu – jest (2,1 m)', () => {
+    for (const [h, expected] of [[1.9, 0], [2.1, 1]]) {
+      const mm = buildTerrainMesh({ layer: L, nmt, obstacles: gridOf(L, (x, z) => (Math.abs(x - 0.2) < 1e-3 && Math.abs(z - 0.6) < 1e-3 ? h : 0)), start });
+      expect(mm.obstacles.pillars).toBe(expected);
+    }
+  });
+
+  it('tylko odsłonięte ściany: dwa sąsiednie słupy tej samej wysokości – bez ściany wewnętrznej; różnica wysokości – ściana od wierzchu niższego', () => {
+    // dwa słupy obok siebie (komórki 2 m): x ∈ [−0,3; 3,7) – szerokość 4 m, z ∈ [−3,9; −1,9) – jedna komórka w z
+    const two = (hLeft, hRight) => buildTerrainMesh({
+      layer: L, nmt: gridOf(L, () => 300), start,
+      obstacles: gridOf(L, (x, z) => (z > -3.9 && z < -1.9 ? (x < 1.7 && x > -0.3 ? hLeft : x < 3.7 && x >= 1.7 ? hRight : 0) : 0)),
+    });
+    const same = two(10, 10).obstacles;
+    expect(same.pillars).toBe(2);
+    expect(same.walls).toBe(2 * 3); // 2 słupy × 3 odsłonięte boki (bez wspólnej ściany)
+    const diff = two(10, 6).obstacles;
+    expect(diff.pillars).toBe(2);
+    expect(diff.walls).toBe(2 * 3 + 1); // + ściana wyższego słupa od wierzchu niższego
+    // ściana między słupami: dół = wierzch niższego, góra = wierzch wyższego (6 m nad terenem 300 → dół wyżej niż teren)
+    const tops = [...diff.top].filter((t) => t === t).sort((a, b) => a - b);
+    expect(tops[1] - tops[0]).toBeGreaterThan(3.9);
+    const interior = [];
+    for (let i = 0; i < diff.positions.length / 3; i += 4) {
+      const ys = [0, 1, 2, 3].map((q) => diff.positions[(i + q) * 3 + 1]);
+      if (diff.normals[i * 3 + 1] === 0 && Math.abs(ys[0] - tops[0]) < 1e-5 && Math.abs(Math.max(...ys) - tops[1]) < 1e-5) interior.push(i);
+    }
+    expect(interior.length).toBe(1);
+  });
+
+  it('brak szczelin u podstawy: dół ściany leży na wierzchołkach siatki terenu albo na wierzchu niższego sąsiada', () => {
+    const f = (x, y, z) => `${x.toFixed(4)}|${y.toFixed(4)}|${z.toFixed(4)}`;
+    const verts = new Set();
+    for (let k = 0; k < T.positions.length; k += 3) verts.add(f(T.positions[k], T.positions[k + 1], T.positions[k + 2]));
+    const tops = new Set([...O.top].filter((t) => t === t).map((t) => Math.fround(t).toFixed(4)));
+    let onTerrain = 0, onNeighbour = 0;
+    for (let i = 0; i < O.positions.length / 3; i += 4) {
+      if (O.normals[i * 3 + 1] !== 0) continue; // wierzch
+      for (const q of [0, 1]) { // dwa pierwsze wierzchołki czworokąta ściany = dół
+        const [x, y, z] = vertOf(O, i + q);
+        if (verts.has(f(x, y, z))) onTerrain++;
+        else { expect(tops.has(y.toFixed(4))).toBe(true); onNeighbour++; }
+      }
+    }
+    expect(onTerrain).toBeGreaterThan(0);
+    expect(onTerrain + onNeighbour).toBe(2 * O.walls);
+    // wierzch słupa nie niżej niż jakikolwiek wierzchołek terenu jego komórki
+    for (let cj = 0; cj < O.cellsZ; cj++) for (let ci = 0; ci < O.cellsX; ci++) {
+      const t = O.top[cj * O.cellsX + ci];
+      if (t !== t) continue;
+      for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]) expect(t).toBeGreaterThan(T.positions[((cj + dj) * T.vertsX + ci + di) * 3 + 1]);
+    }
+  });
+
+  it('ściany skierowane na zewnątrz (normalna z iloczynu wektorowego zgodna z normalną wierzchołka), wierzchy – w górę', () => {
+    for (const [a, b, c] of triangles(O)) {
+      const n = cross(sub(vertOf(O, b), vertOf(O, a)), sub(vertOf(O, c), vertOf(O, a)));
+      const given = [O.normals[a * 3], O.normals[a * 3 + 1], O.normals[a * 3 + 2]];
+      expect(n[0] * given[0] + n[1] * given[1] + n[2] * given[2]).toBeGreaterThan(0);
+    }
+  });
+
+  it('kolory: wierzch 255, ściany ciemniejsze (WALL_SHADE); UV z położenia jak teren', () => {
+    expect(WALL_SHADE).toBe(0.6);
+    for (let i = 0; i < O.positions.length / 3; i++) {
+      const wall = O.normals[i * 3 + 1] === 0;
+      expect(O.colors[i * 3]).toBe(wall ? Math.round(0.6 * 255) : 255);
+      const x = O.positions[i * 3] + start.x, z = O.positions[i * 3 + 2] + start.z;
+      expect(O.uvs[i * 2]).toBeCloseTo((x - L.bounds.minX) / 40, 5);
+      expect(O.uvs[i * 2 + 1]).toBeCloseTo(1 - (z - L.bounds.minZ) / 40, 5);
+    }
+  });
+
+  it('powierzchnia obrazu (kamery): teren z wyrównaniem, wierzch słupa nad terenem, poza obszarem – płaszczyzna za kwadratem', () => {
+    const cx = 7 - start.x, cz = 0 - start.z; // środek budynku (x = 7, z = 0)
+    expect(m.surfaceAt(cx, cz)).toBeGreaterThan(m.terrainAt(cx, cz) + 11.9);
+    expect(m.surfaceAt(10.0, cz)).toBeLessThan(m.terrainAt(10.0, cz) + 1); // 0,5 m za ścianą – teren
+    expect(m.surfaceMaxAround(10.0, cz, 1)).toBeGreaterThan(m.terrainAt(10.0, cz) + 11.9); // ale słup w promieniu 1 m
+    expect(m.surfaceAt(-15, -15)).toBeCloseTo(m.terrainAt(-15, -15), 6);
+    expect(m.surfaceAt(1000, 1000)).toBe(m.edgeMeanY);
+    expect(m.terrainAt(1000, 1000)).toBeNull();
   });
 });
 
@@ -151,26 +273,45 @@ if (missing.length) console.warn(`[terrain-mesh] OSTRZEŻENIE: brak plików dany
 
 describe.skipIf(missing.length > 0)('siatka obrazu na danych obszaru 1', () => {
   const buf = (f) => { const b = readFileSync(DIR + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-  it('1 251 × 1 251 wierzchołków, start w y = 0, pełne pokrycie; czas budowy (tylko wypisanie)', () => {
+  it('teren 1251 × 1251, słupy z NMPT − NMT, start w y = 0; liczby i czas budowy (tylko wypisanie)', () => {
     const layers = areaLayers(area1);
     const s = area1.takeoffPoints[0].pos;
     const nmtB = buf('nmt-1m.f32'), obsB = buf('nmpt-minus-nmt-1m.f32');
     const t0 = performance.now();
     const mesh = buildTerrainMesh({ layer: layers.nmt, nmt: nmtB, obstacles: obsB, start: s });
     const ms = performance.now() - t0;
-    console.log(`[terrain-mesh] siatka obszaru 1: ${mesh.vertsX} × ${mesh.vertsZ} = ${mesh.vertsX * mesh.vertsZ} wierzchołków, ${mesh.indices.length / 3} trójkątów; czas budowy ${ms.toFixed(0)} ms (Node ${process.version}); wysokość startu (NMT) ${mesh.startHeightAmsl.toFixed(4)} m; średnia wysokość krawędzi ${mesh.edgeMeanY.toFixed(2)} m względem startu`);
-    expect(mesh.vertsX).toBe(1251);
-    expect(mesh.vertsZ).toBe(1251);
-    expect(mesh.vertsX * mesh.vertsZ).toBe(1565001);
-    // wysokość NMT w punkcie startu = 0 w układzie sceny (powierzchnia NMPT w punkcie startu = NMT + przeszkoda, tu 0)
+    const T = mesh.terrain, O = mesh.obstacles;
+    const nearStart = [];
+    for (let cj = 0; cj < O.cellsZ; cj++) for (let ci = 0; ci < O.cellsX; ci++) {
+      if (O.top[cj * O.cellsX + ci] !== O.top[cj * O.cellsX + ci]) continue;
+      const cx = layers.nmt.bounds.minX + ci * 2 + 1 - s.x, cz = layers.nmt.bounds.minZ + cj * 2 + 1 - s.z;
+      if (Math.hypot(cx, cz) < 6) nearStart.push([cx.toFixed(1), cz.toFixed(1)]);
+    }
+    console.log(`[terrain-mesh] obszar 1: teren ${T.vertsX} × ${T.vertsZ} = ${T.vertsX * T.vertsZ} wierzchołków, ${T.indices.length / 3} trójkątów; `
+      + `przeszkody: ${O.pillars} słupów (${O.walls} odsłoniętych ścian), ${O.positions.length / 3} wierzchołków, ${O.indices.length / 3} trójkątów; `
+      + `razem ${(T.indices.length + O.indices.length) / 3} trójkątów; czas budowy ${ms.toFixed(0)} ms (Node ${process.version}); `
+      + `wysokość startu (NMT) ${mesh.startHeightAmsl.toFixed(4)} m; słupy w promieniu 6 m od startu: ${nearStart.length}${nearStart.length ? ' – ' + JSON.stringify(nearStart) : ''}`);
+    expect(T.vertsX).toBe(1251);
+    expect(T.vertsZ).toBe(1251);
+    expect(T.vertsX * T.vertsZ).toBe(1565001);
+    expect(O.pillars).toBeGreaterThan(1000);
+    expect(mesh.terrainAt(0, 0)).toBeCloseTo(0, 6);
+    expect(mesh.surfaceAt(0, 0)).toBeCloseTo(0, 6);
     expect(mesh.ground.heightAt(s.x, s.z) - mesh.startHeightAmsl).toBe(0);
-    expect(Math.abs(mesh.surface.heightAt(s.x, s.z) - mesh.startHeightAmsl)).toBeLessThan(0.01);
-    // wierzchołek najbliższy startowi (w układzie sceny ≈ (0, ?, 0)) – wysokość w granicach NMPT w komórce 2 × 2 m
-    const i = Math.round((s.x - layers.nmt.bounds.minX) / mesh.stepX), j = Math.round((s.z - layers.nmt.bounds.minZ) / mesh.stepZ);
-    const y = mesh.positions[(j * mesh.vertsX + i) * 3 + 1];
-    expect(Math.abs(y)).toBeLessThan(2);
     expect(mesh.start).toEqual(s);
-    expect(mesh.positions[0]).toBeCloseTo(layers.nmt.bounds.minX - s.x, 3);
-    expect(mesh.positions[(mesh.vertsX * mesh.vertsZ - 1) * 3]).toBeCloseTo(layers.nmt.bounds.maxX - s.x, 3);
+    expect(T.positions[0]).toBeCloseTo(layers.nmt.bounds.minX - s.x, 3);
+    expect(T.positions[(T.vertsX * T.vertsZ - 1) * 3]).toBeCloseTo(layers.nmt.bounds.maxX - s.x, 3);
+    // każdy słup nie niżej niż NMPT w rastrze 1 m (kolizje etapu 4): wierzch ≥ NMT + (NMPT − NMT) w próbkach komórki
+    const a = new Float32Array(nmtB), o = new Float32Array(obsB);
+    const W = layers.nmt.width;
+    let bad = 0;
+    for (let cj = 0; cj < O.cellsZ; cj += 3) for (let ci = 0; ci < O.cellsX; ci += 3) {
+      const top = O.top[cj * O.cellsX + ci];
+      for (let jj = 0; jj < 2; jj++) for (let ii = 0; ii < 2; ii++) {
+        const k = (cj * 2 + jj) * W + ci * 2 + ii;
+        if (o[k] > OBSTACLE_THRESHOLD_M && !(top >= a[k] + o[k] - mesh.startHeightAmsl - 1e-3)) bad++;
+      }
+    }
+    expect(bad).toBe(0);
   }, 120000);
 });
