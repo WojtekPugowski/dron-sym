@@ -45,7 +45,7 @@ export const CONTROLLERS = [
 
 export const AREAS = [
   {
-    id: 'area1',
+    id: 'przybyslawice',
     label: 'Obszar 1 – Przybysławice',
     size: '2,5 × 2,5 km (założenie, do potwierdzenia)',
     reference: '50.155191755, 19.907535648',

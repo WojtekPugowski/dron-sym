@@ -10,7 +10,7 @@ const state = {
   screen: 'exercise',
   category: 'open',
   profile: '4t',
-  area: 'area1',
+  area: 'przybyslawice',
   controller: 'keyboard',
   selfStudy: false,
   zonesChecked: false,
@@ -125,7 +125,7 @@ function zoneConditions() {
 
 function screenZones() {
   const z = UI.zones;
-  const isArea1 = state.area === 'area1';
+  const isArea1 = state.area === 'przybyslawice';
   return h('section', { class: 'screen' },
     h('h2', null, z.heading),
     h('div', { class: 'two-col' },

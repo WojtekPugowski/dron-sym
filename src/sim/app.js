@@ -1,3 +1,4 @@
+// P5 etap 3B: lista „Obszar”, napis źródła danych, komunikaty obszaru, areaId w dzienniku (src/sim/areaSelect.js).
 // Symulator v1: wejście (bez zmian w src/input/) → sesja (SimLoop 120 Hz + gimbal na krok) → scena, kamery, HUD.
 // P3 etap 3: wybór kategorii lotu i filtr profili, tryby F/N/S (A/N/S), pozycja F (klawisz T), polskie teksty.
 // P3 etap 2: pętla rdzenia P1 (src/sim/core/loop.js) przez src/sim/session.js; zapis lotu automatyczny,
@@ -20,7 +21,11 @@ import {
 import { FlightSession, sessionStartOptions } from './session.js';
 import { handleSimKey, fPositionButtons, createSimActions } from './keys.js';
 import { createWorld } from './scene.js';
-import { AREAS, loadAreaData } from '../areas/loader.js';
+import { AREAS } from '../areas/loader.js';
+import {
+  TEST_AREA_ID, MSG_IN_PREPARATION, areaOptions, areaLabel, isInPreparation, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing,
+} from './areaSelect.js';
+import { createTerrainConsole } from './terrainConsole.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 
@@ -85,12 +90,15 @@ function newSeed() {
 const nowIso = () => new Date().toISOString(); // savedAt – metadana poza symulacją
 
 // ---------- sesja ----------
+// Obszar (P5 etap 3B): `areaId` trafia do session.start przez `...o` → meta.exercise.areaId w dzienniku (bez zmian w session.js).
 const session = new FlightSession({ profiles: PROFILES });
+let areaId = TEST_AREA_ID; // ustawiany niżej, po wyborze i załadowaniu obszaru
 function startSession() {
   session.start(
     sessionStartOptions({
       profileId,
       flightCategory: category,
+      areaId,
       seed: newSeed(),
       fPosition,
       gimbalMode: gimbalModeSetting(),
@@ -100,50 +108,93 @@ function startSession() {
     { savedAt: nowIso() },
   );
 }
-startSession();
 const model = () => session.loop.model;
+
+// ---------- obszar: wybór, ładowanie, komunikaty, napis źródła ----------
+// Pierwszeństwo przy starcie strony: parametr adresu ?obszar=… (skrót dewelopera, NIE zmienia zapisu) → localStorage
+// (settings.area) → obszar testowy. Zmiana listy „Obszar” – tylko na ziemi, z resetem i nową sesją; zapis w localStorage.
+// Obszar z danych: scena z NMT / NMPT / ortofotomapy (loader.js); lot zablokowany do etapu 4 (isInPreparation).
+// Brak plików danych → komunikat (z poleceniem przygotowania danych) i powrót do obszaru testowego na liście.
+const msgLoadingEl = $('area-loading');
+const msgNotice = $('area-notice');
+const msgError = $('area-error');
+function showMsg(el, text) {
+  el.textContent = text;
+  el.hidden = false;
+}
+let areaLoading = false; // trwa ładowanie danych obszaru – lot zablokowany, listy wyłączone
+const flightBlocked = () => areaLoading || isInPreparation(areaId);
+function applyAreaMessages(sel) {
+  msgError.hidden = true;
+  if (sel.message) {
+    console.error(sel.error);
+    showMsg(msgError, sel.message);
+  }
+  if (isInPreparation(areaId)) showMsg(msgNotice, MSG_IN_PREPARATION);
+  else msgNotice.hidden = true;
+  $('area-source').textContent = sourceNotice(AREAS[areaId]);
+}
+
+/** Ładuje dane obszaru z informacją na ekranie; obszar testowy – bez ładowania. */
+async function chooseArea(requestedId, currentId) {
+  areaLoading = true;
+  msgError.hidden = true;
+  showMsg(msgLoadingEl, msgLoading(areaLabel(requestedId)));
+  try {
+    return await selectArea({ requestedId, currentId, canChange: session.canChangeExercise() });
+  } finally {
+    areaLoading = false;
+    msgLoadingEl.hidden = true;
+  }
+}
+/** Scena dla wyniku wyboru; błąd budowy sceny z danych = jak brak danych (powrót do obszaru testowego). */
+function buildWorld(sel) {
+  if (sel.data) {
+    try {
+      return { sel, world: createWorld(renderer, sel.data) };
+    } catch (e) {
+      return buildWorld({ changed: true, id: TEST_AREA_ID, data: null, error: e, message: msgDataMissing(areaLabel(sel.id), e) });
+    }
+  }
+  return { sel, world: createWorld(renderer, null) };
+}
 
 // ---------- scena ----------
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-// Podgląd obszaru z danych (P5 etap 3A, tylko dla dewelopera do czasu listy „Obszar” – etap 3B): adres z parametrem
-// ?obszar=przybyslawice. Scena obszaru z dronem na ziemi w punkcie startu; LOT ZABLOKOWANY – patrz blokada startu
-// w frame() (gaz ograniczony do ≤ 0, gdy dron stoi na ziemi). Brak plików danych → komunikat w konsoli i na ekranie,
-// powrót do obszaru testowego.
-const NOTICE_PREVIEW = 'Obszar 1 w przygotowaniu – lot po etapie 4'; // tłumaczenie robocze – docs/wiedza/komunikaty.md
-const areaNotice = $('area-notice');
-function showAreaNotice(text) {
-  areaNotice.textContent = text;
-  areaNotice.hidden = false;
-}
-async function loadPreviewArea() {
-  const id = new URLSearchParams(location.search).get('obszar');
-  if (id === null) return null;
-  const area = AREAS[id];
-  if (!area || area.layers.length === 0) {
-    console.warn(`Nieznany obszar w adresie („obszar=${id}”) – dostępne z danymi: ${Object.keys(AREAS).filter((k) => AREAS[k].layers.length).join(', ')}; użyto obszaru testowego.`);
-    return null;
+const initialArea = resolveInitialArea({ search: location.search, stored: settings.area });
+for (const w of initialArea.warnings) console.warn(w);
+let areaData = null;
+let terrainCache = null; // __sim.terrain – tworzone przy pierwszym użyciu, zerowane przy zmianie obszaru
+let world;
+{
+  const first = buildWorld(await chooseArea(initialArea.id, TEST_AREA_ID));
+  world = first.world;
+  areaId = first.sel.id;
+  areaData = first.sel.data;
+  if (initialArea.from !== 'adres') {
+    settings.area = areaId; // skrót z adresu nie zmienia zapisanego wyboru; powrót do obszaru testowego – zapisany
+    save();
   }
-  try {
-    return await loadAreaData(area);
-  } catch (e) {
-    console.error(e);
-    showAreaNotice(`${e.message} – użyto obszaru testowego.`);
-    return null;
-  }
+  startSession();
+  applyAreaMessages(first.sel);
 }
-const areaData = await loadPreviewArea();
-const startBlocked = areaData !== null; // blokada startu w obszarze z danych do etapu 4 (kolizje)
-if (startBlocked) showAreaNotice(NOTICE_PREVIEW);
-const world = createWorld(renderer, areaData);
 const rig = new CameraRig();
-if (world.area) {
-  rig.setFar(world.area.cameraFar);
-  rig.setClearance(world.area.clearanceAt); // kamery nigdy pod powierzchnią terenu i przeszkód (tylko obraz)
-  rig.enableObserver(canvas, { far: world.area.cameraFar }); // kamera obserwatora: mysz; przełączana klawiszem C / przyciskiem
+/** Kamery wg obszaru: z danych – zasięg 4000 m, odstęp od powierzchni, kamera obserwatora; testowy – jak w 1.0.0. */
+function configureRig() {
+  if (world.area) {
+    rig.setFar(world.area.cameraFar);
+    rig.setClearance(world.area.clearanceAt); // kamery nigdy pod powierzchnią terenu i przeszkód (tylko obraz)
+    rig.enableObserver(canvas, { far: world.area.cameraFar }); // kamera obserwatora: mysz; przełączana klawiszem C / przyciskiem
+  } else {
+    rig.disableObserver();
+    rig.setFar(3000);
+    rig.setClearance(null);
+  }
 }
+configureRig();
 if (CAMERA_MODES.includes(settings.camera)) rig.mode = settings.camera;
 rig.setFov(PROFILES[profileId].fovDeg);
 const hud = new Hud($('hud'));
@@ -224,7 +275,16 @@ function renderInput() {
 // Kreator mapowania pada: okno w panelu wejścia; jedna logika (src/input/padUi.js) także na stronie testu wejścia.
 const padPanel = new WizardPanel({ root: $('pad-controls'), gamepad: sources.gamepad, now: nowIso, onChange: renderInput });
 
-// ---------- UI: kategoria i profil ----------
+// ---------- UI: obszar, kategoria i profil ----------
+for (const a of areaOptions()) {
+  const o = document.createElement('option');
+  o.value = a.id;
+  o.textContent = a.text;
+  $('area').append(o);
+}
+$('area').value = areaId;
+$('area').addEventListener('change', (e) => applyArea(e.target.value));
+
 for (const c of FLIGHT_CATEGORIES) {
   const o = document.createElement('option');
   o.value = c;
@@ -274,13 +334,15 @@ function renderModeButtons() {
   $('fpos-note').hidden = !fb.noteVisible;
 }
 
-// Kategorię i profil zmienia się tylko na ziemi: w locie obie listy zablokowane.
+// Kategorię, obszar i profil zmienia się tylko na ziemi: w locie wszystkie trzy listy zablokowane
+// (obszar także na czas ładowania danych).
 let shownLocked = null;
 function renderLocks() {
   const locked = !session.canChangeExercise();
   shownLocked = locked;
   $('category').disabled = locked;
   $('profile').disabled = locked;
+  $('area').disabled = locked || areaLoading;
   $('exercise-lock').hidden = !locked;
 }
 $('accessories').addEventListener('change', (e) => {
@@ -289,6 +351,44 @@ $('accessories').addEventListener('change', (e) => {
   save();
   renderSpec();
 });
+
+/**
+ * Zmiana obszaru – tylko na ziemi (jak kategoria i profil). Ładuje dane, przeładowuje scenę (stara zwolniona),
+ * zapisuje wybór w localStorage, zaczyna nową sesję (reset na punkt startu). Brak plików danych → komunikat
+ * i obszar testowy na liście. Parametr adresu ?obszar=… po zmianie listy znika z adresu (żeby nie wracał po odświeżeniu).
+ */
+async function applyArea(requestedId) {
+  if (areaLoading || !session.canChangeExercise() || requestedId === areaId) {
+    $('area').value = areaId; // w locie, w trakcie ładowania albo ten sam obszar – bez zmiany
+    renderLocks();
+    return;
+  }
+  $('area').disabled = true;
+  $('category').disabled = true;
+  $('profile').disabled = true;
+  const r = buildWorld(await chooseArea(requestedId, areaId));
+  const old = world;
+  world = r.world;
+  old.dispose();
+  areaId = r.sel.id;
+  areaData = r.sel.data;
+  terrainCache = null;
+  settings.area = areaId;
+  save();
+  if (new URLSearchParams(location.search).has('obszar')) {
+    const u = new URL(location.href);
+    u.searchParams.delete('obszar');
+    history.replaceState(null, '', u);
+  }
+  $('area').value = areaId;
+  configureRig();
+  renderCamera(); // kamera obserwatora znika z obszaru testowego
+  startSession(); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
+  rig.snap();
+  applyAreaMessages(r.sel);
+  renderModeButtons();
+  renderLocks();
+}
 
 /**
  * Zmiana kategorii lub profilu – tylko na ziemi. Profil niedostępny w nowej kategorii → pierwszy dostępny.
@@ -482,10 +582,10 @@ function frame(t) {
   // Pad: kreator w toku albo gotowy do zapisu wstrzymuje sterowanie i akcje (do zapisu albo anulowania);
   // przyciski pada → akcje (jedno naciśnięcie = jedna zmiana).
   const deviceRaw = sourceName === 'gamepad' && padPanel.blocksPad ? zeroState() : sources[sourceName].getState();
-  // Blokada startu w podglądzie obszaru z danych (do etapu 4): na ziemi gaz co najwyżej 0 – próg startu
+  // Blokada startu w obszarze z danych (do etapu 4) i na czas ładowania obszaru: na ziemi gaz co najwyżej 0 – próg startu
   // (TAKEOFF_THROTTLE = 0,5) nie zostaje przekroczony, więc model się nie unosi. Bez zmian w flightModel.js;
   // zablokowany gaz trafia też do dziennika (dziennik zapisuje wejście po blokadzie).
-  const device = startBlocked && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
+  const device = flightBlocked() && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
   if (sourceName === 'gamepad' && !padPanel.blocksPad) {
     const pad = sources.gamepad;
     runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), actions);
@@ -561,5 +661,17 @@ window.__sim = {
   get loop() { return session.loop; },
   get logs() { return session.logs; },
   logJson: (i = 0) => session.logJson(i),
-  session, rig, world, sources,
+  get world() { return world; },
+  get areaId() { return areaId; },
+  /**
+   * Zapytania o teren w układzie symulacji (tylko obszar z danych; w obszarze testowym – null). Bez argumentów –
+   * bieżąca pozycja drona: heightAt(x?, z?), aglAt(x?, y?, z?), nearestTerrainDistance(x?, y?, z?),
+   * highestObstacleWithin(R, x?, z?). Tworzone przy pierwszym użyciu (kilkadziesiąt ms).
+   */
+  get terrain() {
+    if (!areaData) return null;
+    terrainCache ??= createTerrainConsole(areaData, () => model().pos);
+    return terrainCache;
+  },
+  session, rig, sources,
 };

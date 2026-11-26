@@ -34,8 +34,8 @@ a { color: var(--accent); }
   backdrop-filter: blur(3px);
   font-variant-numeric: tabular-nums;
 }
-.hud-left { left: 16px; bottom: 16px; min-width: 190px; }
-.hud-right { right: 316px; bottom: 16px; min-width: 210px; transition: right 0.2s; }
+.hud-left { left: 16px; bottom: 46px; min-width: 190px; }
+.hud-right { right: 316px; bottom: 46px; min-width: 210px; transition: right 0.2s; }
 body.panel-collapsed .hud-right { right: 16px; }
 .hud-top { left: 50%; top: 14px; transform: translateX(-50%); padding: 6px 16px; }
 .hud-row { display: grid; grid-template-columns: 62px 1fr auto; align-items: baseline; gap: 8px; }
@@ -130,7 +130,7 @@ select option { background: #1a1f26; }
 @media (max-width: 720px) {
   #panel { width: min(300px, 86vw); }
   .hud-right { display: none; }
-  .hud-left { left: 12px; bottom: 12px; min-width: 160px; }
+  .hud-left { left: 12px; bottom: 46px; min-width: 160px; }
 }
 /* kreator mapowania pada (P4 etap 2) */
 .wizard-box { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
@@ -138,6 +138,17 @@ select option { background: #1a1f26; }
 .wizard-box p { margin: 4px 0; }
 .wizard-box [hidden], #pad-controls [hidden] { display: none; }
 
-/* Podgląd obszaru z danych (P5 etap 3A): komunikat o zablokowanym starcie */
-#area-notice { position: fixed; top: 112px; max-width: min(560px, calc(100vw - 340px)); left: 50%; transform: translateX(-50%); z-index: 5; padding: 8px 14px; border-radius: 6px; background: rgba(120, 30, 20, 0.85); color: #fff; font-size: 14px; pointer-events: none; }
-#area-notice[hidden] { display: none; }
+/* Obszar (P5 etap 3B). Komunikaty: pod kursem i kompasem (.hud-top: 14 px od góry, ok. 40 px wysokości; ostrzeżenie
+   „WYSOKOŚĆ > 120 m” .hud-warn: 60–96 px) – 112 px od góry; poziomo wyśrodkowane w WOLNEJ części ekranu: od lewej
+   krawędzi (16 px) do panelu bocznego (300 px + 16 px odstępu = prawy margines 316 px); panel zwinięty – prawy margines
+   16 px. Szerokość komunikatu = tyle, ile mieści się w wolnej części (maks. 560 px), więc nie wchodzi pod panel. */
+#area-messages { position: fixed; top: 112px; left: 16px; right: 316px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; transition: right 0.2s; }
+body.panel-collapsed #area-messages { right: 16px; }
+.area-msg { max-width: min(560px, 100%); padding: 8px 14px; border-radius: 6px; background: rgba(120, 30, 20, 0.85); color: #fff; font-size: 14px; text-align: center; }
+#area-loading { background: rgba(18, 22, 28, 0.88); }
+.area-msg[hidden] { display: none; }
+/* Napis źródła danych: u dołu, pod panelami HUD (które stoją 46 px od dołu), od lewej do panelu bocznego; długi napis
+   zawija się do 2 wierszy (ok. 44 px od dołu), nie zasłania HUD ani kompasu (kompas – u góry). */
+#area-source { position: fixed; left: 16px; bottom: 8px; width: fit-content; max-width: calc(100vw - 332px); z-index: 1; padding: 2px 8px; border-radius: 4px; background: var(--hud-bg); color: rgba(255, 255, 255, 0.92); font-size: 11.5px; line-height: 1.35; text-shadow: 0 1px 2px var(--hud-shadow); pointer-events: none; transition: max-width 0.2s; }
+body.panel-collapsed #area-source { max-width: calc(100vw - 32px); }
+#area-source:empty { display: none; }

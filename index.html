@@ -10,7 +10,14 @@
   <body>
     <canvas id="view"></canvas>
     <div id="hud"></div>
-    <div id="area-notice" hidden></div>
+    <!-- komunikaty obszaru: pod kursem i kompasem (112 px od góry), środek wolnej części ekranu (poza panelem) -->
+    <div id="area-messages">
+      <div id="area-loading" class="area-msg" role="status" hidden></div>
+      <div id="area-notice" class="area-msg" role="status" hidden></div>
+      <div id="area-error" class="area-msg" role="alert" hidden></div>
+    </div>
+    <!-- napis źródła danych obszaru: zawsze widoczny, u dołu ekranu pod panelami HUD -->
+    <div id="area-source" role="note"></div>
 
     <aside id="panel">
       <button id="panel-toggle" title="Zwiń / rozwiń panel">⟨</button>
@@ -36,9 +43,14 @@
         </section>
 
         <section>
+          <h2>Obszar</h2>
+          <select id="area" aria-label="Obszar"></select>
+        </section>
+
+        <section>
           <h2>Kategoria lotu</h2>
           <select id="category" aria-label="Kategoria lotu"></select>
-          <p class="muted small" id="exercise-lock" hidden>Kategorię i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).</p>
+          <p class="muted small" id="exercise-lock" hidden>Kategorię, obszar i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).</p>
         </section>
 
         <section>

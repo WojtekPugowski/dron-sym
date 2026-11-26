@@ -64,6 +64,16 @@ export class CameraRig {
     this.modes.push('observer');
   }
 
+  /** Wyłącza kamerę obserwatora (zmiana obszaru na obszar bez podglądu); aktywna kamera obserwatora → pościgowa. */
+  disableObserver() {
+    if (!this.observer) return;
+    this.controls.dispose();
+    this.controls = null;
+    this.observer = null;
+    this.modes = this.modes.filter((m) => m !== 'observer');
+    if (this.mode === 'observer') this.mode = 'chase';
+  }
+
   /**
    * FOV kamery „Gimbal (z drona)” (zakładamy przekątną kadru) → pionowy FOV three.js. Wywoływane co klatkę
    * z FOV wynikającym z powiększenia (zoomOptics – P4 etap 3); kamery pościgowa i pilota bez zmian.

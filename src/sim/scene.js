@@ -423,5 +423,17 @@ export function createWorld(renderer, areaData = null) {
     }
   }
 
-  return { scene, drone, obstacles, home, updateDrone, area: areaInfo };
+  /** Zwalnia pamięć GPU sceny (geometrie, materiały, tekstury, światła) – przy zmianie obszaru (P5 etap 3B). */
+  function dispose() {
+    scene.traverse((o) => {
+      o.geometry?.dispose?.();
+      for (const m of [].concat(o.material ?? [])) {
+        m.map?.dispose?.();
+        m.dispose?.();
+      }
+      if (o.isLight) o.dispose?.();
+    });
+  }
+
+  return { scene, drone, obstacles, home, updateDrone, dispose, area: areaInfo };
 }
