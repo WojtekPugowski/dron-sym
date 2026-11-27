@@ -7,8 +7,10 @@
 //   z obserwacji stanu → flush szyny → próbka co N kroków.
 // - Model lotu (src/sim/flightModel.js) – pętla woła model.step(frame, DT).
 // - P5 etap 4A: kolizje (świat kolizji obszaru – collisionWorldFor). Rozbicie w kroku → zdarzenie `lot.rozbicie`
-//   { przyczyna, predkosc, miejsce } i koniec sesji w tym samym kroku (`sesja.koniec`). Przyczyna końca sesji = ostatnie
-//   zdarzenie `lot.rozbicie` przed `sesja.koniec` (bez nowego pola dziennika – format 2; pole przyczyny – format 3, 4B).
+//   { przyczyna, predkosc, miejsce } i koniec sesji w tym samym kroku (`sesja.koniec`, end.przyczyna = 'rozbicie').
+// - P5 etap 4B (format dziennika 3): w nagłówku sumy SHA-256 siatek obszaru (`areaSha256`, podaje wywołujący), pole
+//   `collision` profilu i rodzaj kontrolera (`controller`; zmiana w sesji – strumień `settings`); przyczyna końca sesji
+//   w `end.przyczyna` i w zdarzeniu `sesja.koniec` (END_REASONS).
 // - P3: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T / A, także w locie)
 //   wyznaczają tryb regulatora; tryb gimbala (poza stanem symulacji) w strumieniu `settings`.
 
@@ -18,7 +20,7 @@ import { EventBus } from './events.js';
 import { CommandQueue, validateCommand } from './commands.js';
 import { FixedStepClock } from './clock.js';
 import { stateHash } from './hash.js';
-import { createLog } from './flightLog.js';
+import { createLog, CONTROLLERS, END_REASONS } from './flightLog.js';
 import { effectiveMode, profileAvailability, F_POSITIONS, DEFAULT_F_POSITION, DEFAULT_SWITCH } from '../../profiles.js';
 import { APP_VERSION } from './appVersion.js';
 import { MODEL_REVISION } from './modelRevision.js';
@@ -42,7 +44,8 @@ export function collisionWorldFor(areaId, world = null) {
 export const SAMPLE_EVERY = 120;
 
 const AXES = ['roll', 'pitch', 'yaw', 'throttle', 'gimbal', 'zoom'];
-const BUTTONS = ['modeF', 'modeN', 'modeS', 'rth', 'pause', 'record', 'shutter'];
+// Format 3: bez `record` i `shutter` (funkcje fotograficzne – poza zakresem, decyzja z 25.11.2026).
+const BUTTONS = ['modeF', 'modeN', 'modeS', 'rth', 'pause'];
 const num = (v) => (Number.isFinite(v) && v !== 0 ? v : 0); // −0 i NaN → 0 (zgodność z JSON)
 
 /** Ramka wejścia w postaci kanonicznej (InputFrame, §2.1). */
@@ -84,11 +87,14 @@ export class SimLoop {
    * @param {Record<string, Function>} [o.handlers] – obsługa poleceń: (args, loop) → przyczyna odrzucenia | undefined
    * @param {number} [o.sampleEvery]
    * @param {object} [o.world] – świat kolizji (obszar z danych); obszar testowy – domyślny (collisionWorldFor)
+   * @param {{ nmt: string, obstacles: string }|null} [o.areaSha256] – sumy SHA-256 siatek obszaru (obszar testowy – null)
+   * @param {string} [o.controller] – rodzaj kontrolera (CONTROLLERS), domyślnie 'klawiatura'
    */
   constructor({
     profiles, profileId, seed, flightCategory, areaId = 'test-1x1',
     switchPos = DEFAULT_SWITCH, fPosition = DEFAULT_F_POSITION, gimbalMode = 'rate',
     withAccessories = false, params, handlers = {}, sampleEvery = SAMPLE_EVERY, world = null,
+    areaSha256 = null, controller = 'klawiatura',
   }) {
     const profile = profiles?.[profileId];
     if (!profile) throw new Error(`Nieznany profil drona: ${profileId}`);
@@ -97,6 +103,7 @@ export class SimLoop {
     if (!avail.available) throw new Error(`Profil „${profile.label}” niedostępny w kategorii ${flightCategory}: ${avail.reason}`);
     if (!F_POSITIONS.includes(fPosition)) throw new Error(`Pozycja F musi być „T” albo „A”, otrzymano: ${fPosition}`);
     if (!GIMBAL_MODES.includes(gimbalMode)) throw new Error(`Nieznany tryb gimbala: ${gimbalMode}`);
+    if (!CONTROLLERS.includes(controller)) throw new Error(`Nieznany rodzaj kontrolera: ${controller} (dozwolone: ${CONTROLLERS.join(', ')})`);
     const mode = effectiveMode(profile, switchPos, fPosition); // błąd po polsku, gdy pozycji nie ma w profilu
     this.profiles = profiles;
     this.hz = PHYS_HZ;
@@ -111,6 +118,7 @@ export class SimLoop {
     this.switchPos = switchPos;
     this.fPosition = fPosition;
     this.gimbalMode = gimbalMode;
+    this.controller = controller;
     this._pendingSettings = [];
     this._lastFrame = normalizeFrame();
     this._lastRecordedFrame = null;
@@ -124,6 +132,9 @@ export class SimLoop {
       sampleEvery,
       exercise: { profileId, flightCategory, areaId },
       init: { switchPos, fPosition, mode, gimbalMode, withAccessories, params: structuredClone(this.model.params) },
+      collision: { promienKuliM: profile.collision.promienKuliM, progTerenuMs: profile.collision.progTerenuMs },
+      areaSha256: areaSha256 ? { nmt: areaSha256.nmt, obstacles: areaSha256.obstacles } : null,
+      controller,
       savedAt: null,
     });
 
@@ -194,6 +205,12 @@ export class SimLoop {
     this._pendingSettings.push({ key: 'accessories', value: !!on });
   }
 
+  /** Rodzaj kontrolera (zmiana źródła wejścia w trakcie sesji) – poza stanem modelu, od następnego kroku. */
+  setController(c) {
+    if (!CONTROLLERS.includes(c)) throw new Error(`Nieznany rodzaj kontrolera: ${c} (dozwolone: ${CONTROLLERS.join(', ')})`);
+    this._pendingSettings.push({ key: 'controller', value: c });
+  }
+
   _applySetting({ key, value }) {
     const m = this.model;
     if (key === 'switchPos' || key === 'fPosition') {
@@ -220,6 +237,10 @@ export class SimLoop {
       const old = m.withAccessories;
       m.setAccessories(value);
       this.bus.emit('ustawienia.zmiana', { klucz: 'akcesoria', stara: old, nowa: value });
+    } else if (key === 'controller') {
+      const old = this.controller;
+      this.controller = value;
+      this.bus.emit('ustawienia.zmiana', { klucz: 'kontroler', stara: old, nowa: value });
     }
     this.log.settings.push({ t: this.tick, key, value: structuredClone(value) });
   }
@@ -281,7 +302,7 @@ export class SimLoop {
 
     this._flush();
     if (this.tick % this.sampleEvery === 0) this._sample();
-    if (crash) this.finish(); // koniec sesji z przyczyną (lot.rozbicie); wyjście – reset / nowa sesja
+    if (crash) this.finish('rozbicie'); // koniec sesji z przyczyną (lot.rozbicie); wyjście – reset / nowa sesja
   }
 
   /** Czas klatki [s] → akumulator → n kroków z tą samą ramką. Zwraca n. */
@@ -291,13 +312,17 @@ export class SimLoop {
     return n;
   }
 
-  /** Kończy sesję: zdarzenie `sesja.koniec`, skrót końcowy. */
-  finish() {
+  /**
+   * Kończy sesję: zdarzenie `sesja.koniec` { tick, przyczyna }, skrót końcowy, `end.przyczyna` (END_REASONS).
+   * Domyślnie 'reset' (koniec na polecenie pilota); rozbicie – 'rozbicie' (stepTick). Sesja już zakończona – bez zmian.
+   */
+  finish(przyczyna = 'reset') {
     if (this.finished) return this.log.end;
-    this.bus.emit('sesja.koniec', { tick: this.tick });
+    if (!END_REASONS.includes(przyczyna)) throw new Error(`Nieznana przyczyna końca sesji: ${przyczyna} (dozwolone: ${END_REASONS.join(', ')})`);
+    this.bus.emit('sesja.koniec', { tick: this.tick, przyczyna });
     this._flush();
     this.finished = true;
-    this.log.end = { tick: this.tick, hash: this.hash() };
+    this.log.end = { tick: this.tick, hash: this.hash(), przyczyna };
     return this.log.end;
   }
 
@@ -352,6 +377,8 @@ export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION
     withAccessories: meta.init.withAccessories,
     params: meta.init.params,
     sampleEvery: meta.sampleEvery ?? SAMPLE_EVERY,
+    areaSha256: meta.areaSha256 ?? null,
+    controller: meta.controller ?? 'klawiatura',
   });
   const endTick = log.end?.tick ?? Math.max(0, ...log.inputs.map((e) => e.t), ...log.settings.map((e) => e.t), ...log.commands.map((e) => e.t));
   const byTick = (arr) => {
@@ -372,10 +399,15 @@ export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION
     if (loop.finished) break; // rozbicie zakończyło sesję wcześniej niż w nagraniu – rozbieżność widać w skrótach
     loop.stepTick(frame);
   }
-  if (log.end) loop.finish();
+  if (log.end) loop.finish(log.end.przyczyna ?? 'reset'); // po rozbiciu sesja już zakończona (end.przyczyna 'rozbicie')
   const expected = new Map(log.samples.map((s) => [s.t, s.hash]));
   const mismatches = loop.log.samples.filter((s) => expected.has(s.t) && expected.get(s.t) !== s.hash).map((s) => ({ t: s.t, oczekiwany: expected.get(s.t), otrzymany: s.hash }));
-  return { loop, finalHash: loop.hash(), mismatches, warnings: revisionWarnings(meta.modelRevision, revision) };
+  const warnings = revisionWarnings(meta.modelRevision, revision);
+  const now = loop.log.meta.collision;
+  if (meta.collision && (meta.collision.promienKuliM !== now.promienKuliM || meta.collision.progTerenuMs !== now.progTerenuMs)) {
+    warnings.push(`Parametry kolizji dziennika (kula ${meta.collision.promienKuliM} m, próg ${meta.collision.progTerenuMs} m/s) różnią się od bieżącego profilu (kula ${now.promienKuliM} m, próg ${now.progTerenuMs} m/s) – skróty mogą się różnić.`);
+  }
+  return { loop, finalHash: loop.hash(), mismatches, warnings };
 }
 
 /**

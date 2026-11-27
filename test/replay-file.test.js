@@ -1,26 +1,54 @@
 // Ręczna kontrola determinizmu odtwarzania (P3, decyzja z 22.11.2026: test, nie funkcja interfejsu).
 // Pomijany bez zmiennej DZIENNIK. Użycie (docs/test-reczny.md):
-//   DZIENNIK=~/lot-p3.json npx vitest run test/replay-file.test.js
-// Dziennik: w konsoli strony copy(__sim.logJson(0)), potem pbpaste > ~/lot-p3.json.
+//   DZIENNIK=~/lot-p5.json npx vitest run test/replay-file.test.js
+// Dziennik: w konsoli strony copy(__sim.logJson(0)), potem pbpaste > ~/lot-p5.json.
+// P5 etap 4B (format 3): dziennik z obszaru z danych (np. obszar 1) – siatki z public/obszary/<id>/ (loadAreaData: rozmiar
+// i SHA-256 wobec opisu obszaru), potem SHA-256 wobec nagłówka dziennika (meta.areaSha256); świat kolizji – collisionWorldOf
+// (ta sama funkcja co w aplikacji). Brak plików – test pominięty z komunikatem; niezgodne sumy – odrzucenie z komunikatem.
+// Formaty 1 i 2 – odrzucane przez importLog z komunikatem.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { PROFILES } from '../src/profiles.js';
 import { importLog } from '../src/sim/core/flightLog.js';
-import { replay } from '../src/sim/core/loop.js';
+import { replay, TEST_AREA_ID } from '../src/sim/core/loop.js';
 import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
 import { gimbalFromLog, zoomFromLog } from '../src/sim/session.js';
+import { AREAS } from '../src/areas/loader.js';
+import { collisionWorldOf, areaShaMismatch, areaLabel } from '../src/sim/areaSelect.js';
+import { missingAreaFiles, loadAreaFromPublic, msgNoAreaFiles } from './helpers/area-files.js';
 
 const path = process.env.DZIENNIK?.replace(/^~(?=\/|$)/, homedir());
+const text = path ? readFileSync(path, 'utf8') : null;
+// obszar dziennika – przed importLog (wybór pominięcia); błędy formatu zgłasza importLog w teście
+let areaId = TEST_AREA_ID;
+try {
+  areaId = JSON.parse(text ?? '{}')?.meta?.exercise?.areaId ?? TEST_AREA_ID;
+} catch {
+  /* zły JSON – błąd zgłosi importLog */
+}
+const area = areaId !== TEST_AREA_ID ? AREAS[areaId] ?? null : null;
+const missing = area ? missingAreaFiles(area) : [];
+if (path && missing.length) console.warn(`OSTRZEŻENIE: odtworzenie pominięte – ${msgNoAreaFiles(areaId, missing)}`);
 
 describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
-  it('skrót każdej próbki (co 120 kroków) i skrót końcowy zgodne z zapisem; kąt gimbala i powiększenie', () => {
-    const log = importLog(readFileSync(path, 'utf8')); // format 1 – błąd z komunikatem (od formatu 2)
-    const r = replay(log, { profiles: PROFILES });
+  it.skipIf(missing.length > 0)('skrót każdej próbki (co 120 kroków) i skrót końcowy zgodne z zapisem; kąt gimbala i powiększenie', async () => {
+    const log = importLog(text); // format 1 i 2 – błąd z komunikatem (od formatu 3)
     const { meta, end } = log;
+    let world = null;
+    if (areaId !== TEST_AREA_ID) {
+      if (!area) throw new Error(`Nieznany obszar dziennika: „${areaId}” (dostępne: ${Object.keys(AREAS).join(', ')})`);
+      const data = await loadAreaFromPublic(area); // rozmiar i SHA-256 plików wobec opisu obszaru
+      const bad = areaShaMismatch(meta.areaSha256, data.sha256, `obszaru „${areaLabel(areaId)}”`);
+      if (bad) throw new Error(bad);
+      console.log(`Dane obszaru „${areaLabel(areaId)}”: sumy SHA-256 zgodne z dziennikiem (${data.sha256Ms.toFixed(1)} ms).`);
+      world = collisionWorldOf(data);
+    }
+    const r = replay(log, { profiles: PROFILES, world });
     console.log(
-      `Dziennik: profil ${meta.exercise.profileId}, kategoria ${meta.exercise.flightCategory}, ziarno ${meta.seed}, ` +
-        `wersja ${meta.appVersion}, rewizja modelu ${meta.modelRevision}, zapisano ${meta.savedAt ?? '—'}, kroków ${end?.tick ?? '?'}, próbek ${log.samples.length}`,
+      `Dziennik: profil ${meta.exercise.profileId}, kategoria ${meta.exercise.flightCategory}, obszar ${meta.exercise.areaId}, ziarno ${meta.seed}, ` +
+        `kontroler ${meta.controller}, wersja ${meta.appVersion}, rewizja modelu ${meta.modelRevision}, zapisano ${meta.savedAt ?? '—'}, ` +
+        `kroków ${end?.tick ?? '?'}, próbek ${log.samples.length}, przyczyna końca ${end?.przyczyna ?? '—'}`,
     );
     console.log(`Rewizja modelu przy odtworzeniu: ${MODEL_REVISION}`);
     for (const w of r.warnings) console.log(`OSTRZEŻENIE: ${w}`);
@@ -28,13 +56,19 @@ describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
       console.log('Rozbieżności skrótów (tick / oczekiwany / otrzymany):');
       for (const m of r.mismatches) console.log(`  ${m.t} / ${m.oczekiwany} / ${m.otrzymany}`);
     }
-    if (end) console.log(`Skrót końcowy: oczekiwany ${end.hash}, otrzymany ${r.finalHash}`);
+    const crash = log.events.find((e) => e.type === 'lot.rozbicie');
+    if (crash) console.log(`Rozbicie w dzienniku: krok ${crash.t}, ${JSON.stringify(crash.data)}; po odtworzeniu: ${JSON.stringify(r.loop.model.crash)}`);
+    if (end) console.log(`Skrót końcowy: oczekiwany ${end.hash}, otrzymany ${r.finalHash}; przyczyna końca: oczekiwana ${end.przyczyna}, otrzymana ${r.loop.log.end?.przyczyna}`);
     else console.log('Dziennik bez zakończenia (brak end) – porównano tylko próbki.');
     const compared = r.loop.log.samples.filter((s) => log.samples.some((x) => x.t === s.t)).length;
     const zoom = zoomFromLog(log);
     console.log(`Porównane próbki: ${compared} z ${log.samples.length}; kąt gimbala po odtworzeniu: ${gimbalFromLog(log)}°; powiększenie po odtworzeniu: ${zoom}×`);
     expect(r.mismatches).toEqual([]);
-    if (end) expect(r.finalHash).toBe(end.hash);
+    if (end) {
+      expect(r.finalHash).toBe(end.hash);
+      expect(r.loop.log.end.przyczyna).toBe(end.przyczyna);
+    }
+    if (crash) expect(r.loop.model.crash).toEqual(crash.data);
     expect(compared).toBe(log.samples.length);
     expect(Number.isFinite(gimbalFromLog(log))).toBe(true);
     expect(zoom).toBeGreaterThanOrEqual(1);

@@ -4,7 +4,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { buildTerrainMesh, MESH_STEP_M, PAD_RADIUS_M, PAD_BLEND_M, OBSTACLE_THRESHOLD_M, WALL_SHADE } from '../src/sim/terrainMesh.js';
 import { createTerrain } from '../src/sim/terrain.js';
-import { AREAS, loadAreaData, areaLayers, AreaDataError } from '../src/areas/loader.js';
+import { AREAS, loadAreaData, areaLayers, AreaDataError, sha256Hex } from '../src/areas/loader.js';
+import { createHash } from 'node:crypto';
 
 function layerOf(W, H, res, minX, minZ) {
   return { width: W, height: H, resolutionM: res, bounds: { minX, minZ, maxX: minX + W * res, maxZ: minZ + H * res } };
@@ -252,16 +253,33 @@ describe('ładowanie danych obszaru (loader.js)', () => {
     expect(layers.obstacles.file).toBe('obszary/przybyslawice/nmpt-minus-nmt-1m.f32');
     expect(layers.ortofoto.file).toBe('obszary/przybyslawice/orto-0625m.jpg');
   });
+  // pliki zastępcze (zera) – opis obszaru z sumami SHA-256 tych zer (sumy prawdziwych plików – test niżej, na danych)
+  const zeroSha = (n) => createHash('sha256').update(new Uint8Array(n)).digest('hex');
+  const areaZeros = structuredClone(area);
+  for (const l of areaZeros.layers) l.sha256 = zeroSha(l.rozmiarB);
   it('kontrola rozmiaru: poprawne rozmiary – dane; zły rozmiar i brak pliku – błąd po polsku', async () => {
     const ok = { 'nmt-1m.f32': layers.nmt.rozmiarB, 'nmpt-minus-nmt-1m.f32': layers.obstacles.rozmiarB, 'orto-0625m.jpg': layers.ortofoto.rozmiarB };
-    const d = await loadAreaData(area, { fetchFn: fakeFetch(ok), baseUrl: '/' });
+    const d = await loadAreaData(areaZeros, { fetchFn: fakeFetch(ok), baseUrl: '/' });
     expect(d.nmt.byteLength).toBe(25000000);
+    expect(d.sha256).toEqual({ nmt: zeroSha(layers.nmt.rozmiarB), obstacles: zeroSha(layers.obstacles.rozmiarB) });
+    expect(d.sha256Ms).toBeGreaterThanOrEqual(0);
     await expect(loadAreaData(area, { fetchFn: fakeFetch({ ...ok, 'nmt-1m.f32': 100 }), baseUrl: '/' })).rejects.toThrow(/Zły rozmiar pliku danych obszaru: NMT 1 m/);
     const { 'orto-0625m.jpg': _o, ...bezOrto } = ok;
     const e = await loadAreaData(area, { fetchFn: fakeFetch(bezOrto), baseUrl: '/' }).catch((x) => x);
     expect(e).toBeInstanceOf(AreaDataError);
     expect(e.message).toMatch(/Brak pliku danych obszaru: ortofotomapa.*404.*prepare-area/);
     await expect(loadAreaData({ id: 'x', layers: [] }, { fetchFn: fakeFetch(ok) })).rejects.toThrow(/nie ma warstwy nmt/);
+  });
+  it('suma SHA-256 (format dziennika 3): niezgodna z opisem – AreaDataError jak przy braku plików (powrót do obszaru testowego)', async () => {
+    const ok = { 'nmt-1m.f32': layers.nmt.rozmiarB, 'nmpt-minus-nmt-1m.f32': layers.obstacles.rozmiarB, 'orto-0625m.jpg': layers.ortofoto.rozmiarB };
+    const e = await loadAreaData(area, { fetchFn: fakeFetch(ok), baseUrl: '/' }).catch((x) => x); // zera ≠ prawdziwe sumy
+    expect(e).toBeInstanceOf(AreaDataError);
+    expect(e.message).toMatch(/^Niezgodna suma SHA-256 pliku danych obszaru: NMT 1 m .*prepare-area/);
+    const bad = structuredClone(areaZeros);
+    areaLayers(bad).obstacles.sha256 = '0'.repeat(64);
+    await expect(loadAreaData(bad, { fetchFn: fakeFetch(ok), baseUrl: '/' })).rejects.toThrow(/Niezgodna suma SHA-256 pliku danych obszaru: NMPT − NMT 1 m/);
+    // sha256Hex = node:crypto (ten sam algorytm co Web Crypto w przeglądarce)
+    expect(await sha256Hex(new TextEncoder().encode('abc').buffer)).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
 });
 

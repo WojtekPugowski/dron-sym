@@ -62,7 +62,7 @@ Odczyt strony <https://enterprise.dji.com/matrice-4-series/specs>, **27.11.2026*
 | Propeller Size | „10.8 in” |
 | Propeller Model | „1157F (standard propellers)”, „1154F (low noise propeller)” |
 
-Wyliczenie promienia kuli (decyzja z 27.11.2026: ½ przekątnej obrysu po rozłożeniu; bez śmigieł → + promień śmigła): ½ · √(307,0² + 387,5²) mm = **247,19 mm**; śmigło 10,8 in = 274,32 mm → promień **137,16 mm** (założenie: „Propeller Size” to średnica – strona nie pisze „diameter”); razem **384,35 mm → `promienKuliM` 0,3843 m** (`src/profiles.js`, `collision`). Profil „4T + zestaw C5” – ten sam obrys: strona nie podaje wymiarów zestawu spadochronowego (spadochron tylko jako odnośnik). Wysokość (149,5 mm) nie wchodzi do promienia (kula opisana na obrysie w poziomie).
+Wyliczenie promienia kuli (decyzja z 27.11.2026: ½ przekątnej obrysu po rozłożeniu; bez śmigieł → + promień śmigła): ½ · √(307,0² + 387,5²) mm = **247,19 mm**; śmigło 10,8 in = 274,32 mm → promień **137,16 mm** (**10.8 in przyjęte jako średnica (konwencja, nie dosłownie ze strony); promień zawyżony – obrys ramion + pełny promień śmigła, po stronie bezpiecznej** – potwierdzone przez Wojtka 27.11.2026); razem **384,35 mm → `promienKuliM` 0,3843 m** (`src/profiles.js`, `collision`). Profil „4T + zestaw C5” – ten sam obrys: strona nie podaje wymiarów zestawu spadochronowego (spadochron tylko jako odnośnik). Wysokość (149,5 mm) nie wchodzi do promienia (kula opisana na obrysie w poziomie).
 
 Próg uderzenia w teren (`progTerenuMs`): największa prędkość opadania profilu (8 m/s) + 1 m/s = **9 m/s – ILUSTRACYJNE** do P9.
 

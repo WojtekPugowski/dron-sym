@@ -1,7 +1,10 @@
 // Ładowanie danych obszaru ćwiczeń (P5 etap 3A; decyzje z 25.11.2026): opis z src/areas/*.json (importowany przy
 // budowie), pliki danych z public/obszary/<id>/ przez fetch. Bez DOM. Kontrola rozmiaru każdego pliku wobec opisu
-// (rozmiarB); sumy SHA-256 sprawdza test (test/terrain-data.test.js), nie aplikacja. Błędy – polskie komunikaty.
-// Brak plików (świeży klon bez danych) → wyjątek AreaDataError z komunikatem; aplikacja wraca do obszaru testowego.
+// (rozmiarB). Od P5 etapu 4B (format dziennika 3) także sumy SHA-256 siatek NMT 1 m i NMPT − NMT 1 m – liczone raz przy
+// ładowaniu (crypto.subtle.digest; w Node to samo API – globalThis.crypto) i porównane z opisem obszaru; trafiają do
+// nagłówka dziennika (meta.areaSha256). Ortofotomapa – tylko rozmiar (obraz, nie model). Błędy – polskie komunikaty.
+// Brak plików (świeży klon bez danych) albo niezgodna suma → wyjątek AreaDataError z komunikatem; aplikacja wraca do
+// obszaru testowego.
 import przybyslawice from './przybyslawice.json';
 import test1x1 from './test-1x1.json';
 
@@ -40,11 +43,32 @@ async function fetchChecked(fetchFn, url, layer, nazwa) {
   return buf;
 }
 
+/** SHA-256 bufora jako 64 znaki szesnastkowe (Web Crypto: przeglądarka – bezpieczny kontekst, Node – globalThis.crypto). */
+export async function sha256Hex(buf) {
+  const subtle = globalThis.crypto && globalThis.crypto.subtle;
+  if (!subtle) throw new AreaDataError('Brak Web Crypto (crypto.subtle) – nie można sprawdzić sum SHA-256 danych obszaru (wymagany bezpieczny kontekst: localhost albo HTTPS).');
+  const d = new Uint8Array(await subtle.digest('SHA-256', buf));
+  let h = '';
+  for (const b of d) h += b.toString(16).padStart(2, '0');
+  return h;
+}
+
+/** Suma SHA-256 pliku wobec opisu obszaru; niezgodność → AreaDataError (ten sam komunikat i powrót co przy braku plików). */
+function checkSha256(h, layer, nazwa, url) {
+  if (h !== layer.sha256) {
+    throw new AreaDataError(`Niezgodna suma SHA-256 pliku danych obszaru: ${nazwa} (${url}) – opis obszaru podaje ${layer.sha256}, plik ma ${h}; dane nie pasują do opisu, przygotuj je ponownie (tools/prepare-area.mjs).`);
+  }
+  return h;
+}
+
+const nowMs = () => (globalThis.performance && typeof globalThis.performance.now === 'function' ? globalThis.performance.now() : 0);
+
 /**
  * Pobiera NMT 1 m, NMPT − NMT 1 m i ortofotomapę obszaru z public/obszary/<id>/.
  * @param {object} area – opis obszaru (z AREAS)
  * @param {{ fetchFn?: typeof fetch, baseUrl?: string }} [o]
- * @returns {Promise<{ area: object, layers: object, nmt: ArrayBuffer, obstacles: ArrayBuffer, ortofoto: ArrayBuffer }>}
+ * @returns {Promise<{ area: object, layers: object, nmt: ArrayBuffer, obstacles: ArrayBuffer, ortofoto: ArrayBuffer,
+ *   sha256: { nmt: string, obstacles: string }, sha256Ms: number }>} – `sha256Ms` – czas liczenia sum (tylko pomiar)
  */
 export async function loadAreaData(area, { fetchFn = globalThis.fetch, baseUrl = defaultBase() } = {}) {
   const layers = areaLayers(area);
@@ -57,5 +81,11 @@ export async function loadAreaData(area, { fetchFn = globalThis.fetch, baseUrl =
     fetchChecked(fetchFn, url(layers.obstacles), layers.obstacles, 'NMPT − NMT 1 m'),
     fetchChecked(fetchFn, url(layers.ortofoto), layers.ortofoto, 'ortofotomapa'),
   ]);
-  return { area, layers, nmt, obstacles, ortofoto };
+  const t0 = nowMs();
+  const [shaNmt, shaObstacles] = await Promise.all([sha256Hex(nmt), sha256Hex(obstacles)]);
+  const sha256Ms = nowMs() - t0;
+  // kolejność sprawdzania stała (najpierw NMT) – ten sam komunikat niezależnie od tego, która suma policzy się pierwsza
+  checkSha256(shaNmt, layers.nmt, 'NMT 1 m', url(layers.nmt));
+  checkSha256(shaObstacles, layers.obstacles, 'NMPT − NMT 1 m', url(layers.obstacles));
+  return { area, layers, nmt, obstacles, ortofoto, sha256: { nmt: shaNmt, obstacles: shaObstacles }, sha256Ms };
 }

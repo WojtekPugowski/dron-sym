@@ -1,16 +1,16 @@
-// P5 etap 3B – lista „Obszar”, napis źródła, „w przygotowaniu”, areaId, brak plików danych, __sim.terrain.
+// P5 etap 3B – lista „Obszar”, napis źródła, areaId, brak plików danych, __sim.terrain; od 4B – obszar 1 odblokowany.
 // Logika bez DOM: src/sim/areaSelect.js, src/sim/terrainConsole.js; interfejs (app.js, index.html, sim.css) – kontrola tekstu.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { AREAS, AreaDataError, loadAreaData } from '../src/areas/loader.js';
 import {
-  TEST_AREA_ID, IN_PREPARATION, MSG_IN_PREPARATION, areaOptions, areaLabel, isInPreparation, sourceNotice, resolveInitialArea, selectArea, msgDataMissing,
+  TEST_AREA_ID, IN_PREPARATION, areaOptions, areaLabel, isInPreparation, sourceNotice, resolveInitialArea, selectArea, msgDataMissing,
 } from '../src/sim/areaSelect.js';
 import { createTerrainConsole } from '../src/sim/terrainConsole.js';
 import { FlightSession, sessionStartOptions } from '../src/sim/session.js';
 import { PROFILES } from '../src/profiles.js';
 import { flatWorld } from '../src/sim/flightModel.js';
-import { importLog } from '../src/sim/core/flightLog.js';
+import { importLog, LOG_FORMAT } from '../src/sim/core/flightLog.js';
 import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
 import { SIM_PATHS } from '../tools/model-revision.mjs';
 import * as makieta from '../src/makieta/data.js';
@@ -48,26 +48,30 @@ describe('napis źródła danych', () => {
   });
 });
 
-describe('lista „Obszar”: pozycje i oznaczenie „w przygotowaniu”', () => {
+describe('lista „Obszar”: pozycje; obszar 1 odblokowany (P5 etap 4B)', () => {
   it('dwie pozycje: obszar testowy (pierwszy) i Przybysławice (obszar 1)', () => {
     const o = areaOptions();
     expect(o.map((x) => x.id)).toEqual([TEST_AREA_ID, 'przybyslawice']);
     expect(areaLabel(TEST_AREA_ID)).toBe('Obszar testowy');
     expect(areaLabel('przybyslawice')).toBe('Przybysławice (obszar 1)');
   });
-  it('„w przygotowaniu” i komunikat tylko dla obszaru 1', () => {
+  it('bez „w przygotowaniu”: IN_PREPARATION pusty, etykieta obszaru 1 bez dopisku; app.js bez blokady i bez komunikatu', () => {
     const [test, p1] = areaOptions();
     expect(test.text).toBe('Obszar testowy');
     expect(test.inPreparation).toBe(false);
-    expect(p1.text).toBe('Przybysławice (obszar 1) – w przygotowaniu');
-    expect(p1.inPreparation).toBe(true);
-    expect(isInPreparation(TEST_AREA_ID)).toBe(false);
-    expect(isInPreparation('przybyslawice')).toBe(true);
-    expect(MSG_IN_PREPARATION).toBe('Obszar 1 w przygotowaniu – lot po etapie 4');
+    expect(p1.text).toBe('Przybysławice (obszar 1)');
+    expect(p1.inPreparation).toBe(false);
+    expect([...IN_PREPARATION]).toEqual([]);
+    expect(isInPreparation('przybyslawice')).toBe(false);
+    const app = read('src/sim/app.js');
+    expect(app).not.toContain('Obszar 1 w przygotowaniu');
+    expect(app).not.toContain('MSG_IN_PREPARATION');
+    expect(app).not.toContain('isInPreparation');
+    expect(read('src/sim/areaSelect.js')).not.toContain('Obszar 1 w przygotowaniu');
   });
-  it('komunikat i oznaczenie są w katalogu komunikaty.md (tłumaczenie robocze)', () => {
+  it('komunikaty obszaru są w katalogu komunikaty.md (tłumaczenie robocze)', () => {
     const k = read('docs/wiedza/komunikaty.md');
-    for (const t of [MSG_IN_PREPARATION, 'Ładowanie obszaru: {nazwa}…', 'Nie wczytano obszaru „{nazwa}”', 'Obszar testowy – bez danych GUGiK', 'Źródło danych: GUGiK, geoportal.gov.pl']) {
+    for (const t of ['Ładowanie obszaru: {nazwa}…', 'Nie wczytano obszaru „{nazwa}”', 'Obszar testowy – bez danych GUGiK', 'Źródło danych: GUGiK, geoportal.gov.pl']) {
       expect(k, t).toContain(t);
     }
   });
@@ -165,8 +169,8 @@ describe('zmiana obszaru: blokada w locie, brak plików danych', () => {
     expect(app).toMatch(/async function applyArea[\s\S]*!session\.canChangeExercise\(\)[\s\S]*startSession\(\)/);
     expect(app).toMatch(/canChange: session\.canChangeExercise\(\)/);
     expect(read('index.html')).toContain('Kategorię, obszar i profil można zmienić tylko na ziemi');
-    // blokada startu: obszar 1 („w przygotowaniu”) i czas ładowania danych
-    expect(app).toContain('const flightBlocked = () => areaLoading || isInPreparation(areaId)');
+    // blokada startu tylko na czas ładowania danych (blokada obszaru 1 usunięta w P5 etapie 4B)
+    expect(app).toContain('const flightBlocked = () => areaLoading;');
     expect(app).toContain('flightBlocked() && model().landed');
   });
 });
@@ -222,20 +226,20 @@ describe('położenie komunikatów i napisu źródła (CSS)', () => {
   });
 });
 
-describe('SIM_PATHS w etapie 4A (moduły etapu 3B nadal poza listą)', () => {
+describe('SIM_PATHS od etapu 4A (moduły etapu 3B poza listą)', () => {
   it('lista plików rewizji modelu: + terrain.js i przeszkody obszaru testowego; areaSelect.js i terrainConsole.js poza nią', () => {
     expect(SIM_PATHS).toEqual(['src/sim/core', 'src/sim/flightModel.js', 'src/sim/session.js', 'src/sim/zoom.js', 'src/profiles.js', 'src/input/gimbal.js', 'src/config.js',
       'src/sim/terrain.js', 'src/areas/test-1x1-przeszkody.json']);
     expect(SIM_PATHS).not.toContain('src/sim/areaSelect.js');
     expect(SIM_PATHS).not.toContain('src/sim/terrainConsole.js');
   });
-  it('nowa rewizja modelu (≠ fd3e0c7) – dziennik wzorcowy z Chrome z rewizji fd3e0c7 pomijany z ostrzeżeniem do kroku Z-6 (po 4B)', () => {
+  it('nowa rewizja modelu (≠ fd3e0c7); dziennik wzorcowy z Chrome – format 2 z rewizji fd3e0c7, pomijany do kroku Z-6', () => {
     expect(MODEL_REVISION).not.toBe('fd3e0c7');
     expect(existsSync(FIXTURE)).toBe(true);
-    expect(importLog(read(FIXTURE)).meta.modelRevision).toBe('fd3e0c7');
-  });
-  it('obszar 1 nadal „w przygotowaniu” (odblokowanie – etap 4B)', () => {
-    expect([...IN_PREPARATION]).toEqual(['przybyslawice']);
+    const raw = JSON.parse(read(FIXTURE)); // importLog odrzuca format 2
+    expect(raw.meta.modelRevision).toBe('fd3e0c7');
+    expect(raw.format).toBe(2);
+    expect(LOG_FORMAT).toBe(3);
   });
 });
 

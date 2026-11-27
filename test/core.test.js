@@ -180,7 +180,7 @@ describe('pętla – determinizm i odtwarzanie', () => {
 
   it('import: błędy po polsku', () => {
     expect(() => importLog('{')).toThrow(/JSON/);
-    expect(() => importLog('{"format":3}')).toThrow(/formatu dziennika/);
+    expect(() => importLog('{"format":4}')).toThrow(/formatu dziennika/);
   });
 
   it('zapis wejść tylko przy zmianie; −0 i NaN → 0', () => {

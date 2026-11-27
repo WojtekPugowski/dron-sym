@@ -1,8 +1,11 @@
-// Dziennik formatu 2 (decyzja z 23.11.2026): rewizja modelu w nagłówku, odrzucenie formatu 1,
-// ostrzeżenie (nie błąd) przy odtwarzaniu z inną rewizją modelu.
+// Dziennik formatu 3 (P5 etap 4B, 27.11.2026): rewizja modelu w nagłówku (od formatu 2), sumy SHA-256 siatek obszaru,
+// pole collision profilu, rodzaj kontrolera, przyczyna końca sesji, InputFrame.buttons bez record / shutter;
+// odrzucenie formatów 1 i 2; ostrzeżenie (nie błąd) przy odtwarzaniu z inną rewizją modelu.
 import { describe, it, expect } from 'vitest';
 import { PROFILES } from '../src/profiles.js';
-import { exportLog, importLog, LOG_FORMAT, MSG_FORMAT_1 } from '../src/sim/core/flightLog.js';
+import { readFileSync } from 'node:fs';
+import { exportLog, importLog, LOG_FORMAT, MSG_FORMAT_1, MSG_FORMAT_2, CONTROLLERS, END_REASONS } from '../src/sim/core/flightLog.js';
+import { normalizeFrame } from '../src/sim/core/loop.js';
 import { SimLoop, replay, revisionWarnings } from '../src/sim/core/loop.js';
 import { MODEL_REVISION, UNKNOWN_REVISION } from '../src/sim/core/modelRevision.js';
 
@@ -14,11 +17,11 @@ const flown = () => {
   return loop;
 };
 
-describe('dziennik – format 2', () => {
-  it('LOG_FORMAT = 2; nagłówek z rewizją modelu; zapis i odczyt bez zmian', () => {
-    expect(LOG_FORMAT).toBe(2);
+describe('dziennik – format 3', () => {
+  it('LOG_FORMAT = 3; nagłówek z rewizją modelu; zapis i odczyt bez zmian', () => {
+    expect(LOG_FORMAT).toBe(3);
     const loop = flown();
-    expect(loop.log.format).toBe(2);
+    expect(loop.log.format).toBe(3);
     expect(loop.log.meta.modelRevision).toBe(MODEL_REVISION);
     const back = importLog(exportLog(loop.log));
     expect(back.meta.modelRevision).toBe(MODEL_REVISION);
@@ -37,7 +40,46 @@ describe('dziennik – format 2', () => {
     expect(MSG_FORMAT_1).toMatch(/formacie 1 nie jest obsługiwany.*Nagraj lot ponownie/);
   });
 
-  it('format 2 bez rewizji modelu – błąd po polsku', () => {
+  it('import formatu 2 – odrzucony z komunikatem po polsku (stały dziennik z P3: test/fixtures/dziennik-p3-bez-zoomu.json)', () => {
+    const p3 = readFileSync('test/fixtures/dziennik-p3-bez-zoomu.json', 'utf8');
+    expect(JSON.parse(p3).format).toBe(2);
+    expect(() => importLog(p3)).toThrow(MSG_FORMAT_2);
+    expect(MSG_FORMAT_2).toMatch(/^Dziennik w formacie 2 nie jest obsługiwany: od formatu 3 \(27\.11\.2026\).*Nagraj lot ponownie\.$/);
+  });
+
+  it('nagłówek formatu 3: collision, controller, areaSha256 (obszar testowy – null); end.przyczyna', () => {
+    const log = flown().log;
+    expect(log.meta.collision).toEqual(PROFILES.m4t.collision);
+    expect(log.meta.controller).toBe('klawiatura');
+    expect(log.meta.areaSha256).toBeNull();
+    expect(log.end.przyczyna).toBe('reset');
+    expect(log.events.at(-1)).toMatchObject({ type: 'sesja.koniec', data: { przyczyna: 'reset' } });
+    expect(CONTROLLERS).toEqual(['klawiatura', 'pad', 'pilot-usb']);
+    expect(END_REASONS).toEqual(['reset', 'rozbicie', 'zmiana-ustawien', 'zamkniecie-karty']);
+    const pad = new SimLoop({ ...base, controller: 'pad' });
+    pad.finish('zmiana-ustawien');
+    expect(pad.log.meta.controller).toBe('pad');
+    expect(pad.log.end.przyczyna).toBe('zmiana-ustawien');
+    expect(() => new SimLoop({ ...base, controller: 'xbox' })).toThrow(/Nieznany rodzaj kontrolera: xbox/);
+    expect(() => new SimLoop(base).finish('inna')).toThrow(/Nieznana przyczyna końca sesji/);
+  });
+
+  it('import formatu 3: brak lub złe pola nagłówka i końca – błąd po polsku', () => {
+    const ok = JSON.parse(exportLog(flown().log));
+    const bad = (f) => { const x = structuredClone(ok); f(x); return () => importLog(JSON.stringify(x)); };
+    expect(bad((x) => delete x.meta.collision)).toThrow(/parametrów kolizji/);
+    expect(bad((x) => (x.meta.controller = 'DJI'))).toThrow(/nieznany rodzaj kontrolera \(controller\): DJI/);
+    expect(bad((x) => (x.meta.areaSha256 = { nmt: 'x', obstacles: 'y' }))).toThrow(/areaSha256/);
+    expect(bad((x) => (x.end.przyczyna = undefined))).toThrow(/end\.przyczyna/);
+    expect(bad((x) => (x.meta.areaSha256 = { nmt: 'a'.repeat(64), obstacles: 'b'.repeat(64) }))).not.toThrow();
+    expect(bad((x) => (x.end = null))).not.toThrow();
+  });
+
+  it('InputFrame.buttons bez record i shutter (format 3)', () => {
+    expect(normalizeFrame({ buttons: { record: true, shutter: true, rth: true, modeS: true } }).buttons).toEqual({ rth: true, modeS: true });
+  });
+
+  it('format 3 bez rewizji modelu – błąd po polsku', () => {
     const bad = JSON.parse(exportLog(flown().log));
     delete bad.meta.modelRevision;
     expect(() => importLog(JSON.stringify(bad))).toThrow(/rewizji modelu \(modelRevision\)/);

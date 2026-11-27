@@ -14,6 +14,7 @@ import {
 } from '../src/sim/terrain.js';
 import { buildTerrainMesh } from '../src/sim/terrainMesh.js';
 import TEST_OBSTACLES from '../src/areas/test-1x1-przeszkody.json';
+import { crashMessage, MSG_CRASH_OBJECT, msgCrashTerrain, fmtSpeed } from '../src/sim/crashNotice.js';
 import * as X from '../tools/exact-math.mjs';
 
 // ---------- teren syntetyczny 200 × 200 m, krok 1 m, granice −100 … 100 ----------
@@ -367,19 +368,80 @@ describe('przeszkody obszaru testowego – scena i model z jednego pliku', () =>
   });
 });
 
-describe('obszar testowy bez kontaktu z przeszkodą – wyniki jak przed etapem 4A', () => {
-  // Oba dzienniki wzorcowe odtwarzane niezależnie od rewizji modelu: skróty wszystkich próbek i skrót końcowy zgodne
-  // (dziennik-chrome.json w test/chrome-log.test.js jest przy nowej rewizji pomijany z ostrzeżeniem – nowy wzorzec Z-6 po 4B).
-  for (const f of ['test/fixtures/dziennik-p3-bez-zoomu.json', 'test/fixtures/dziennik-chrome.json']) {
-    it(`${f}: skróty zgodne mimo innej rewizji, bez rozbicia`, () => {
-      const log = importLog(readFileSync(f, 'utf8'));
-      const r = replay(log, { profiles: P });
-      expect(r.mismatches).toEqual([]);
-      expect(r.finalHash).toBe(log.end.hash);
-      expect(r.loop.model.crash).toBeNull();
-      expect(r.loop.log.events.map((e) => e.type)).toEqual(log.events.map((e) => e.type));
-    });
-  }
+// Dzienniki wzorcowe formatu 2 (dziennik-p3-bez-zoomu.json – 114/114, 277a2472; dziennik-chrome.json – 94/94, 13eba456)
+// odtwarzały się z kolizjami bit w bit w commicie b4b4c2f (P5 etap 4A) – porównania usunięte w 4B (format 3 odrzuca format 2;
+// opis: test/fixtures/README.md).
+
+describe('dziennik formatu 3 z rozbiciem: zapis → odtworzenie (teren syntetyczny)', () => {
+  const SHA = { nmt: 'a'.repeat(64), obstacles: 'b'.repeat(64) }; // sumy zastępcze (teren syntetyczny bez plików)
+  // sesja: start w punkcie startu, wznoszenie, zmiana kontrolera w locie, lot na zachód w budynek (x −40 … −34)
+  const record = (seed) => {
+    const s = new FlightSession({ profiles: P });
+    s.start({ profileId: 'm4t', flightCategory: 'otwarta', seed, switchPos: 'S', areaId: 'syntetyczny', world, areaSha256: SHA, controller: 'pilot-usb' });
+    let n = 0;
+    while (s.running && n < 20000) {
+      if (n === 200) expect(s.setController('klawiatura')).toBe(true);
+      // „4T” w S: w lewo (roll −1) – zachód, prosto na ścianę budynku na wysokości 5 m
+      s.stepTick(n < 150 ? { throttle: 1 } : { roll: -1 });
+      n++;
+    }
+    return s.logs[0];
+  };
+
+  it('nagłówek i koniec: areaSha256, collision, controller; end.przyczyna = rozbicie, zgodna z lot.rozbicie', () => {
+    const log = record(21);
+    expect(log.format).toBe(3);
+    expect(log.meta.areaSha256).toEqual(SHA);
+    expect(log.meta.collision).toEqual({ promienKuliM: 0.3843, progTerenuMs: 9 });
+    expect(log.meta.controller).toBe('pilot-usb');
+    expect(log.settings.filter((x) => x.key === 'controller')).toEqual([{ t: 201, key: 'controller', value: 'klawiatura' }]);
+    const ev = log.events;
+    const crash = ev.find((e) => e.type === 'lot.rozbicie');
+    expect(crash.data.przyczyna).toBe('obiekt');
+    expect(ev.at(-1)).toMatchObject({ type: 'sesja.koniec', t: crash.t, data: { tick: crash.t, przyczyna: 'rozbicie' } });
+    expect(log.end).toMatchObject({ tick: crash.t, przyczyna: 'rozbicie' });
+    expect(ev.find((e) => e.type === 'ustawienia.zmiana' && e.data.klucz === 'kontroler')).toMatchObject({ t: 201, data: { stara: 'pilot-usb', nowa: 'klawiatura' } });
+  });
+
+  it('odtworzenie z tekstu JSON: te same skróty próbek i końcowy, to samo zdarzenie rozbicia i przyczyna końca', () => {
+    const log = record(22);
+    const back = importLog(exportLog(log, { savedAt: '2026-11-27T12:00:00.000Z' }));
+    const r = replay(back, { profiles: P, world });
+    expect(r.warnings.filter((w) => /kolizji/.test(w))).toEqual([]); // ostrzeżenie o rewizji „-dirty” możliwe przed commitem
+    expect(back.samples.length).toBeGreaterThan(1);
+    expect(r.mismatches).toEqual([]);
+    expect(r.finalHash).toBe(log.end.hash);
+    expect(r.loop.log.end).toEqual(log.end);
+    expect(r.loop.log.events).toEqual(log.events);
+    expect(r.loop.log.settings).toEqual(log.settings);
+    expect(r.loop.log.meta.areaSha256).toEqual(SHA);
+    expect(r.loop.model.crash).toEqual(log.events.find((e) => e.type === 'lot.rozbicie').data);
+  });
+
+  it('inne parametry kolizji w dzienniku – ostrzeżenie przy odtworzeniu (nie błąd)', () => {
+    const log = record(23);
+    log.meta.collision.promienKuliM = 0.5;
+    const r = replay(log, { profiles: P, world });
+    expect(r.warnings.join(' ')).toMatch(/Parametry kolizji dziennika \(kula 0.5 m, próg 9 m\/s\) różnią się od bieżącego profilu \(kula 0.3843 m/);
+  });
+});
+
+describe('komunikat o rozbiciu (P5 etap 4B) – tłumaczenie robocze z katalogu komunikaty.md', () => {
+  it('treść: obiekt – bez prędkości; teren – składowa wzdłuż normalnej, przecinek dziesiętny', () => {
+    expect(crashMessage(null)).toBeNull();
+    expect(crashMessage({ przyczyna: 'obiekt', predkosc: { calkowita: 3, normalna: 2 } })).toBe('Rozbicie – zderzenie z przeszkodą. Lot zakończony – naciśnij Reset.');
+    expect(crashMessage({ przyczyna: 'teren', predkosc: { calkowita: 12.3, normalna: 9.36 } })).toBe('Rozbicie – uderzenie w teren (9,4 m/s). Lot zakończony – naciśnij Reset.');
+    expect(fmtSpeed(10)).toBe('10,0');
+    expect(fmtSpeed(9.04)).toBe('9,0');
+  });
+  it('oba warianty w docs/wiedza/komunikaty.md jako tłumaczenie robocze; app.js pokazuje komunikat w area-notice', () => {
+    const k = readFileSync('docs/wiedza/komunikaty.md', 'utf8');
+    expect(k).toContain(`„${MSG_CRASH_OBJECT}” | tłumaczenie robocze`);
+    expect(k).toContain(`„${msgCrashTerrain(0).replace('0,0', '{prędkość}')}”`);
+    const app = readFileSync('src/sim/app.js', 'utf8');
+    expect(app).toContain('if (shownCrash) showMsg(msgNotice, crashMessage(shownCrash));');
+    expect(app).toContain("const msgNotice = $('area-notice');");
+  });
 });
 
 describe('zgodność bitowa przy podmienionych Math.* (jak test/browser-math.test.js)', () => {

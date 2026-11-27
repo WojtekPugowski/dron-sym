@@ -407,7 +407,7 @@ describe('akcje pada → polecenia pętli (te same co klawisze 1/2/3, T, C)', ()
     for (let i = 0; i < 10; i++) frame();
     expect(camera).toHaveBeenCalledTimes(1);
     expect(session.loop.log.inputs.every((e) => Object.keys(e.frame.buttons).length === 0)).toBe(true);
-    expect(session.loop.log.format).toBe(2);
+    expect(session.loop.log.format).toBe(3);
   });
 
   it('odłączenie pada w locie: wejście zerowe, akcje wstrzymane; po powrocie przytrzymany przycisk nie uruchamia akcji', () => {

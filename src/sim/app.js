@@ -1,3 +1,5 @@
+// P5 etap 4B: obszar 1 odblokowany (kolizje), komunikat o rozbiciu (src/sim/crashNotice.js), dziennik format 3 – rodzaj
+// kontrolera (CONTROLLER_OF_SOURCE), sumy SHA-256 siatek obszaru, przyczyna końca sesji.
 // P5 etap 3B: lista „Obszar”, napis źródła danych, komunikaty obszaru, areaId w dzienniku (src/sim/areaSelect.js).
 // Symulator v1: wejście (bez zmian w src/input/) → sesja (SimLoop 120 Hz + gimbal na krok) → scena, kamery, HUD.
 // P3 etap 3: wybór kategorii lotu i filtr profili, tryby F/N/S (A/N/S), pozycja F (klawisz T), polskie teksty.
@@ -18,15 +20,15 @@ import {
   PROFILES, SPEC_SOURCE, DEFAULT_F_POSITION, F_POSITIONS, FLIGHT_CATEGORIES, CATEGORY_LABELS,
   regulatorModes, profileOptions, resolveProfile,
 } from '../profiles.js';
-import { FlightSession, sessionStartOptions } from './session.js';
+import { FlightSession, sessionStartOptions, CONTROLLER_OF_SOURCE } from './session.js';
 import { handleSimKey, fPositionButtons, createSimActions } from './keys.js';
 import { createWorld } from './scene.js';
 import { AREAS } from '../areas/loader.js';
 import {
-  TEST_AREA_ID, MSG_IN_PREPARATION, areaOptions, areaLabel, isInPreparation, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing,
+  TEST_AREA_ID, areaOptions, areaLabel, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing, collisionWorldOf,
 } from './areaSelect.js';
 import { createTerrainConsole } from './terrainConsole.js';
-import { createTerrain, createAreaCollisionWorld } from './terrain.js';
+import { crashMessage } from './crashNotice.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 
@@ -94,7 +96,11 @@ const nowIso = () => new Date().toISOString(); // savedAt – metadana poza symu
 // Obszar (P5 etap 3B): `areaId` trafia do session.start przez `...o` → meta.exercise.areaId w dzienniku (bez zmian w session.js).
 const session = new FlightSession({ profiles: PROFILES });
 let areaId = TEST_AREA_ID; // ustawiany niżej, po wyborze i załadowaniu obszaru
-function startSession() {
+/**
+ * Nowa sesja; poprzednia (jeśli trwa) zamykana z przyczyną `przyczyna` (END_REASONS: 'reset' – przycisk,
+ * 'zmiana-ustawien' – profil, kategoria, obszar). Format 3: rodzaj kontrolera i sumy SHA-256 siatek obszaru w nagłówku.
+ */
+function startSession(przyczyna = 'reset') {
   session.start(
     sessionStartOptions({
       profileId,
@@ -106,8 +112,10 @@ function startSession() {
       withAccessories: !!settings.accessories,
       params: settings.params[profileId],
       world: collisionWorld(),
+      areaSha256: areaData ? areaData.sha256 : null,
+      controller: CONTROLLER_OF_SOURCE[sourceName],
     }),
-    { savedAt: nowIso() },
+    { savedAt: nowIso(), przyczyna },
   );
 }
 /**
@@ -118,8 +126,7 @@ let collisionCache = null;
 function collisionWorld() {
   if (!areaData) return null;
   if (collisionCache?.data !== areaData) {
-    const t = createTerrain({ layer: areaData.layers.nmt, nmt: areaData.nmt, obstacles: areaData.obstacles, obstaclesLayer: areaData.layers.obstacles });
-    collisionCache = { data: areaData, world: createAreaCollisionWorld(t, areaData.area.takeoffPoints[0]) };
+    collisionCache = { data: areaData, world: collisionWorldOf(areaData) }; // ta sama funkcja co przy odtwarzaniu w Node
   }
   return collisionCache.world;
 }
@@ -128,8 +135,9 @@ const model = () => session.loop.model;
 // ---------- obszar: wybór, ładowanie, komunikaty, napis źródła ----------
 // Pierwszeństwo przy starcie strony: parametr adresu ?obszar=… (skrót dewelopera, NIE zmienia zapisu) → localStorage
 // (settings.area) → obszar testowy. Zmiana listy „Obszar” – tylko na ziemi, z resetem i nową sesją; zapis w localStorage.
-// Obszar z danych: scena z NMT / NMPT / ortofotomapy (loader.js); lot zablokowany do etapu 4 (isInPreparation).
-// Brak plików danych → komunikat (z poleceniem przygotowania danych) i powrót do obszaru testowego na liście.
+// Obszar z danych: scena z NMT / NMPT / ortofotomapy (loader.js); od P5 etapu 4B lot z kolizjami (blokada „w przygotowaniu”
+// usunięta). Brak plików danych albo niezgodna suma SHA-256 → komunikat (z poleceniem przygotowania danych) i powrót do
+// obszaru testowego na liście. Element `area-notice` (pod kursem i kompasem) – komunikat o rozbiciu (frame).
 const msgLoadingEl = $('area-loading');
 const msgNotice = $('area-notice');
 const msgError = $('area-error');
@@ -138,15 +146,14 @@ function showMsg(el, text) {
   el.hidden = false;
 }
 let areaLoading = false; // trwa ładowanie danych obszaru – lot zablokowany, listy wyłączone
-const flightBlocked = () => areaLoading || isInPreparation(areaId);
+const flightBlocked = () => areaLoading;
 function applyAreaMessages(sel) {
   msgError.hidden = true;
   if (sel.message) {
     console.error(sel.error);
     showMsg(msgError, sel.message);
   }
-  if (isInPreparation(areaId)) showMsg(msgNotice, MSG_IN_PREPARATION);
-  else msgNotice.hidden = true;
+  if (sel.data) console.info(`Obszar „${areaLabel(sel.id)}”: sumy SHA-256 siatek (NMT 1 m, NMPT − NMT 1 m) zgodne z opisem – ${sel.data.sha256Ms.toFixed(0)} ms.`);
   $('area-source').textContent = sourceNotice(AREAS[areaId]);
 }
 
@@ -229,6 +236,7 @@ $('source').addEventListener('change', (e) => {
   sourceName = e.target.value;
   settings.source = sourceName;
   save();
+  session.setController(CONTROLLER_OF_SOURCE[sourceName]); // format 3: wpis `settings` od następnego kroku
   renderInput();
 });
 $('btn-connect').addEventListener('click', async () => {
@@ -398,7 +406,7 @@ async function applyArea(requestedId) {
   $('area').value = areaId;
   configureRig();
   renderCamera(); // kamera obserwatora znika z obszaru testowego
-  startSession(); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
+  startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
   applyAreaMessages(r.sel);
   renderModeButtons();
@@ -424,7 +432,7 @@ function applyExercise(newCategory, newProfileId) {
   save();
   $('category').value = category;
   renderProfileOptions();
-  startSession(); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
+  startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
   renderModeButtons();
   renderLocks();
@@ -550,7 +558,7 @@ addEventListener('blur', () => { screenZoom = 0; });
 
 // ---------- reset, panel, klawisze ----------
 function reset() {
-  startSession(); // zamyka sesję (dziennik, gdy był start) i zaczyna nową na punkcie startu (przełącznik w N)
+  startSession('reset'); // zamyka sesję (dziennik, gdy był start) i zaczyna nową na punkcie startu (przełącznik w N)
   rig.snap();
   renderModeButtons();
   renderLocks();
@@ -591,13 +599,14 @@ const padActions = new ActionTracker();
 let last = performance.now();
 let lastUi = 0;
 let shownMode = null;
+let shownCrash = null;
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.25);
   last = t;
   // Pad: kreator w toku albo gotowy do zapisu wstrzymuje sterowanie i akcje (do zapisu albo anulowania);
   // przyciski pada → akcje (jedno naciśnięcie = jedna zmiana).
   const deviceRaw = sourceName === 'gamepad' && padPanel.blocksPad ? zeroState() : sources[sourceName].getState();
-  // Blokada startu w obszarze z danych (do etapu 4) i na czas ładowania obszaru: na ziemi gaz co najwyżej 0 – próg startu
+  // Blokada startu na czas ładowania obszaru (blokada obszaru 1 „w przygotowaniu” usunięta w P5 etapie 4B): na ziemi gaz co najwyżej 0 – próg startu
   // (TAKEOFF_THROTTLE = 0,5) nie zostaje przekroczony, więc model się nie unosi. Bez zmian w flightModel.js;
   // zablokowany gaz trafia też do dziennika (dziennik zapisuje wejście po blokadzie).
   const device = flightBlocked() && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
@@ -617,8 +626,13 @@ function frame(t) {
   syncControls(); // przyciski i HUD pokazują stan z sesji najpóźniej po kroku, w którym zmiana obowiązuje
   if (session.canChangeExercise() === shownLocked) renderLocks(); // lot ↔ ziemia: blokada list
   // rozbicie (P5 etap 4A): rdzeń zamknął sesję – dziennik już w session.logs, savedAt – metadana z tej strony;
-  // komunikat o rozbiciu w interfejsie – etap 4B (do tego czasu: dron zamrożony, wyjście przyciskiem resetu)
+  // komunikat o rozbiciu (4B) pod kursem i kompasem do resetu (nowa sesja – model bez rozbicia, komunikat znika)
   if (session.lastAutoFinished && session.lastAutoFinished.meta.savedAt === null) session.lastAutoFinished.meta.savedAt = nowIso();
+  if (m.crash !== shownCrash) {
+    shownCrash = m.crash;
+    if (shownCrash) showMsg(msgNotice, crashMessage(shownCrash));
+    else msgNotice.hidden = true;
+  }
   if (m.mode !== shownMode) {
     shownMode = m.mode;
     renderSpec(); // limity zmieniają się od następnego kroku po przełączeniu
@@ -663,7 +677,7 @@ requestAnimationFrame(frame);
 
 // Zamknięcie karty: zamknij sesję (dziennik zostaje w pamięci tylko do rozładowania strony).
 // Powrót z pamięci podręcznej przeglądarki (bfcache) – nowa sesja.
-addEventListener('pagehide', () => session.finish({ savedAt: nowIso() }));
+addEventListener('pagehide', () => session.finish({ savedAt: nowIso(), przyczyna: 'zamkniecie-karty' }));
 addEventListener('pageshow', (e) => {
   if (e.persisted && !session.running) {
     startSession();

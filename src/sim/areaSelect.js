@@ -2,15 +2,18 @@
 // ładowanie z powrotem do obszaru testowego. Bez DOM i bez three – logika testowana w Node (test/area-select.test.js);
 // app.js tylko podłącza ją do interfejsu. Poza SIM_PATHS (nie wpływa na model lotu): do sesji trafia wyłącznie `areaId`.
 import { AREAS, loadAreaData } from '../areas/loader.js';
+import { createTerrain, createAreaCollisionWorld } from './terrain.js';
 
 /** Obszar domyślny (scena testowa 1×1 km z 1.0.0). Zgodny z DEFAULT_AREA w session.js. */
 export const TEST_AREA_ID = 'test-1x1';
 
-/** Obszary, w których lot jest zablokowany do końca etapu 4 (kolizje z terenem i obiektami). Etap 4: opróżnić zbiór. */
-export const IN_PREPARATION = new Set(['przybyslawice']);
+/**
+ * Obszary z oznaczeniem „w przygotowaniu” na liście. Od P5 etapu 4B pusty – obszar 1 odblokowany (kolizje z etapu 4A);
+ * blokada startu i komunikat o przygotowaniu usunięte z app.js. Ponowne użycie – dopisać blokadę i komunikat.
+ */
+export const IN_PREPARATION = new Set();
 
 /** Teksty interfejsu – tłumaczenia robocze, katalog: docs/wiedza/komunikaty.md. */
-export const MSG_IN_PREPARATION = 'Obszar 1 w przygotowaniu – lot po etapie 4';
 export const MARK_IN_PREPARATION = 'w przygotowaniu';
 export const msgLoading = (label) => `Ładowanie obszaru: ${label}…`;
 
@@ -20,7 +23,7 @@ export const AREA_LABELS = { [TEST_AREA_ID]: 'Obszar testowy', przybyslawice: 'P
 export const areaLabel = (id, areas = AREAS) => AREA_LABELS[id] ?? areas[id]?.namePl ?? id;
 export const isInPreparation = (id) => IN_PREPARATION.has(id);
 
-/** Pozycje listy „Obszar”: obszar testowy pierwszy, potem obszary z danych; obszar 1 z oznaczeniem „w przygotowaniu”. */
+/** Pozycje listy „Obszar”: obszar testowy pierwszy, potem obszary z danych (z oznaczeniem, gdy w IN_PREPARATION). */
 export function areaOptions(areas = AREAS) {
   const ids = Object.keys(areas).sort((a, b) => (a === TEST_AREA_ID ? -1 : b === TEST_AREA_ID ? 1 : 0));
   return ids.map((id) => ({
@@ -85,4 +88,25 @@ export async function selectArea({ requestedId, currentId, canChange, load = loa
   } catch (error) {
     return { changed: true, id: TEST_AREA_ID, data: null, error, message: msgDataMissing(areaLabel(requestedId, areas), error), requested: requestedId };
   }
+}
+
+/**
+ * Świat kolizji obszaru z wczytanych danych (wynik loadAreaData): teren z NMT, wyrównanie pod lądowiskiem, płaszczyzna
+ * za kwadratem i obiekty z NMPT − NMT (src/sim/terrain.js) w punkcie startu `takeoffPoints[0]`. Ta sama funkcja
+ * w aplikacji (app.js) i przy odtwarzaniu w Node (test/replay-file.test.js) – identyczny świat, identyczne skróty.
+ */
+export function collisionWorldOf(data) {
+  const t = createTerrain({ layer: data.layers.nmt, nmt: data.nmt, obstacles: data.obstacles, obstaclesLayer: data.layers.obstacles });
+  return createAreaCollisionWorld(t, data.area.takeoffPoints[0]);
+}
+
+/**
+ * Zgodność danych obszaru przy odtwarzaniu (format dziennika 3): sumy SHA-256 z nagłówka (`meta.areaSha256`) wobec sum
+ * wczytanych plików (`loadAreaData(...).sha256`). Zwraca null (zgodne) albo komunikat odrzucenia po polsku.
+ */
+export function areaShaMismatch(logSha, dataSha, label = 'obszaru') {
+  const same = logSha && dataSha && logSha.nmt === dataSha.nmt && logSha.obstacles === dataSha.obstacles;
+  if (same) return null;
+  const fmt = (s) => (s ? `NMT 1 m ${s.nmt}, NMPT − NMT 1 m ${s.obstacles}` : 'brak');
+  return `Dziennik odrzucony: sumy SHA-256 danych ${label} w dzienniku (${fmt(logSha)}) różnią się od wczytanych plików (${fmt(dataSha)}) – lot nagrano na innych danych terenu, odtworzenie nie byłoby porównywalne.`;
 }

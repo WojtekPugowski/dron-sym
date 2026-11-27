@@ -13,6 +13,8 @@
 // - Rozbicie (P5 etap 4A): pętla sama kończy sesję w kroku rozbicia; dziennik trafia do `logs` od razu (savedAt =
 //   null – uzupełnia wywołujący, np. app.js; `lastAutoFinished` – dziennik zamknięty rozbiciem). Wyjście – reset.
 // - Rodzaj kamery (pościgowa / z drona / pilot) nie jest zapisywany – to wybór oglądającego.
+// - P5 etap 4B (format 3): rodzaj kontrolera (`controller` – CONTROLLER_OF_SOURCE) na starcie sesji i przy zmianie
+//   źródła wejścia (setController); przyczyna końca sesji (END_REASONS) – finish({ przyczyna }) i start(o, { przyczyna }).
 
 import { DT } from './flightModel.js';
 import { SimLoop, normalizeFrame } from './core/loop.js';
@@ -23,6 +25,12 @@ import { ZoomController } from './zoom.js';
 
 /** Ile ostatnich dzienników trzymać w pamięci karty – ILUSTRACYJNE (decyzja z 23.11.2026). */
 export const KEEP_LOGS = 5;
+
+/**
+ * Rodzaj kontrolera w dzienniku (meta.controller) dla źródła wejścia symulatora (src/sim/app.js – `sources`):
+ * 'keyboard' → 'klawiatura', 'gamepad' → 'pad', 'rc' → 'pilot-usb'. Bez nazw producenta i bez gamepad.id.
+ */
+export const CONTROLLER_OF_SOURCE = Object.freeze({ keyboard: 'klawiatura', gamepad: 'pad', rc: 'pilot-usb' });
 
 /** Obszar ćwiczeń do P5 – scena testowa 1×1 km. */
 export const DEFAULT_AREA = 'test-1x1';
@@ -66,8 +74,8 @@ export class FlightSession {
   /**
    * Nowa sesja. Poprzednia (jeśli trwa) jest zamykana z podanym `savedAt`.
    * @param {object} o – opcje SimLoop: profileId, seed, flightCategory, areaId, switchPos, fPosition,
-   *   gimbalMode, withAccessories, params
-   * @param {{ savedAt?: string|null }} [end] – metadana zamknięcia poprzedniej sesji
+   *   gimbalMode, withAccessories, params, world, areaSha256, controller
+   * @param {{ savedAt?: string|null, przyczyna?: string }} [end] – zamknięcie poprzedniej sesji (metadana i przyczyna)
    */
   start(o, end = {}) {
     if (this.loop && !this.loop.finished) this.finish(end);
@@ -138,13 +146,22 @@ export class FlightSession {
     this.loop.setGimbalMode(mode);
   }
 
+  /** Zmiana rodzaju kontrolera w trwającej sesji (strumień `settings`, od następnego kroku); ten sam – bez wpisu. */
+  setController(c) {
+    if (!this.running) return false;
+    const last = this.loop._lastPending('controller', this.loop.controller);
+    if (last === c) return false;
+    this.loop.setController(c);
+    return true;
+  }
+
   /**
    * Zamyka sesję. Zwraca dziennik (z `meta.savedAt`), gdy sesja miała co najmniej jeden start;
    * inaczej null (dziennik pominięty).
    */
-  finish({ savedAt = null } = {}) {
+  finish({ savedAt = null, przyczyna = 'reset' } = {}) {
     if (!this.running) return null;
-    this.loop.finish();
+    this.loop.finish(przyczyna);
     return this._store(this.loop.log, savedAt);
   }
 

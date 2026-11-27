@@ -168,7 +168,7 @@ describe('zoom w sesji i odtwarzaniu', () => {
     expect(s.zoom.factor).toBe(1); // „Mini4” – zoom wyłączony
   });
 
-  it('nagranie → eksport → import → zoomFromLog = krotność na żywo; skróty zgodne; format dziennika 2', () => {
+  it('nagranie → eksport → import → zoomFromLog = krotność na żywo; skróty zgodne; format dziennika 3', () => {
     const s = newSession({ seed: 777 });
     let frames = 0;
     while (s.loop.tick < 12 * PHYS_HZ) {
@@ -186,8 +186,8 @@ describe('zoom w sesji i odtwarzaniu', () => {
     const pitch = s.gimbal.pitch;
     expect(factor).toBeGreaterThan(1);
     const log = s.finish({ savedAt: '2026-11-24T12:00:00.000Z' });
-    expect(log.format).toBe(2);
-    expect(LOG_FORMAT).toBe(2);
+    expect(log.format).toBe(3);
+    expect(LOG_FORMAT).toBe(3);
     const back = importLog(exportLog(log));
     expect(Object.is(zoomFromLog(back), factor)).toBe(true);
     expect(gimbalFromLog(back)).toBe(pitch);
