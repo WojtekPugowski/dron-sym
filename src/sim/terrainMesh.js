@@ -4,7 +4,7 @@
 //
 // TEREN: siatka krok 2 m (ILUSTRACYJNE) z powierzchni NMT (heightAt modułu terenu), wyrównana do bounds, wierzchołki
 // także na granicach kwadratu (pełne pokrycie). Przekątna komórek NW–SE – jak w module terenu. W promieniu lądowiska
-// powierzchnia jest wyrównana do wysokości startu (decyzja 2a): wierzchołki w odległości ≤ PAD_FLAT_RADIUS_M od punktu
+// powierzchnia jest wyrównana do wysokości startu (decyzja 2a; funkcja padFlatten w terrain.js – wspólna z kolizjami): wierzchołki w odległości ≤ PAD_FLAT_RADIUS_M od punktu
 // startu mają wysokość startu (y = 0 w układzie sceny), dalej płynne przejście (smoothstep) na długości
 // PAD_BLEND_M do NMT. PAD_FLAT_RADIUS_M = promień lądowiska + przekątna komórki (2·√2 m), więc każdy trójkąt siatki
 // dotykający lądowiska ma wszystkie wierzchołki na wysokości startu – lądowisko leży na płaskim fragmencie.
@@ -26,20 +26,13 @@
 // UV: (0, 0) = południowo-zachodni narożnik obrazu, (1, 1) = północno-wschodni – wiersze obrazu od północy
 // (v = 1 − (z − minZ) / szerokość, tekstura z flipY = true w three.js).
 
-import { createTerrain } from './terrain.js';
+import { createTerrain, padFlatten, padFlatRadius, surroundHeight, MESH_STEP_M, PAD_RADIUS_M, PAD_BLEND_M, OBSTACLE_THRESHOLD_M } from './terrain.js';
 
-/** Krok siatki obrazu [m] – ILUSTRACYJNE (decyzja 4 z 25.11.2026). */
-export const MESH_STEP_M = 2;
-/** Promień lądowiska [m] – jak w scene.js (CircleGeometry(2)). */
-export const PAD_RADIUS_M = 2;
-/** Próg wysokości słupa NMPT − NMT [m] – ILUSTRACYJNE (decyzja Wojtka z 26.11.2026). */
-export const OBSTACLE_THRESHOLD_M = 2;
-/** Długość przejścia od płaskiego lądowiska do NMT [m] – ILUSTRACYJNE. */
-export const PAD_BLEND_M = 6;
+// Stałe wyrównania pod lądowiskiem, krok siatki i próg słupa – w terrain.js (wspólne z kolizjami, P5 etap 4A,
+// decyzja z 27.11.2026); tu re-eksport dla dotychczasowych importów.
+export { MESH_STEP_M, PAD_RADIUS_M, PAD_BLEND_M, OBSTACLE_THRESHOLD_M };
 /** Jasność ścian słupów względem wierzchu (0–1) – ILUSTRACYJNE. */
 export const WALL_SHADE = 0.6;
-
-const smooth = (t) => t * t * (3 - 2 * t);
 
 /**
  * @param {object} o
@@ -73,7 +66,7 @@ export function buildTerrainMesh({ layer, nmt, obstacles, start, stepM = MESH_ST
   const cellsX = W / r, cellsZ = H / r;
   const vertsX = cellsX + 1, vertsZ = cellsZ + 1;
   const stepX = (maxX - minX) / cellsX, stepZ = (maxZ - minZ) / cellsZ;
-  const flatR = padRadiusM + stepM * Math.SQRT2;
+  const flatR = padFlatRadius(padRadiusM, stepM);
   const uOf = (x) => (x - minX) / (maxX - minX);
   const vOf = (z) => 1 - (z - minZ) / (maxZ - minZ);
 
@@ -81,23 +74,19 @@ export function buildTerrainMesh({ layer, nmt, obstacles, start, stepM = MESH_ST
   const vy = new Float32Array(vertsX * vertsZ); // wysokości wierzchołków (układ sceny)
   const positions = new Float32Array(vertsX * vertsZ * 3);
   const uvs = new Float32Array(vertsX * vertsZ * 2);
-  let edgeSum = 0, edgeCount = 0;
   for (let j = 0; j < vertsZ; j++) {
     const z = j === vertsZ - 1 ? maxZ : minZ + j * stepZ;
     for (let i = 0; i < vertsX; i++) {
       const x = i === vertsX - 1 ? maxX : minX + i * stepX;
       const k = j * vertsX + i;
-      let y = ground.heightAt(x, z) - startHeightAmsl;
-      const d = Math.hypot(x - start.x, z - start.z);
-      if (d <= flatR) y = 0;
-      else if (d < flatR + PAD_BLEND_M) y *= smooth((d - flatR) / PAD_BLEND_M);
+      // wyrównanie pod lądowiskiem – funkcja wspólna z kolizjami (terrain.js)
+      const y = padFlatten(ground.heightAt(x, z) - startHeightAmsl, x - start.x, z - start.z, flatR, PAD_BLEND_M);
       vy[k] = y;
       positions[k * 3] = x - start.x;
       positions[k * 3 + 1] = y;
       positions[k * 3 + 2] = z - start.z;
       uvs[k * 2] = uOf(x);
       uvs[k * 2 + 1] = vOf(z);
-      if (i === 0 || j === 0 || i === vertsX - 1 || j === vertsZ - 1) { edgeSum += y; edgeCount++; }
     }
   }
   // trójkąty CCW patrząc z góry (normalna +y): (A, C, D) i (A, D, B), przekątna A–D (NW–SE)
@@ -204,7 +193,8 @@ export function buildTerrainMesh({ layer, nmt, obstacles, start, stepM = MESH_ST
 
   // ---- zapytania o powierzchnię obrazu (układ sceny) – kamery nigdy poniżej terenu i przeszkód ----
   const inside = (xs, zs) => xs >= minX - start.x && xs <= maxX - start.x && zs >= minZ - start.z && zs <= maxZ - start.z;
-  const edgeMeanY = edgeSum / edgeCount;
+  // płaszczyzna za kwadratem – ta sama wysokość co płaszczyzna kolizji (terrain.js, surroundHeight)
+  const edgeMeanY = surroundHeight(ground, start, startHeightAmsl, cellsX, cellsZ, flatR, PAD_BLEND_M);
   /** Wysokość siatki terenu (z wyrównaniem lądowiska) w układzie sceny; poza obszarem – null. */
   function terrainAt(xs, zs) {
     if (!inside(xs, zs)) return null;

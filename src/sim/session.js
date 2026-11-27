@@ -10,6 +10,8 @@
 // - Powiększenie (zoom, src/sim/zoom.js – P4 etap 3) – jak gimbal: poza stanem symulacji, liczone w każdym kroku
 //   PO gimbalu, z osi `zoom` tej samej ramki; start każdej sesji (reset, zmiana profilu lub kategorii) – 1×;
 //   odtwarzanie: zoomFromLog.
+// - Rozbicie (P5 etap 4A): pętla sama kończy sesję w kroku rozbicia; dziennik trafia do `logs` od razu (savedAt =
+//   null – uzupełnia wywołujący, np. app.js; `lastAutoFinished` – dziennik zamknięty rozbiciem). Wyjście – reset.
 // - Rodzaj kamery (pościgowa / z drona / pilot) nie jest zapisywany – to wybór oglądającego.
 
 import { DT } from './flightModel.js';
@@ -70,6 +72,7 @@ export class FlightSession {
   start(o, end = {}) {
     if (this.loop && !this.loop.finished) this.finish(end);
     this.loop = new SimLoop({ profiles: this.profiles, areaId: DEFAULT_AREA, ...o });
+    this.lastAutoFinished = null;
     this.gimbal = makeGimbal(o.profileId, this.loop.gimbalMode);
     this.zoom = makeZoom(this.profiles, o.profileId); // każda sesja od 1×
     return this.loop;
@@ -86,6 +89,7 @@ export class FlightSession {
     this.gimbal.setMode(this.loop.gimbalMode); // zmiana trybu gimbala obowiązuje od tego samego kroku co w dzienniku
     this.gimbal.update(frame.gimbal, DT);
     this.zoom.update(frame.zoom, DT);
+    if (this.loop.finished) this.lastAutoFinished = this._store(this.loop.log, null); // rozbicie – koniec sesji
     return frame;
   }
 
@@ -97,7 +101,10 @@ export class FlightSession {
     if (!this.running) return 0;
     const frame = normalizeFrame(input);
     const n = this.loop.clock.advance(frameDt);
-    for (let i = 0; i < n; i++) this.stepTick(frame);
+    for (let i = 0; i < n; i++) {
+      this.stepTick(frame);
+      if (!this.running) return i + 1; // rozbicie – dalsze kroki klatki nie istnieją
+    }
     return n;
   }
 
@@ -138,7 +145,10 @@ export class FlightSession {
   finish({ savedAt = null } = {}) {
     if (!this.running) return null;
     this.loop.finish();
-    const log = this.loop.log;
+    return this._store(this.loop.log, savedAt);
+  }
+
+  _store(log, savedAt) {
     if (!hasFlight(log)) return null;
     log.meta.savedAt = savedAt;
     this.logs.unshift(log);

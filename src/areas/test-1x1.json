@@ -10,5 +10,7 @@
   "napisZrodlaOpis": "decyzja z 22.11.2026 (docs/wiedza/decyzje.md, P2 – pyt. 4)",
   "takeoffPoints": [{ "id": "start-1", "namePl": "Punkt startu H", "pos": { "x": 0, "z": 0 }, "status": "zweryfikowany" }],
   "layers": [],
-  "obstacles": []
+  "obstacles": [],
+  "przeszkodyPlik": "src/areas/test-1x1-przeszkody.json",
+  "przeszkodyOpis": "Przeszkody sceny testowej (bryły dla obrazu i kolizji) – osobny plik w SIM_PATHS (P5 etap 4A, 27.11.2026); `obstacles` (typ Obstacle z NMPT − NMT) – puste."
 }

@@ -441,7 +441,7 @@ describe('reguła determinizmu w kodzie symulacji', () => {
     'src/sim/flightModel.js',
     'src/sim/session.js',
     'src/sim/zoom.js',
-    // P5 etap 2A (decyzja 7 z 25.11.2026): moduł terenu pod regułą, ale poza SIM_PATHS do P9 (decyzja 12a).
+    // P5 etap 2A (decyzja 7 z 25.11.2026): moduł terenu pod regułą; od etapu 4A (27.11.2026) także w SIM_PATHS.
     'src/sim/terrain.js',
   ];
   const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
@@ -478,9 +478,17 @@ describe('reguła determinizmu w kodzie symulacji', () => {
     expect(code).not.toMatch(/\*\*|%|\bimport\b|Number\.|parseFloat|BigInt|\bfetch\b|\bdocument\b|\bwindow\b/);
   });
 
-  it('terrain.js poza SIM_PATHS do P9 (decyzja 12a)', async () => {
+  it('terrain.js i przeszkody obszaru testowego w SIM_PATHS (P5 etap 4A, decyzja z 27.11.2026; wcześniej decyzja 12a)', async () => {
     const { SIM_PATHS } = await import('../tools/model-revision.mjs');
-    expect(SIM_PATHS.some((p) => 'src/sim/terrain.js'.startsWith(p))).toBe(false);
+    expect(SIM_PATHS).toContain('src/sim/terrain.js');
+    expect(SIM_PATHS).toContain('src/areas/test-1x1-przeszkody.json');
+  });
+
+  it('każdy plik .js z SIM_PATHS objęty regułą determinizmu i dmath (nowe pliki symulacji nie wypadają z reguły)', async () => {
+    const { SIM_PATHS } = await import('../tools/model-revision.mjs');
+    const simJs = SIM_PATHS.flatMap((p) => (p.endsWith('.js') ? [p] : p.endsWith('.json') ? [] : readdirSync(p).filter((f) => f.endsWith('.js')).map((f) => join(p, f))));
+    const covered = new Set(mathFiles);
+    expect(simJs.filter((f) => !covered.has(f) && f !== 'src/config.js')).toEqual([]);
   });
 
   it('flightModel.js korzysta z dmath', () => {

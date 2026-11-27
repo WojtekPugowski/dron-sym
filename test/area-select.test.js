@@ -4,11 +4,12 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { AREAS, AreaDataError, loadAreaData } from '../src/areas/loader.js';
 import {
-  TEST_AREA_ID, MSG_IN_PREPARATION, areaOptions, areaLabel, isInPreparation, sourceNotice, resolveInitialArea, selectArea, msgDataMissing,
+  TEST_AREA_ID, IN_PREPARATION, MSG_IN_PREPARATION, areaOptions, areaLabel, isInPreparation, sourceNotice, resolveInitialArea, selectArea, msgDataMissing,
 } from '../src/sim/areaSelect.js';
 import { createTerrainConsole } from '../src/sim/terrainConsole.js';
 import { FlightSession, sessionStartOptions } from '../src/sim/session.js';
 import { PROFILES } from '../src/profiles.js';
+import { flatWorld } from '../src/sim/flightModel.js';
 import { importLog } from '../src/sim/core/flightLog.js';
 import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
 import { SIM_PATHS } from '../tools/model-revision.mjs';
@@ -18,9 +19,10 @@ const read = (f) => readFileSync(f, 'utf8');
 const FIXTURE = 'test/fixtures/dziennik-chrome.json'; // jak w test/chrome-log.test.js
 const przy = AREAS.przybyslawice;
 
+// Obszar z danych wymaga świata kolizji (P5 etap 4A) – w tych testach płaska ziemia (flatWorld), bez danych.
 const sessionOf = (areaId) => {
   const s = new FlightSession({ profiles: PROFILES });
-  s.start(sessionStartOptions({ profileId: 'm4t', flightCategory: 'otwarta', seed: 7, areaId }));
+  s.start(sessionStartOptions({ profileId: 'm4t', flightCategory: 'otwarta', seed: 7, areaId, world: areaId === TEST_AREA_ID ? null : flatWorld() }));
   return s;
 };
 const fly = (s, ticks = 60) => {
@@ -220,16 +222,20 @@ describe('położenie komunikatów i napisu źródła (CSS)', () => {
   });
 });
 
-describe('SIM_PATHS bez zmian (etap 3B nie zmienia modelu)', () => {
-  it('lista plików rewizji modelu bez nowych pozycji; moduły etapu 3B poza nią', () => {
-    expect(SIM_PATHS).toEqual(['src/sim/core', 'src/sim/flightModel.js', 'src/sim/session.js', 'src/sim/zoom.js', 'src/profiles.js', 'src/input/gimbal.js', 'src/config.js']);
+describe('SIM_PATHS w etapie 4A (moduły etapu 3B nadal poza listą)', () => {
+  it('lista plików rewizji modelu: + terrain.js i przeszkody obszaru testowego; areaSelect.js i terrainConsole.js poza nią', () => {
+    expect(SIM_PATHS).toEqual(['src/sim/core', 'src/sim/flightModel.js', 'src/sim/session.js', 'src/sim/zoom.js', 'src/profiles.js', 'src/input/gimbal.js', 'src/config.js',
+      'src/sim/terrain.js', 'src/areas/test-1x1-przeszkody.json']);
     expect(SIM_PATHS).not.toContain('src/sim/areaSelect.js');
     expect(SIM_PATHS).not.toContain('src/sim/terrainConsole.js');
   });
-  it('rewizja modelu fd3e0c7 i dziennik wzorcowy z Chrome nie pominięty (zgodna rewizja)', () => {
-    expect(MODEL_REVISION).toBe('fd3e0c7');
+  it('nowa rewizja modelu (≠ fd3e0c7) – dziennik wzorcowy z Chrome z rewizji fd3e0c7 pomijany z ostrzeżeniem do kroku Z-6 (po 4B)', () => {
+    expect(MODEL_REVISION).not.toBe('fd3e0c7');
     expect(existsSync(FIXTURE)).toBe(true);
-    expect(importLog(read(FIXTURE)).meta.modelRevision).toBe(MODEL_REVISION); // brak ostrzeżenia → test chrome-log wykonywany
+    expect(importLog(read(FIXTURE)).meta.modelRevision).toBe('fd3e0c7');
+  });
+  it('obszar 1 nadal „w przygotowaniu” (odblokowanie – etap 4B)', () => {
+    expect([...IN_PREPARATION]).toEqual(['przybyslawice']);
   });
 });
 

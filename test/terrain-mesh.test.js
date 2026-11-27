@@ -315,3 +315,35 @@ describe.skipIf(missing.length > 0)('siatka obrazu na danych obszaru 1', () => {
     expect(bad).toBe(0);
   }, 120000);
 });
+
+// ---------- P5 etap 4A: wyrównanie pod lądowiskiem przeniesione do terrain.js – obraz bez zmian ----------
+// Skróty SHA-256 siatki obrazu policzone 27.11.2026 na kodzie sprzed przeniesienia (commit f0c85f7): wszystkie tablice
+// terenu i słupów oraz edgeMeanY, padFlatRadiusM, startHeightAmsl, liczby słupów i ścian.
+describe('siatka obrazu identyczna jak przed przeniesieniem wyrównania do terrain.js (4A)', () => {
+  const meshHash = async (m) => {
+    const { createHash } = await import('node:crypto');
+    const c = createHash('sha256');
+    for (const a of [m.terrain.positions, m.terrain.uvs, m.terrain.indices, m.obstacles.positions, m.obstacles.uvs, m.obstacles.normals, m.obstacles.colors, m.obstacles.indices, m.obstacles.top]) {
+      c.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength));
+    }
+    c.update(String([m.edgeMeanY, m.padFlatRadiusM, m.startHeightAmsl, m.obstacles.pillars, m.obstacles.walls]));
+    return c.digest('hex');
+  };
+  it('teren syntetyczny (pofalowany, z budynkiem)', async () => {
+    const L4 = layerOf(40, 40, 1, -20.3, -19.9);
+    const mm = buildTerrainMesh({
+      layer: L4,
+      nmt: gridOf(L4, (x, z) => 300 + 0.1 * x + 0.05 * z + 0.37 * Math.sin(x * 0.7) * Math.cos(z * 0.3)),
+      obstacles: gridOf(L4, building),
+      start: { x: 0.2, z: -0.4 },
+    });
+    expect(await meshHash(mm)).toBe('8fb46e143e88a7839b5d2f142803b31b03df64ff887c9b6ead4b790903b9ce97');
+  });
+  const DIR4 = 'public/obszary/przybyslawice/';
+  it.skipIf(!existsSync(`${DIR4}nmt-1m.f32`) || !existsSync(`${DIR4}nmpt-minus-nmt-1m.f32`))('dane obszaru 1 (pomijany bez plików)', async () => {
+    const buf = (f) => { const b = readFileSync(DIR4 + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
+    const a = AREAS.przybyslawice;
+    const mm = buildTerrainMesh({ layer: areaLayers(a).nmt, nmt: buf('nmt-1m.f32'), obstacles: buf('nmpt-minus-nmt-1m.f32'), start: a.takeoffPoints[0].pos });
+    expect(await meshHash(mm)).toBe('cb5e008bf3fd70b7317c3be71ae04443c19bd24e48cf420f3851c3ed58ff2455');
+  }, 120000);
+});

@@ -10,7 +10,18 @@
 //   rozpędzaniu, tauBrake przy zwalnianiu. Puszczone drążki → cel 0 → hamowanie do zawisu.
 // - Prędkość pozioma przycinana kierunkowo (elipsa: przód/tył × bok), także po obrocie drona.
 // - Pochylenie wizualne ~ atan(a/g) z przyspieszenia, przycięte do maxTilt.
-// - Ziemia (y = 0) to twarde ograniczenie: kontakt zeruje prędkość pionową w jednym kroku (bez zwalniania
+// - Kolizje (P5 etap 4A, decyzje z 27.11.2026): dron = kula o promieniu `profile.collision.promienKuliM`; pozycja
+//   modelu (`pos`) to PODSTAWA kuli (najniższy punkt; na płaskiej ziemi pos.y = wysokość ziemi), środek kuli –
+//   promień nad pozycją. Świat kolizji (`world`, src/sim/terrain.js): ziemia / teren, obiekty. Domyślnie płaska
+//   ziemia na wysokości home.y bez obiektów – zachowanie jak przed etapem 4A, bit w bit.
+//   – obiekt (prostopadłościan): dotknięcie = rozbicie przy każdej prędkości (także dach), przyczyna 'obiekt';
+//   – teren: składowa prędkości w stronę powierzchni (wzdłuż normalnej) > `profile.collision.progTerenuMs` →
+//     rozbicie, przyczyna 'teren'; do progu – kontakt jak dotąd: składowa w stronę powierzchni zerowana (bez
+//     ześlizgu), kula nie wnika w powierzchnię, silniki stają (landed) przy throttle < −0,5; kąt stoku bez limitu;
+//   – przelot między krokami: gdy przesunięcie w kroku ≥ promień – podkroki (n = floor(przesunięcie / r) + 1,
+//     przesunięcie w podkroku < r), kontrola po kolei, pierwszy kontakt kończy ruch w kroku;
+//   – po rozbiciu (`crash`) model jest zamrożony: step() nic nie zmienia (wyjście – reset / nowa sesja).
+// - Ziemia płaska to twarde ograniczenie: kontakt zeruje prędkość pionową w jednym kroku (bez zwalniania
 //   przy ziemi – P9). Silniki stają (landed) przy kontakcie z ziemią i throttle < −0,5. Próg 0,3 m
 //   (LAND_ALT) nie zatrzymuje silników – przy throttle < −0,5 zeruje tylko cel prędkości poziomej.
 //   Model nie ma osobnego stanu silników (wymaganie P9).
@@ -28,6 +39,10 @@ export const LAND_THROTTLE = -0.5; // próg "throttle w dół" – ilustracyjny
 export const TAKEOFF_THROTTLE = 0.5; // próg startu z ziemi – ilustracyjny
 export const MAX_FRAME_DT = 0.25; // s – po dłuższej przerwie (karta w tle) nie nadrabiamy więcej
 const STOP_EPS = 1e-3; // m/s – poniżej tego przy celu 0 uznajemy zawis
+/** Tolerancja wypychania kuli z terenu [m] – numeryczna (ILUSTRACYJNE): mniejsze zagłębienie bez korekty. */
+export const PUSH_EPS = 1e-9;
+/** Przyczyny rozbicia (zdarzenie lot.rozbicie). */
+export const CRASH_CAUSES = Object.freeze(['obiekt', 'teren']);
 
 const DEG = Math.PI / 180;
 const alpha = (dt, tau) => (tau > 0 ? 1 - exp(-dt / tau) : 1);
@@ -73,10 +88,32 @@ export function clipBody(vF, vR, lim) {
   return e <= 1 ? [vF, vR] : [vF / e, vR / e];
 }
 
+/** Świat kolizji domyślny: płaska ziemia na wysokości y, bez obiektów (zachowanie sprzed etapu 4A). */
+export function flatWorld(y = 0) {
+  return {
+    kind: 'plaszczyzna',
+    ground(x, z, out) {
+      out.y = y; out.nx = 0; out.ny = 1; out.nz = 0;
+      return out;
+    },
+    nearest: () => Infinity,
+    objectHit: () => false,
+  };
+}
+
+/** Liczba podkroków kolizji: 1, gdy przesunięcie < r; inaczej floor(przesunięcie / r) + 1 (przesunięcie w podkroku < r). */
+export function substeps(dx, dy, dz, r) {
+  const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  return d < r ? 1 : Math.floor(d / r) + 1;
+}
+
 export class FlightModel {
-  constructor({ profile, mode = 'N', params, withAccessories = false, home = { x: 0, y: 0, z: 0 }, homeHeading = 0 } = {}) {
+  constructor({ profile, mode = 'N', params, withAccessories = false, home = { x: 0, y: 0, z: 0 }, homeHeading = 0, world = null } = {}) {
     this.home = { ...home };
     this.homeHeading = homeHeading;
+    this.world = world ?? flatWorld(this.home.y);
+    this._g = { y: 0, nx: 0, ny: 1, nz: 0 }; // bufory zapytań świata kolizji (bez alokacji w kroku)
+    this._q = { x: 0, y: 0, z: 0 };
     this.mode = mode;
     this.withAccessories = withAccessories;
     this.setProfile(profile, params);
@@ -84,7 +121,10 @@ export class FlightModel {
   }
 
   setProfile(profile, params) {
+    const c = profile.collision;
+    if (!c || !(c.promienKuliM > 0) || !(c.progTerenuMs > 0)) throw new Error(`Profil „${profile.label}”: brak danych kolizji (collision.promienKuliM, collision.progTerenuMs)`);
     this.profile = profile;
+    this.collision = c;
     this.params = { ...profile.params, ...(params ?? {}) };
     this._updateLimits();
   }
@@ -115,6 +155,8 @@ export class FlightModel {
     this.tilt = { pitch: 0, roll: 0 }; // °; pitch + = nos w górę, roll + = prawe ramię w dół
     this.accel = { forward: 0, right: 0 };
     this.landed = true;
+    /** Rozbicie: null albo { przyczyna, predkosc: { calkowita, normalna }, miejsce: { x, y, z } } – model zamrożony. */
+    this.crash = null;
     this.time = 0;
     this._acc = 0;
   }
@@ -133,6 +175,7 @@ export class FlightModel {
 
   /** Jeden krok fizyki (domyślnie 1/120 s). */
   step(input, dt = DT) {
+    if (this.crash) return; // po rozbiciu model zamrożony
     const p = this.params;
     const L = this.limits;
     const pitch = input.pitch ?? 0;
@@ -212,16 +255,96 @@ export class FlightModel {
 
     // całkowanie
     this.vel = { x: vx, y: vy, z: vz };
+    const x0 = this.pos.x, y0 = this.pos.y, z0 = this.pos.z;
     this.pos.x += vx * dt;
     this.pos.z += vz * dt;
     this.pos.y += vy * dt;
 
-    // ziemia – twarde ograniczenie
-    if (this.pos.y <= this.home.y) {
-      this.pos.y = this.home.y;
-      if (this.vel.y < 0) this.vel.y = 0;
-      if (th < LAND_THROTTLE) this._land();
+    // kolizje: podkroki, gdy przesunięcie w kroku ≥ promień kuli
+    const x1 = this.pos.x, y1 = this.pos.y, z1 = this.pos.z;
+    const n = substeps(x1 - x0, y1 - y0, z1 - z0, this.collision.promienKuliM);
+    for (let k = 1; k <= n; k++) {
+      if (k < n) {
+        const f = k / n;
+        this.pos.x = x0 + (x1 - x0) * f;
+        this.pos.y = y0 + (y1 - y0) * f;
+        this.pos.z = z0 + (z1 - z0) * f;
+      } else {
+        this.pos.x = x1; this.pos.y = y1; this.pos.z = z1;
+      }
+      if (this._contact(th)) return;
     }
+  }
+
+  /**
+   * Kontakt kuli w bieżącej pozycji: obiekt → rozbicie; teren → rozbicie powyżej progu albo kontakt (bez wnikania,
+   * bez ześlizgu, lądowanie przy throttle < −0,5). Zwraca true przy jakimkolwiek kontakcie (koniec ruchu w kroku).
+   */
+  _contact(th) {
+    const w = this.world;
+    const r = this.collision.promienKuliM;
+    const pos = this.pos;
+    const q = this._q;
+    const cy = pos.y + r;
+    if (w.objectHit(pos.x, cy, pos.z, r, q)) {
+      const dx = pos.x - q.x, dy = cy - q.y, dz = pos.z - q.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const v = this.vel;
+      const total = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+      const normal = d > 0 ? -(v.x * dx + v.y * dy + v.z * dz) / d : total;
+      this._crash('obiekt', total, normal);
+      return true;
+    }
+    const g = w.ground(pos.x, pos.z, this._g);
+    let nx = g.nx, ny = g.ny, nz = g.nz;
+    const below = pos.y <= g.y;
+    if (!below) {
+      const d2 = w.nearest(pos.x, cy, pos.z, r, q);
+      if (!(d2 < r * r)) return false;
+      const d = Math.sqrt(d2);
+      if (d > 0) { nx = (pos.x - q.x) / d; ny = (cy - q.y) / d; nz = (pos.z - q.z) / d; }
+    }
+    const flat = nx === 0 && nz === 0;
+    const v = this.vel;
+    const vn = flat ? v.y : v.x * nx + v.y * ny + v.z * nz;
+    if (-vn > this.collision.progTerenuMs) {
+      this._crash('teren', Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z), -vn);
+      return true;
+    }
+    if (below) pos.y = g.y; // jak dotąd na płaskiej ziemi: pos.y = wysokość ziemi
+    if (!flat) {
+      // kula nie wnika w powierzchnię: wypchnięcie wzdłuż odcinka od najbliższego punktu
+      const c2y = pos.y + r;
+      const d2 = w.nearest(pos.x, c2y, pos.z, r, q);
+      const lim = r - PUSH_EPS;
+      if (d2 < lim * lim) {
+        const d = Math.sqrt(d2);
+        if (d > 0) {
+          const k = r / d;
+          pos.x = q.x + (pos.x - q.x) * k;
+          pos.z = q.z + (pos.z - q.z) * k;
+          pos.y = q.y + (c2y - q.y) * k - r;
+        }
+      }
+      if (vn < 0) {
+        v.x -= vn * nx; v.y -= vn * ny; v.z -= vn * nz;
+      }
+    } else if (v.y < 0) {
+      v.y = 0;
+    }
+    if (th < LAND_THROTTLE) this._land();
+    return true;
+  }
+
+  _crash(przyczyna, calkowita, normalna) {
+    this.crash = {
+      przyczyna,
+      predkosc: { calkowita, normalna },
+      miejsce: { x: this.pos.x, y: this.pos.y, z: this.pos.z },
+    };
+    this.vel = { x: 0, y: 0, z: 0 };
+    this.yawRate = 0;
+    this.accel = { forward: 0, right: 0 };
   }
 
   _land() {
@@ -253,6 +376,7 @@ export class FlightModel {
       vSpeed: this.vel.y,
       heading: this.heading,
       landed: this.landed,
+      crashed: this.crash !== null,
       mode: this.mode,
       fallback: this.limits.fallback,
     };

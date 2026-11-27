@@ -13,6 +13,9 @@ export const SIM_PATHS = [
   'src/profiles.js',
   'src/input/gimbal.js',
   'src/config.js',
+  // P5 etap 4A (decyzje z 27.11.2026): moduł terenu (powierzchnia kolizji) i przeszkody obszaru testowego
+  'src/sim/terrain.js',
+  'src/areas/test-1x1-przeszkody.json',
 ];
 
 export const UNKNOWN = 'nieznana';

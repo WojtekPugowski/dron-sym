@@ -65,6 +65,17 @@ export const ACCESSORIES = Object.freeze({
   }),
 });
 
+/** Największa wartość liczbowa w obiekcie trybów (null pomijane). */
+const maxOfModes = (o) => Object.values(o).reduce((m, v) => (typeof v === 'number' && v > m ? v : m), 0);
+
+/**
+ * Próg prędkości uderzenia w teren [m/s] – składowa prędkości wzdłuż normalnej powierzchni (w stronę powierzchni):
+ * powyżej – rozbicie, do progu – przyziemienie. ILUSTRACYJNE do P9 (decyzja z 27.11.2026): największa prędkość opadania
+ * profilu ze wszystkich trybów + 1 m/s – lądowanie bez zwalniania (P9) nie kończy się rozbiciem.
+ */
+export const TERRAIN_MARGIN_MS = 1;
+export const terrainCrashSpeed = (descent) => maxOfModes(descent) + TERRAIN_MARGIN_MS;
+
 const MINI4 = {
   id: 'mini4pro',
   label: 'Mini4',
@@ -92,12 +103,22 @@ const MINI4 = {
   uasClass: null, // do uzupełnienia (bsp-mini4.md)
   equipment: [],
   allowedCategories: ['otwarta'], // decyzja z 22.11.2026
+  // Kolizje (P5 etap 4A, decyzje z 27.11.2026) – poza `params`: poza skrótem stanu i panelem edycji; zapis w nagłówku
+  // dziennika – format 3 (etap 4B). Kula drona: środek r nad pozycją modelu (pozycja = podstawa, ziemia y = 0).
+  collision: {
+    // ½ przekątnej obrysu po rozłożeniu: spec. „Unfolded (with propellers): 298×373×101 mm (L×W×H)” (www.dji.com/mini-4-pro/specs,
+    // odczyt 27.11.2026) → ½ · √(298² + 373²) mm = 238,7 mm; wymiary ze śmigłami – bez dodatku (bsp-mini4.md)
+    promienKuliM: 0.2387,
+    progTerenuMs: null, // = terrainCrashSpeed(descent): 5 + 1 = 6 m/s – ILUSTRACYJNE (przypisanie pod definicją)
+  },
   params: { ...ILLUSTRATIVE },
   verified: {
     ascent: true,
     descent: true,
     horizontal: true,
-    modeA: false, // limity A – ilustracyjne
+    modeA: false,
+    promienKuliM: true, // z wymiarów spec.; sposób (kula opisana na obrysie) – decyzja z 27.11.2026
+    progTerenuMs: false, // limity A – ilustracyjne
     maxTiltDeg: true,
     gimbalTilt: true,
     gimbalRateDeg: true,
@@ -157,8 +178,18 @@ const M4T = {
   uasClass: 'C2', // instr. s. 101 (bsp-4t.md)
   equipment: [],
   allowedCategories: ['otwarta', 'szczegolna'], // decyzja z 22.11.2026
+  // Kolizje (P5 etap 4A, decyzje z 27.11.2026) – poza `params` (jak w „Mini4”).
+  collision: {
+    // spec. (enterprise.dji.com/matrice-4-series/specs, odczyt 27.11.2026): „Unfolded: 307.0×387.5×149.5 mm (L×W×H)”,
+    // „Maximum dimensions excluding propellers.”, „Propeller Size: 10.8 in” (rozmiar śmigła odczytany jako średnica):
+    // ½ · √(307,0² + 387,5²) mm = 247,19 mm + ½ · 10,8 in (274,32 mm) = 137,16 mm → 384,35 mm (bsp-4t.md)
+    promienKuliM: 0.3843,
+    progTerenuMs: null, // = terrainCrashSpeed(descent): 8 + 1 = 9 m/s – ILUSTRACYJNE (przypisanie pod definicją)
+  },
   params: { ...ILLUSTRATIVE },
   verified: {
+    promienKuliM: true, // z wymiarów spec.; „10.8 in” jako średnica śmigła – odczyt, strona nie pisze „diameter”
+    progTerenuMs: false,
     ascent: true,
     descent: true,
     horizontal: true, // tylko wartości S i T; A/N brak
@@ -180,6 +211,10 @@ const M4T = {
   },
   visualScale: 1.6, // tylko wizualnie – nie ze specyfikacji
 };
+
+// Próg uderzenia w teren z pola `descent` profilu (jedno źródło liczb).
+MINI4.collision.progTerenuMs = terrainCrashSpeed(MINI4.descent);
+M4T.collision.progTerenuMs = terrainCrashSpeed(M4T.descent);
 
 /** Profil = model + akcesoria: masa, klasa i wyposażenie z akcesoriów. */
 export function composeProfile(base, { id, label, accessoryIds, allowedCategories }) {

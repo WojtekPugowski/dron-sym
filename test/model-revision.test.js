@@ -23,10 +23,11 @@ describe('rewizja modelu', () => {
     expect(modelRevision({ git: () => '' })).toBe(UNKNOWN);
   });
 
-  it('pliki symulacji: rdzeń, model lotu, sesja, powiększenie, profile, gimbal i jego konfiguracja', () => {
-    expect(SIM_PATHS).toEqual(['src/sim/core', 'src/sim/flightModel.js', 'src/sim/session.js', 'src/sim/zoom.js', 'src/profiles.js', 'src/input/gimbal.js', 'src/config.js']);
+  it('pliki symulacji: rdzeń, model lotu, sesja, powiększenie, profile, gimbal i jego konfiguracja, teren i przeszkody obszaru testowego', () => {
+    expect(SIM_PATHS).toEqual(['src/sim/core', 'src/sim/flightModel.js', 'src/sim/session.js', 'src/sim/zoom.js', 'src/profiles.js', 'src/input/gimbal.js', 'src/config.js',
+      'src/sim/terrain.js', 'src/areas/test-1x1-przeszkody.json']);
     // każdy import lokalny z tych plików prowadzi do pliku z listy (albo package.json – tylko numer wersji w nagłówku)
-    const files = ['src/sim/flightModel.js', 'src/sim/session.js', 'src/sim/zoom.js', 'src/profiles.js', 'src/input/gimbal.js', 'src/config.js',
+    const files = ['src/sim/flightModel.js', 'src/sim/session.js', 'src/sim/zoom.js', 'src/profiles.js', 'src/input/gimbal.js', 'src/config.js', 'src/sim/terrain.js',
       ...execFileSync('git', ['ls-files', 'src/sim/core']).toString().trim().split('\n')];
     for (const f of files) {
       for (const [, spec] of readFileSync(f, 'utf8').matchAll(/from '(\.[^']+)'/g)) {

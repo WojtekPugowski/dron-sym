@@ -5,7 +5,10 @@
 // - Losowość wyłącznie z `this.rng` (ziarno w dzienniku).
 // - Kolejność w kroku: zmiany ustawień → polecenia z kolejki → wejście → model lotu → zdarzenia
 //   z obserwacji stanu → flush szyny → próbka co N kroków.
-// - Model lotu (src/sim/flightModel.js) bez zmian zachowania – pętla woła model.step(frame, DT).
+// - Model lotu (src/sim/flightModel.js) – pętla woła model.step(frame, DT).
+// - P5 etap 4A: kolizje (świat kolizji obszaru – collisionWorldFor). Rozbicie w kroku → zdarzenie `lot.rozbicie`
+//   { przyczyna, predkosc, miejsce } i koniec sesji w tym samym kroku (`sesja.koniec`). Przyczyna końca sesji = ostatnie
+//   zdarzenie `lot.rozbicie` przed `sesja.koniec` (bez nowego pola dziennika – format 2; pole przyczyny – format 3, 4B).
 // - P3: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T / A, także w locie)
 //   wyznaczają tryb regulatora; tryb gimbala (poza stanem symulacji) w strumieniu `settings`.
 
@@ -19,6 +22,21 @@ import { createLog } from './flightLog.js';
 import { effectiveMode, profileAvailability, F_POSITIONS, DEFAULT_F_POSITION, DEFAULT_SWITCH } from '../../profiles.js';
 import { APP_VERSION } from './appVersion.js';
 import { MODEL_REVISION } from './modelRevision.js';
+import { createBoxWorld, testAreaBoxes } from '../terrain.js';
+import TEST_OBSTACLES from '../../areas/test-1x1-przeszkody.json';
+
+/** Obszar testowy (scena 1×1 km z 1.0.0) – płaska ziemia y = 0 i przeszkody z pliku danych wspólnego ze sceną. */
+export const TEST_AREA_ID = 'test-1x1';
+
+/**
+ * Świat kolizji dla obszaru (P5 etap 4A): obszar testowy – budowany tutaj z pliku danych (deterministycznie);
+ * obszar z danych (NMT, NMPT − NMT) – podaje wywołujący (`world` – createAreaCollisionWorld z src/sim/terrain.js).
+ */
+export function collisionWorldFor(areaId, world = null) {
+  if (world) return world;
+  if (areaId === TEST_AREA_ID) return createBoxWorld({ boxes: testAreaBoxes(TEST_OBSTACLES), groundY: 0 });
+  throw new Error(`Brak świata kolizji dla obszaru „${areaId}” – podaj world (createAreaCollisionWorld z danych obszaru)`);
+}
 
 /** Co ile kroków próbka stanu ze skrótem – ILUSTRACYJNE (1 s przy 120 Hz). */
 export const SAMPLE_EVERY = 120;
@@ -65,11 +83,12 @@ export class SimLoop {
    * @param {object} [o.params] – nadpisania parametrów ilustracyjnych
    * @param {Record<string, Function>} [o.handlers] – obsługa poleceń: (args, loop) → przyczyna odrzucenia | undefined
    * @param {number} [o.sampleEvery]
+   * @param {object} [o.world] – świat kolizji (obszar z danych); obszar testowy – domyślny (collisionWorldFor)
    */
   constructor({
     profiles, profileId, seed, flightCategory, areaId = 'test-1x1',
     switchPos = DEFAULT_SWITCH, fPosition = DEFAULT_F_POSITION, gimbalMode = 'rate',
-    withAccessories = false, params, handlers = {}, sampleEvery = SAMPLE_EVERY,
+    withAccessories = false, params, handlers = {}, sampleEvery = SAMPLE_EVERY, world = null,
   }) {
     const profile = profiles?.[profileId];
     if (!profile) throw new Error(`Nieznany profil drona: ${profileId}`);
@@ -88,7 +107,7 @@ export class SimLoop {
     this.queue = new CommandQueue();
     this.clock = new FixedStepClock({ hz: PHYS_HZ, maxFrameDt: MAX_FRAME_DT });
     this.handlers = { ...handlers };
-    this.model = new FlightModel({ profile, mode, params, withAccessories });
+    this.model = new FlightModel({ profile, mode, params, withAccessories, world: collisionWorldFor(areaId, world) });
     this.switchPos = switchPos;
     this.fPosition = fPosition;
     this.gimbalMode = gimbalMode;
@@ -257,9 +276,12 @@ export class SimLoop {
     this.model.step(frame, DT);
     if (wasLanded && !this.model.landed) this.bus.emit('lot.start', {});
     if (!wasLanded && this.model.landed) this.bus.emit('lot.przyziemienie', {});
+    const crash = this.model.crash;
+    if (crash) this.bus.emit('lot.rozbicie', crash);
 
     this._flush();
     if (this.tick % this.sampleEvery === 0) this._sample();
+    if (crash) this.finish(); // koniec sesji z przyczyną (lot.rozbicie); wyjście – reset / nowa sesja
   }
 
   /** Czas klatki [s] → akumulator → n kroków z tą samą ramką. Zwraca n. */
@@ -295,6 +317,8 @@ export class SimLoop {
       model: {
         pos: m.pos, vel: m.vel, heading: m.heading, yawRate: m.yawRate, tilt: m.tilt, accel: m.accel,
         landed: m.landed, time: m.time, mode: m.mode, withAccessories: m.withAccessories, params: m.params,
+        // rozbicie tylko, gdy wystąpiło – skróty lotów bez rozbicia jak przed etapem 4A
+        ...(m.crash ? { crash: m.crash } : {}),
       },
     };
   }
@@ -314,10 +338,10 @@ export class SimLoop {
  * Zwraca pętlę po odtworzeniu, skrót końcowy, listę rozbieżności skrótów próbek i ostrzeżenia o rewizji
  * modelu (`warnings`; `revision` – bieżąca rewizja, domyślnie MODEL_REVISION).
  */
-export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION } = {}) {
+export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION, world = null } = {}) {
   const { meta } = log;
   const loop = new SimLoop({
-    profiles, handlers,
+    profiles, handlers, world,
     profileId: meta.exercise.profileId,
     seed: meta.seed,
     flightCategory: meta.exercise.flightCategory,
@@ -345,6 +369,7 @@ export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION
     for (const c of commands.get(k) ?? []) loop._enqueueAt(c.command, k);
     const fi = inputs.get(k);
     if (fi) frame = fi[fi.length - 1].frame;
+    if (loop.finished) break; // rozbicie zakończyło sesję wcześniej niż w nagraniu – rozbieżność widać w skrótach
     loop.stepTick(frame);
   }
   if (log.end) loop.finish();

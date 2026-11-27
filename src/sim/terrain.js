@@ -4,7 +4,9 @@
 // między układem symulacji a układem obszaru.
 //
 // Reguła ścisła (decyzja 7): tylko + − × ÷, Math.sqrt, Math.abs, Math.floor, Math.min, Math.max i stałe literalne
-// (test w test/core.test.js) – wynik bitowo ten sam w Chrome i Node. Plik NIE należy do SIM_PATHS do P9 (decyzja 12a).
+// (test w test/core.test.js) – wynik bitowo ten sam w Chrome i Node. Od P5 etapu 4A (decyzje z 27.11.2026) plik
+// należy do SIM_PATHS: zawiera powierzchnię kolizji (teren z wyrównaniem pod lądowiskiem, płaszczyzna poza kwadratem,
+// obiekty z NMPT − NMT jako prostopadłościany 1 × 1 m, przeszkody obszaru testowego) – sekcja „Kolizje” niżej.
 //
 // Układ obszaru: metry względem punktu odniesienia; x – wschód siatki EPSG:2180, y – w górę (AMSL, PL-EVRF2007-NH),
 // z – południe siatki (północ = −z). Układ symulacji: początek w punkcie startu, y = 0 na gruncie (NMT) w punkcie
@@ -26,6 +28,136 @@ const PL_ENDIAN = 'Moduł terenu wymaga platformy little-endian (pliki .f32 są 
 
 /** Bok bloku piramidy (komórek). ILUSTRACYJNE (decyzja 3b, 25.11.2026). */
 export const BLOK = 16;
+
+// ---- Wyrównanie pod lądowiskiem – JEDNA funkcja dla obrazu (terrainMesh.js) i kolizji (decyzja z 27.11.2026) ----
+/** Krok siatki obrazu terenu [m] – ILUSTRACYJNE (decyzja 4 z 25.11.2026); wyznacza promień płaskiego lądowiska. */
+export const MESH_STEP_M = 2;
+/** Promień lądowiska [m] – jak w scene.js (CircleGeometry(2)). */
+export const PAD_RADIUS_M = 2;
+/** Długość przejścia od płaskiego lądowiska do NMT [m] – ILUSTRACYJNE (decyzja 2a z 26.11.2026). */
+export const PAD_BLEND_M = 6;
+/** Próg NMPT − NMT [m]: słup w obrazie i obiekt w kolizjach tylko powyżej progu – ILUSTRACYJNE (26.11.2026, 27.11.2026). */
+export const OBSTACLE_THRESHOLD_M = 2;
+
+/**
+ * Promień płaskiego fragmentu pod lądowiskiem: promień lądowiska + przekątna komórki siatki obrazu (stepM · √2) –
+ * każdy trójkąt siatki obrazu dotykający lądowiska ma wszystkie wierzchołki na wysokości startu. Dla 2 m i 2 m: 4,83 m.
+ */
+export function padFlatRadius(padRadiusM = PAD_RADIUS_M, stepM = MESH_STEP_M) {
+  return padRadiusM + stepM * Math.sqrt(2);
+}
+
+/**
+ * Wysokość względem startu po wyrównaniu pod lądowiskiem: y – wysokość terenu względem startu, (dx, dz) – położenie
+ * względem punktu startu. W odległości ≤ flatR – 0 (wysokość startu), do flatR + blendM – płynne przejście
+ * (smoothstep), dalej – y bez zmian.
+ */
+export function padFlatten(y, dx, dz, flatR, blendM = PAD_BLEND_M) {
+  const d = Math.sqrt(dx * dx + dz * dz);
+  if (d <= flatR) return 0;
+  if (d < flatR + blendM) {
+    const t = (d - flatR) / blendM;
+    return y * (t * t * (3 - 2 * t));
+  }
+  return y;
+}
+
+/**
+ * Wysokość płaszczyzny za kwadratem obszaru (układ symulacji) – średnia wysokości wierzchołków siatki obrazu na
+ * krawędziach kwadratu (cellsX × cellsZ komórek obrazu), ta sama kolejność sumowania co w terrainMesh.js; wspólna dla
+ * obrazu i kolizji (decyzja z 27.11.2026: poza kwadratem płaszczyzna kolizji na wysokości płaszczyzny z obrazu).
+ */
+export function surroundHeight(ground, start, startHeightAmsl, cellsX, cellsZ, flatR, blendM = PAD_BLEND_M) {
+  const { minX, minZ, maxX, maxZ } = ground.bounds;
+  const vertsX = cellsX + 1, vertsZ = cellsZ + 1;
+  const stepX = (maxX - minX) / cellsX, stepZ = (maxZ - minZ) / cellsZ;
+  let sum = 0, count = 0;
+  for (let j = 0; j < vertsZ; j++) {
+    const z = j === vertsZ - 1 ? maxZ : minZ + j * stepZ;
+    const edgeRow = j === 0 || j === vertsZ - 1;
+    for (let i = 0; i < vertsX; i++) {
+      if (!edgeRow && i !== 0 && i !== vertsX - 1) continue;
+      const x = i === vertsX - 1 ? maxX : minX + i * stepX;
+      sum += padFlatten(ground.heightAt(x, z) - startHeightAmsl, x - start.x, z - start.z, flatR, blendM);
+      count++;
+    }
+  }
+  return sum / count;
+}
+
+// ---- Kolizje (P5 etap 4A, decyzje z 27.11.2026) – wspólne narzędzia ----
+// Świat kolizji (układ symulacji) – interfejs używany przez FlightModel:
+//   ground(x, z, out)            → out.y – wysokość powierzchni kolizji pod (x, z); out.nx, ny, nz – normalna
+//                                  powierzchni pod punktem (płasko: dokładnie 0, 1, 0);
+//   nearest(cx, cy, cz, r, out)  → kwadrat odległości środka kuli od najbliższego punktu powierzchni szukanego
+//                                  w kwadracie o boku 2r wokół środka (Infinity – brak); punkt w out.x, y, z;
+//   objectHit(cx, cy, cz, r, out) → true, gdy kula dotyka obiektu (prostopadłościanu); najbliższy punkt bryły w out.
+
+/** Kula–prostopadłościan: kwadrat odległości środka od bryły (najbliższy punkt przez min / max), punkt w out. */
+function sphereBox(cx, cy, cz, x0, y0, z0, x1, y1, z1, out) {
+  const qx = Math.min(x1, Math.max(x0, cx)), qy = Math.min(y1, Math.max(y0, cy)), qz = Math.min(z1, Math.max(z0, cz));
+  out.x = qx; out.y = qy; out.z = qz;
+  const dx = cx - qx, dy = cy - qy, dz = cz - qz;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+/**
+ * Prostopadłościany kolizji przeszkód obszaru testowego z pliku danych (src/areas/test-1x1-przeszkody.json – ten sam
+ * plik czyta scena): walec i stożek → prostopadłościan opisany na bryle (bok = 2 · większy promień; po stronie
+ * bezpiecznej), prostopadłościan – wprost. Drzewa: pień i korona z wzorca drzewa i skali.
+ * @returns {Array<{id:string, rodzaj:string, minX:number, minY:number, minZ:number, maxX:number, maxY:number, maxZ:number}>}
+ */
+export function testAreaBoxes(data) {
+  const out = [];
+  const box = (id, rodzaj, x, z, half, y0, y1) => out.push({ id, rodzaj, minX: x - half, minY: y0, minZ: z - half, maxX: x + half, maxY: y1, maxZ: z + half });
+  for (const o of data.obiekty) {
+    const k = o.ksztalt;
+    if (k.typ === 'walec') {
+      box(o.id, o.rodzaj, o.x, o.z, Math.max(k.promienGora, k.promienDol), o.y0, o.y0 + k.wysokosc);
+    } else if (k.typ === 'prostopadloscian') {
+      out.push({ id: o.id, rodzaj: o.rodzaj, minX: o.x - k.x / 2, minY: o.y0, minZ: o.z - k.z / 2, maxX: o.x + k.x / 2, maxY: o.y0 + k.y, maxZ: o.z + k.z / 2 });
+    } else {
+      throw new Error(`Przeszkoda ${o.id}: nieznany kształt ${k.typ}`);
+    }
+  }
+  const t = data.drzewo;
+  for (const d of data.drzewa) {
+    const s = d.skala;
+    box(`${d.id}-pien`, 'drzewo', d.x, d.z, Math.max(t.pien.promienGora, t.pien.promienDol) * s, 0, t.pien.wysokosc * s);
+    box(`${d.id}-korona`, 'drzewo', d.x, d.z, t.korona.promien * s, t.pien.wysokosc * s, (t.pien.wysokosc + t.korona.wysokosc) * s);
+  }
+  return out;
+}
+
+/**
+ * Świat kolizji z płaską ziemią na wysokości groundY i listą prostopadłościanów (obszar testowy). Ziemia płaska –
+ * kontakt kuli z ziemią = pozycja (podstawa kuli) ≤ groundY, więc nearest nie jest potrzebne (Infinity).
+ */
+export function createBoxWorld({ boxes = [], groundY = 0 } = {}) {
+  const list = boxes.map((b) => ({ ...b }));
+  return {
+    kind: 'plaszczyzna',
+    boxes: list,
+    ground(x, z, out) {
+      out.y = groundY; out.nx = 0; out.ny = 1; out.nz = 0;
+      return out;
+    },
+    nearest() {
+      return Infinity;
+    },
+    objectHit(cx, cy, cz, r, out) {
+      const r2 = r * r;
+      for (let k = 0; k < list.length; k++) {
+        const b = list[k];
+        if (sphereBox(cx, cy, cz, b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, out) <= r2) {
+          out.id = b.id;
+          return true;
+        }
+      }
+      return false;
+    },
+  };
+}
 
 /** Czy platforma zapisuje liczby little-endian (pliki .f32 obszaru – Float32 little-endian). */
 export function platformIsLittleEndian() {
@@ -354,6 +486,116 @@ export function createTerrain({ layer, nmt, obstacles = null, obstaclesLayer = n
     };
   }
 
+  /**
+   * Świat kolizji obszaru z danych w UKŁADZIE SYMULACJI (P5 etap 4A, decyzje z 27.11.2026):
+   * – teren: trójkąty jak w heightAt (środki komórek, przekątna NW–SE, pas 0,5·res – płaski), z wyrównaniem pod
+   *   lądowiskiem (padFlatten – ta sama funkcja co obraz) w wierzchołkach siatki; dalej NMT bez zmian;
+   * – poza kwadratem (bounds): płaszczyzna na wysokości surroundY (płaszczyzna z obrazu), normalna w górę; uskoku
+   *   między krawędzią kwadratu a płaszczyzną nie traktujemy jako ściany (znane ograniczenie);
+   * – obiekty: komórka 1 m z NMPT − NMT > thresholdM = prostopadłościan od NMT komórki do NMPT (ILUSTRACYJNE); niższe –
+   *   jak grunt (znane ograniczenie); szukane tylko w komórkach kwadratu o boku 2r wokół środka kuli.
+   * Odległość od terenu (nearestTerrainDistance), AGL i limit 120 m – z surowego NMT, bez wyrównania (bez zmian).
+   * @param {object} o
+   * @param {{x:number, z:number}} o.start – punkt startu (układ obszaru)
+   * @param {number} [o.flatR] – promień płaskiego lądowiska (padFlatRadius())
+   * @param {number} [o.blendM] – przejście (PAD_BLEND_M)
+   * @param {number} o.surroundY – wysokość płaszczyzny za kwadratem (układ symulacji; surroundHeight())
+   * @param {number} [o.thresholdM] – próg obiektu NMPT − NMT
+   */
+  function collisionWorld({ start, flatR = padFlatRadius(), blendM = PAD_BLEND_M, surroundY, thresholdM = OBSTACLE_THRESHOLD_M }) {
+    if (!start || !isNum(start.x) || !isNum(start.z)) throw new Error('Świat kolizji: punkt startu musi mieć x i z (układ obszaru)');
+    if (!isNum(surroundY)) throw new Error('Świat kolizji: brak wysokości płaszczyzny za kwadratem (surroundY)');
+    const sx = start.x, sz = start.z;
+    const startH = heightAt(sx, sz);
+    if (startH === null) throw new Error(`Punkt startu (${sx}, ${sz}) leży poza danymi terenu`);
+    const reach = flatR + blendM;
+    const reach2 = reach * reach;
+    // wysokość wierzchołka (k, l) siatki rozszerzonej po wyrównaniu pod lądowiskiem (AMSL)
+    const vhc = (k, l) => {
+      const s = vh(k, l);
+      const dx = vx(k) - sx, dz = vz(l) - sz;
+      if (dx * dx + dz * dz >= reach2) return s;
+      return startH + padFlatten(s - startH, dx, dz, flatR, blendM);
+    };
+    const inside = (x, z) => x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+
+    return {
+      kind: 'teren',
+      start: { x: sx, z: sz, heightAmsl: startH },
+      surroundY,
+      ground(xs, zs, out) {
+        const x = xs + sx, z = zs + sz;
+        if (!inside(x, z)) {
+          out.y = surroundY; out.nx = 0; out.ny = 1; out.nz = 0;
+          return out;
+        }
+        const ce = cellX(x), cz = cellZ(z);
+        const x0 = vx(ce), x1 = vx(ce + 1), z0 = vz(cz), z1 = vz(cz + 1);
+        const wx = x1 - x0, wz = z1 - z0;
+        const u = (x - x0) / wx, v = (z - z0) / wz;
+        const hA = vhc(ce, cz), hD = vhc(ce + 1, cz + 1);
+        let h, gx, gz;
+        if (u >= v) {
+          const hB = vhc(ce + 1, cz);
+          h = hA + u * (hB - hA) + v * (hD - hB);
+          gx = (hB - hA) / wx; gz = (hD - hB) / wz;
+        } else {
+          const hC = vhc(ce, cz + 1);
+          h = hA + v * (hC - hA) + u * (hD - hC);
+          gx = (hD - hC) / wx; gz = (hC - hA) / wz;
+        }
+        const len = Math.sqrt(gx * gx + 1 + gz * gz);
+        out.y = h - startH;
+        out.nx = gx === 0 ? 0 : -gx / len;
+        out.ny = 1 / len;
+        out.nz = gz === 0 ? 0 : -gz / len;
+        return out;
+      },
+      nearest(cxs, cy, czs, r, out) {
+        const px = cxs + sx, py = cy + startH, pz = czs + sz;
+        const xa = Math.max(minX, px - r), xb = Math.min(maxX, px + r);
+        const za = Math.max(minZ, pz - r), zb = Math.min(maxZ, pz + r);
+        if (xa > xb || za > zb) return Infinity;
+        let best = Infinity, bx = 0, by = 0, bz = 0;
+        for (let cz = cellZ(za), c1 = cellZ(zb); cz <= c1; cz++) {
+          for (let ce = cellX(xa), e1 = cellX(xb); ce <= e1; ce++) {
+            const x0 = vx(ce), x1 = vx(ce + 1), z0 = vz(cz), z1 = vz(cz + 1);
+            if (x1 <= x0 || z1 <= z0) continue;
+            const hA = vhc(ce, cz), hB = vhc(ce + 1, cz), hC = vhc(ce, cz + 1), hD = vhc(ce + 1, cz + 1);
+            let d2 = closestOnTriangle(px, py, pz, x0, hA, z0, x1, hB, z0, x1, hD, z1);
+            if (d2 < best) { best = d2; bx = qx; by = qy; bz = qz; }
+            d2 = closestOnTriangle(px, py, pz, x0, hA, z0, x0, hC, z1, x1, hD, z1);
+            if (d2 < best) { best = d2; bx = qx; by = qy; bz = qz; }
+          }
+        }
+        out.x = bx - sx; out.y = by - startH; out.z = bz - sz;
+        return best;
+      },
+      objectHit(cxs, cy, czs, r, out) {
+        if (ob === null) return false;
+        const px = cxs + sx, py = cy + startH, pz = czs + sz;
+        const i0 = Math.max(0, Math.floor((px - r - minX) / res)), i1 = Math.min(W - 1, Math.floor((px + r - minX) / res));
+        const j0 = Math.max(0, Math.floor((pz - r - minZ) / res)), j1 = Math.min(H - 1, Math.floor((pz + r - minZ) / res));
+        const r2 = r * r;
+        for (let j = j0; j <= j1; j++) {
+          const z0 = minZ + j * res;
+          for (let i = i0; i <= i1; i++) {
+            const o = ob[j * W + i];
+            if (!(o > thresholdM)) continue;
+            const g = h[j * W + i];
+            const x0 = minX + i * res;
+            if (sphereBox(px, py, pz, x0, g, z0, x0 + res, g + o, z0 + res, out) <= r2) {
+              out.x -= sx; out.y -= startH; out.z -= sz;
+              out.id = `komorka-${i}-${j}`;
+              return true;
+            }
+          }
+        }
+        return false;
+      },
+    };
+  }
+
   return {
     width: W,
     height: H,
@@ -365,6 +607,7 @@ export function createTerrain({ layer, nmt, obstacles = null, obstaclesLayer = n
     nearestTerrainDistance,
     nearestTerrainDistanceFull,
     highestObstacleWithin,
+    collisionWorld,
   };
 }
 
@@ -397,4 +640,22 @@ export function createSimFrame(terrain, takeoffPoint) {
       return terrain.aglAt(a.x, a.y, a.z);
     },
   };
+}
+
+/**
+ * Świat kolizji obszaru z danych (układ symulacji) – teren z wyrównaniem pod lądowiskiem jak w obrazie (4,83 m +
+ * przejście 6 m – ILUSTRACYJNE), płaszczyzna za kwadratem na wysokości z obrazu (surroundHeight z krokiem siatki obrazu
+ * MESH_STEP_M), obiekty z NMPT − NMT > OBSTACLE_THRESHOLD_M. Ten sam wynik w przeglądarce i w Node (odtworzenie – 4B).
+ * @param {object} terrain – wynik createTerrain z warstwą NMPT − NMT
+ * @param {{pos:{x:number,z:number}}} takeoffPoint – wpis z takeoffPoints opisu obszaru
+ */
+export function createAreaCollisionWorld(terrain, takeoffPoint) {
+  const pos = takeoffPoint && takeoffPoint.pos;
+  if (!pos || !isNum(pos.x) || !isNum(pos.z)) throw new Error('Punkt startu musi mieć pos.x i pos.z (liczby, układ obszaru)');
+  const startH = terrain.heightAt(pos.x, pos.z);
+  if (startH === null) throw new Error(`Punkt startu (${pos.x}, ${pos.z}) leży poza danymi terenu`);
+  const r = Math.floor(MESH_STEP_M / terrain.resolutionM + 0.5);
+  const flatR = padFlatRadius(PAD_RADIUS_M, MESH_STEP_M);
+  const surroundY = surroundHeight(terrain, pos, startH, terrain.width / r, terrain.height / r, flatR, PAD_BLEND_M);
+  return terrain.collisionWorld({ start: pos, flatR, blendM: PAD_BLEND_M, surroundY, thresholdM: OBSTACLE_THRESHOLD_M });
 }

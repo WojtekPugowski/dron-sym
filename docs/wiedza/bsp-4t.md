@@ -2,7 +2,7 @@
 
 **Cel pliku:** dane techniczne modelu „4T” używane w symulatorze (`src/profiles.js`, profil `m4t`): osiągi, czujniki, bateria, gimbal, kamery.
 
-**Stan na 24.11.2026.** (dane ze strony spec. – odczyt 21.11.2026; wyszukiwanie prędkości N i pionu T – 23.11.2026; lista „Do sprawdzenia” – poz. 15 z 24.11.2026)
+**Stan na 27.11.2026.** (wymiary – odczyt strony spec. 27.11.2026, sekcja „Wymiary i kula kolizji”; dane ze strony spec. – odczyt 21.11.2026; wyszukiwanie prędkości N i pionu T – 23.11.2026; lista „Do sprawdzenia” – poz. 15 z 24.11.2026)
 
 Źródła i skróty w tabelach:
 - **spec.** – strona danych technicznych producenta <https://enterprise.dji.com/matrice-4-series/specs>, odczyt 21.11.2026,
@@ -48,6 +48,23 @@ Wpływ warunków (instr., bez liczb): droga hamowania rośnie z wysokością lot
 | MTOM wg deklaracji C2 | 1430 g | instr. s. 101 | 21.11.2026 |
 | Maks. ładunek | 200 g | spec. | 21.11.2026 |
 | Klasa UAS | C2 | instr. s. 101 | 21.11.2026 |
+
+## Wymiary i kula kolizji (P5 etap 4A)
+
+Odczyt strony <https://enterprise.dji.com/matrice-4-series/specs>, **27.11.2026** (tylko odczyt; wartości dosłownie, sekcja „Aircraft”; wymiary wspólne dla 4T i 4E – strona ich nie rozdziela):
+
+| Pozycja na stronie | Wartość (dosłownie) |
+|---|---|
+| Dimensions | „Folded: 260.6×113.7×138.4 mm (L×W×H)” |
+| Dimensions | „Unfolded: 307.0×387.5×149.5 mm (L×W×H)” |
+| (przypis) | „Maximum dimensions excluding propellers.” – wymiary **bez śmigieł** |
+| Diagonal Wheelbase | „438.8 mm” |
+| Propeller Size | „10.8 in” |
+| Propeller Model | „1157F (standard propellers)”, „1154F (low noise propeller)” |
+
+Wyliczenie promienia kuli (decyzja z 27.11.2026: ½ przekątnej obrysu po rozłożeniu; bez śmigieł → + promień śmigła): ½ · √(307,0² + 387,5²) mm = **247,19 mm**; śmigło 10,8 in = 274,32 mm → promień **137,16 mm** (założenie: „Propeller Size” to średnica – strona nie pisze „diameter”); razem **384,35 mm → `promienKuliM` 0,3843 m** (`src/profiles.js`, `collision`). Profil „4T + zestaw C5” – ten sam obrys: strona nie podaje wymiarów zestawu spadochronowego (spadochron tylko jako odnośnik). Wysokość (149,5 mm) nie wchodzi do promienia (kula opisana na obrysie w poziomie).
+
+Próg uderzenia w teren (`progTerenuMs`): największa prędkość opadania profilu (8 m/s) + 1 m/s = **9 m/s – ILUSTRACYJNE** do P9.
 
 ## Gimbal
 
@@ -187,7 +204,7 @@ Nie pochodzą ze specyfikacji; edytowalne w panelu symulatora.
 
 ## Źródła
 
-- Strona danych technicznych producenta – <https://enterprise.dji.com/matrice-4-series/specs> (odczyt 21.11.2026).
+- Strona danych technicznych producenta – <https://enterprise.dji.com/matrice-4-series/specs> (odczyt 21.11.2026; wymiary – odczyt 27.11.2026).
 - DJI Matrice 4 Series User Manual, v1.0 2025.01 – <https://dl.djicdn.com/downloads/DJI_Matrice_4_Series/DJI_Matrice_4_Series_User_Manual-en.pdf> (producent; strony jak w tabelach).
 - Aplikacja producenta DJI Pilot 2 – do sprawdzenia zakresu gimbala.
 - Kod: [`src/profiles.js`](../../src/profiles.js) (profil `m4t`).

@@ -2,7 +2,7 @@
 
 **Cel pliku:** plan kroku P5 (mapa i teren) z [architektura-fizyki.md](architektura-fizyki.md) §9 – zakres, etapy, testy, kroki testu ręcznego, determinizm, dane terenu, wartości i ryzyka. **Dokument – bez implementacji.**
 
-**Stan na 26.11.2026.** Etapy 1 i 2 zamknięte; etap 3A zrobiony, poprawiony po teście P5-3 i **zaliczony (P5-3 OK po poprawce, 60 FPS przy 5,8 mln trójkątów – ryzyko R8 nie wystąpiło)**; **etap 3B wykonany w kodzie (lista „Obszar”, napis źródła) – test ręczny P5-4…P5-6 do wykonania przez Wojtka**; wcześniej – 3A poprawiony po teście P5-3 (decyzje z 26.11.2026 – [wiedza/decyzje.md](wiedza/decyzje.md), „26.11.2026 – P5 etap 3A: wynik podglądu i poprawki”: wariant b – przeszkody jako słupy, kamera obserwatora, lądowisko, ostrość, odstęp kamery, położenie komunikatu). Etapy 3–5 **przepisane według decyzji z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcje „P5 etap 2 (decyzje)” i „P5: kolizje z terenem i obiektami”): **dron nie przenika przez obiekty – kolizje wchodzą do P5 (nowy etap 4)**, scena obszaru 1 rysuje powierzchnię NMPT; mapa 2D z etykietami – P16. Poniżej stan z 24.11.2026: Wersja kodu 1.0.0 (bez zmian). Plan zaakceptowany przez Wojtka 24.11.2026 z decyzjami 1–13 i dodatkami ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 (plan)”). Stan wyjściowy: commit `b7f6e1d` (zamknięcie P4), rewizja modelu `fd3e0c7`, dziennik w formacie 2, testy 360 + 1 pominięty.
+**Stan na 27.11.2026.** **Etap 3 zamknięty – P5-4…P5-6 zaliczone (Wojtek, 27.11.2026);** etap 4 podzielony na 4A i 4B (decyzje z 27.11.2026, punkt c, etap 4); **4A (model kolizji) wykonany w kodzie 27.11.2026** – obszar 1 nadal zablokowany. Stan na 26.11.2026: Etapy 1 i 2 zamknięte; etap 3A zrobiony, poprawiony po teście P5-3 i **zaliczony (P5-3 OK po poprawce, 60 FPS przy 5,8 mln trójkątów – ryzyko R8 nie wystąpiło)**; **etap 3B wykonany w kodzie (lista „Obszar”, napis źródła) – test ręczny P5-4…P5-6 do wykonania przez Wojtka**; wcześniej – 3A poprawiony po teście P5-3 (decyzje z 26.11.2026 – [wiedza/decyzje.md](wiedza/decyzje.md), „26.11.2026 – P5 etap 3A: wynik podglądu i poprawki”: wariant b – przeszkody jako słupy, kamera obserwatora, lądowisko, ostrość, odstęp kamery, położenie komunikatu). Etapy 3–5 **przepisane według decyzji z 25.11.2026** ([wiedza/decyzje.md](wiedza/decyzje.md), sekcje „P5 etap 2 (decyzje)” i „P5: kolizje z terenem i obiektami”): **dron nie przenika przez obiekty – kolizje wchodzą do P5 (nowy etap 4)**, scena obszaru 1 rysuje powierzchnię NMPT; mapa 2D z etykietami – P16. Poniżej stan z 24.11.2026: Wersja kodu 1.0.0 (bez zmian). Plan zaakceptowany przez Wojtka 24.11.2026 z decyzjami 1–13 i dodatkami ([wiedza/decyzje.md](wiedza/decyzje.md), sekcja „24.11.2026 – P5 (plan)”). Stan wyjściowy: commit `b7f6e1d` (zamknięcie P4), rewizja modelu `fd3e0c7`, dziennik w formacie 2, testy 360 + 1 pominięty.
 
 ---
 
@@ -108,10 +108,34 @@ Decyzje z 25.11.2026 („P5: kolizje z terenem i obiektami”): obraz terenu: **
 - Testy: napis źródła z opisu obszaru (dokładne brzmienie); blokada wyboru obszaru w locie; `meta.exercise.areaId`; pliki `SIM_PATHS` bez zmian.
 - Test ręczny: **P5-4** wybór obszaru, blokada w locie, „w przygotowaniu”, zapamiętanie wyboru; **P5-5** napis źródła na obu obszarach; **P5-6** brak plików danych – komunikat i powrót do obszaru testowego.
 - Etap 3 zrobiony, gdy: P5-3…P5-6 zaliczone, rewizja `fd3e0c7`.
+- **Wynik P5-4…P5-6 (Wojtek, 27.11.2026): OK** – etap 3 zamknięty (rewizja `fd3e0c7` do końca etapu 3). Brak plików danych – komunikat w wariancie „Zły rozmiar pliku…” (serwer deweloperski zwraca HTML 4872 B z kodem 200; **poprawka komunikatu – etap 5**). Potwierdzone oba rozwiązania 3B: parametr `?obszar=` nie zapisuje się i znika z adresu po zmianie listy; po braku danych lista i zapis wracają na obszar testowy.
 
 ### Etap 4 – kolizje z terenem i obiektami, format dziennika 3, nowy wzorzec Z-6 (Opus)
 
 Część P9 przeniesiona wcześniej (decyzja z 25.11.2026); zmienia stan symulacji.
+
+**Decyzje z 27.11.2026** (Wojtek; także [wiedza/decyzje.md](wiedza/decyzje.md), „27.11.2026 – P5 etap 4”):
+- **Podział:** **4A** – model kolizji, `terrain.js` do `SIM_PATHS`, testy syntetyczne (obszar 1 nadal zablokowany, `IN_PREPARATION` bez zmian); **4B** – format dziennika 3 (SHA-256 siatek, rodzaj kontrolera, bez `record` / `shutter` w `BUTTONS`, format 2 odrzucany), komunikat o rozbiciu w interfejsie, odblokowanie obszaru 1, odtworzenie w Node, `test-reczny.md`; potem test ręczny P5-7…P5-11 i Z-6.
+- **Przeszkody obszaru testowego także z kolizjami;** wymiary we wspólnym pliku danych dla sceny i modelu.
+- **Obiekt w rastrze** = prostopadłościan 1 × 1 m (komórka siatki 1 m) od gruntu do NMPT, gdy NMPT − NMT > 2 m (ILUSTRACYJNE); niższe – traktowane jak grunt (znane ograniczenie).
+- **Zderzenie z obiektem = rozbicie przy każdej prędkości** (także dach).
+- **Promień kuli** = połowa przekątnej obrysu po rozłożeniu, z oficjalnych stron producenta, z datą odczytu; wymiary bez śmigieł → dodać promień śmigła, jeśli podana średnica, inaczej adnotacja „bez śmigieł, promień zaniżony”; brak danych – ILUSTRACYJNE. Promień w params profilu (**doprecyzowanie z 27.11.2026: osobne pole profilu `collision`, nie `params`** – `params` wchodzi do skrótu stanu; niżej).
+- **Teren:** jeden próg na składową prędkości wzdłuż normalnej powierzchni; do P9 próg = największa prędkość opadania profilu (ze wszystkich trybów) + 1 m/s – ILUSTRACYJNE, żeby lądowanie bez zwalniania nie kończyło się rozbiciem; poniżej progu – zerowanie składowej w stronę powierzchni, bez ześlizgu, silniki stają jak dziś; kąt stoku bez limitu.
+- **Po rozbiciu:** model zamrożony, zdarzenie `lot.rozbicie` (przyczyna `'obiekt'` | `'teren'`, prędkość, miejsce), koniec sesji z przyczyną, wyjście tylko resetem; komunikat w interfejsie (tłumaczenie robocze) – 4B.
+- **Pod lądowiskiem w kolizjach ta sama płaska powierzchnia co w obrazie** (4,83 m + przejście 6 m – ILUSTRACYJNE), funkcja wspólna w `terrain.js`; odległość do limitu 120 m (i AGL) z surowego NMT.
+- **Poza kwadratem** – płaszczyzna kolizji na wysokości płaszczyzny z obrazu.
+- **Odległość od terenu tylko w konsoli** (`__sim.terrain`); HUD w P12.
+- **Przelot między krokami:** gdy przesunięcie w kroku ≥ promień kuli – podkroki (przesunięcie w podkroku < promień).
+- **Doprecyzowanie (odpowiedź Wojtka na pytanie z 4A, 27.11.2026):** promień kuli i próg terenu w **osobnym polu profilu `collision` { `promienKuliM`, `progTerenuMs` }** – poza `params`, poza skrótem stanu i panelem edycji parametrów; zapis w nagłówku dziennika – w formacie 3 (4B).
+
+**4A – wykonane w kodzie 27.11.2026** (commit „P5 etap 4A: model kolizji…”; nowa rewizja modelu = ten commit):
+- `src/sim/terrain.js` (w `SIM_PATHS`, reguła ścisła): wspólne `padFlatten`, `padFlatRadius`, `surroundHeight` (obraz i kolizje), stałe `MESH_STEP_M`, `PAD_RADIUS_M`, `PAD_BLEND_M`, `OBSTACLE_THRESHOLD_M` (re-eksport w `terrainMesh.js`; siatka obrazu bit w bit jak przed zmianą – test SHA-256 na danych syntetycznych i obszaru 1); świat kolizji obszaru z danych `createAreaCollisionWorld` (teren jak `heightAt` + wyrównanie pod lądowiskiem, płaszczyzna poza kwadratem, obiekty z rastra – tylko komórki w kwadracie 2r wokół środka kuli); świat obszaru testowego `createBoxWorld` + `testAreaBoxes`.
+- `src/areas/test-1x1-przeszkody.json` (w `SIM_PATHS`) – przeszkody obszaru testowego dla sceny i modelu (osobny plik, nie pole w `test-1x1.json`: zmiana opisu obszaru, np. napisu źródła, nie zmienia rewizji modelu; tylko geometria przeszkód wpływa na model).
+- `src/sim/flightModel.js`: kula – środek r nad pozycją modelu (pozycja = podstawa; płaska ziemia – bit w bit jak przed 4A), podkroki, kontakt z obiektem i terenem, rozbicie i zamrożenie; `src/sim/core/loop.js`: świat kolizji obszaru (`collisionWorldFor`), `lot.rozbicie` i `sesja.koniec` w kroku rozbicia, `crash` w skrócie stanu tylko po rozbiciu; `src/sim/session.js`: dziennik po rozbiciu zapisywany od razu; `src/profiles.js`: `collision` w profilach (promienie z odczytu stron producenta 27.11.2026 – [wiedza/bsp-4t.md](wiedza/bsp-4t.md), [wiedza/bsp-mini4.md](wiedza/bsp-mini4.md)).
+- Testy: `test/collisions.test.js` (teren syntetyczny), `test/terrain-mesh.test.js` (obraz bez zmian); oba dzienniki wzorcowe odtwarzają się bez rozbieżności skrótów mimo nowej rewizji; `test/chrome-log.test.js` pominięty z ostrzeżeniem (nowy wzorzec Z-6 po 4B).
+- Przyczyna końca sesji bez nowego pola dziennika (format 2): `lot.rozbicie` bezpośrednio przed `sesja.koniec` w tym samym kroku; pole przyczyny i parametry kolizji w nagłówku – format 3 (4B).
+
+Opis etapu sprzed podziału (25.11.2026):
 - **Powierzchnia NMPT w modelu lotu:** kolizje na siatce 1 m (powierzchnia NMPT = NMT + NMPT − NMT); dron = kula o promieniu z wymiarów ze specyfikacji producenta z datą odczytu (**wymiarów nie ma w `bsp-4t.md` ani `bsp-mini4.md`** – „do uzupełnienia”, do czasu odczytu promień ILUSTRACYJNY); `src/sim/terrain.js` do `SIM_PATHS` (rewizja modelu się zmienia), reguła ścisła jak dla dmath zostaje.
 - **Zderzenie z obiektem** (komórka NMPT wyraźnie ponad NMT) = rozbicie i koniec lotu (zdarzenie w dzienniku); **teren:** poniżej progu prędkości – przyziemienie (także na stoku), powyżej – rozbicie; progi – ILUSTRACYJNE, do sprawdzenia przy P9; lądowanie bez zwalniania – znane ograniczenie do P9.
 - **Odległość od terenu** do limitu 120 m – z NMT (bez zmian).
@@ -129,6 +153,7 @@ Część P9 przeniesiona wcześniej (decyzja z 25.11.2026); zmienia stan symulac
 
 - Pliki rewizji modelu (`tools/model-revision.mjs`): `src/sim/core`, `src/sim/flightModel.js`, `src/sim/session.js`, `src/sim/zoom.js`, `src/profiles.js`, `src/input/gimbal.js`, `src/config.js`.
 - **Etapy 1–3 nie zmieniają żadnego z nich** – rewizja zostaje `fd3e0c7`, format dziennika 2, oba stałe dzienniki bez zmian (w etapie 3 lot w obszarze 1 zablokowany w `app.js`).
+- **Etap 4A (27.11.2026):** `SIM_PATHS` + `src/sim/terrain.js`, `src/areas/test-1x1-przeszkody.json` – nowa rewizja modelu; format dziennika nadal 2 (lot bez rozbicia daje te same skróty co przed 4A – oba dzienniki wzorcowe zgodne).
 - **Etap 4 zmienia model** (decyzja z 25.11.2026, zmiana decyzji 3a z 24.11.2026): `src/sim/terrain.js` wchodzi do `SIM_PATHS` (wcześniej P9, decyzja 12a), nowa rewizja modelu, **format dziennika 3** (suma kontrolna danych obszaru, rodzaj kontrolera, usunięcie `record` / `shutter` z `BUTTONS` – zmiana decyzji „format 3 w P13/P14”), nowy dziennik wzorcowy z Chrome (Z-6), odtworzenie lotu z obszaru 1 w Node. Reguła ścisła dla `terrain.js` (+ − × ÷, `Math.sqrt`, `Math.abs`, `Math.floor`, `Math.min`, `Math.max`) zostaje.
 - Przeliczenie WGS84 → EPSG:2180 i zbieżność południków – PROJ w narzędziu przygotowania (poza symulacją i poza aplikacją); w aplikacji tylko wynik (zasięg siatki w metrach) jako plik pochodny, nie zapis źródłowy.
 
@@ -176,7 +201,10 @@ Część P9 przeniesiona wcześniej (decyzja z 25.11.2026); zmienia stan symulac
 | Jakość JPEG ortofotomapy | 90 – ILUSTRACYJNE (decyzja 7 z 24.11.2026) |
 | Mgła 800–2500 m, zasięg kamery 4000 m, cienie ±250 m wokół drona | ILUSTRACYJNE (decyzja z 25.11.2026; `AREA_VIEW` w `scene.js`) |
 | Płaszczyzna za kwadratem | kolor ziemi (0x8a7f6a – ILUSTRACYJNE) na średniej wysokości krawędzi, przykryta mgłą (decyzja z 25.11.2026) |
-| Progi prędkości: przyziemienie / rozbicie; „wyraźnie ponad NMT” (komórka przeszkody); promień kuli drona | ILUSTRACYJNE, do sprawdzenia przy P9 (decyzja 2 i 3 z 25.11.2026); wymiary drona w `bsp-4t.md` / `bsp-mini4.md` – brak, „do uzupełnienia” |
+| Promień kuli drona | „Mini4” 0,2387 m (½ przekątnej 298 × 373 mm, rozłożony ze śmigłami); „4T” 0,3843 m (½ przekątnej 307,0 × 387,5 mm bez śmigieł + ½ · 10,8 in) – strony producenta, odczyt 27.11.2026 ([wiedza/bsp-mini4.md](wiedza/bsp-mini4.md), [wiedza/bsp-4t.md](wiedza/bsp-4t.md)); „4T + zestaw C5” – jak „4T” |
+| Próg uderzenia w teren (składowa wzdłuż normalnej) | największe opadanie profilu + 1 m/s: „Mini4” 6 m/s, „4T” 9 m/s – ILUSTRACYJNE do P9 (decyzja z 27.11.2026) |
+| Obiekt w rastrze (kolizje) | komórka 1 m z NMPT − NMT > 2 m = prostopadłościan od NMT do NMPT – ILUSTRACYJNE (decyzja z 27.11.2026); zderzenie = rozbicie przy każdej prędkości |
+| Tolerancja wypychania kuli z terenu | 1e-9 m – numeryczna, ILUSTRACYJNE (`PUSH_EPS`, `flightModel.js`) |
 | Blok piramidy `nearestTerrainDistance` | 16 × 16 komórek – ILUSTRACYJNE (decyzja 3b z 25.11.2026); budżet czasu zapytania – brak (zniesiony 25.11.2026) |
 | Wielkości plików | wyliczenie (punkt e) |
 

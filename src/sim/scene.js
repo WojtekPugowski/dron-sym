@@ -3,6 +3,7 @@
 // Układ: x = wschód, y = góra, z = południe (północ = −z). Jednostki: metry.
 import * as THREE from 'three';
 import { buildTerrainMesh } from './terrainMesh.js';
+import TEST_OBSTACLES from '../areas/test-1x1-przeszkody.json';
 
 export const TERRAIN_SIZE = 1000;
 export const ALT_LIMIT = 120;
@@ -33,12 +34,6 @@ const COLORS = {
   front: 0xff7a1a, // przód drona
   rear: 0x9aa3ad,
 };
-
-function rng(seed) {
-  // deterministyczny LCG – te same drzewa przy każdym uruchomieniu
-  let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-}
 
 function padTexture() {
   const c = document.createElement('canvas');
@@ -111,6 +106,10 @@ function buildTerrain(scene) {
   }
 }
 
+/**
+ * Przeszkody obszaru testowego z pliku danych src/areas/test-1x1-przeszkody.json – ten sam plik czyta model kolizji
+ * (src/sim/terrain.js, testAreaBoxes; P5 etap 4A, decyzja z 27.11.2026). Bryły i położenia jak w 1.0.0.
+ */
 function buildObstacles(scene) {
   const obstacles = [];
   const add = (mesh, kind) => {
@@ -119,51 +118,41 @@ function buildObstacles(scene) {
     scene.add(mesh);
     obstacles.push({ kind, mesh });
   };
-
-  // słupy (linia wzdłuż osi N–S, 40 m na zachód od startu)
-  const poleGeo = new THREE.CylinderGeometry(0.2, 0.3, 14, 10);
+  const KIND = { slup: 'pole', budynek: 'building', maszt: 'mast' };
   const poleMat = new THREE.MeshLambertMaterial({ color: COLORS.pole });
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(poleGeo, poleMat);
-    p.position.set(-40, 7, 20 - i * 45);
-    add(p, 'pole');
+  const geoCache = new Map();
+  for (const o of TEST_OBSTACLES.obiekty) {
+    const k = o.ksztalt;
+    let mesh;
+    if (k.typ === 'walec') {
+      const key = `${k.promienGora}|${k.promienDol}|${k.wysokosc}`;
+      if (!geoCache.has(key)) geoCache.set(key, new THREE.CylinderGeometry(k.promienGora, k.promienDol, k.wysokosc, o.rodzaj === 'maszt' ? 8 : 10));
+      mesh = new THREE.Mesh(geoCache.get(key), poleMat);
+      mesh.position.set(o.x, o.y0 + k.wysokosc / 2, o.z);
+    } else {
+      const color = o.id === 'budynek-dach' ? COLORS.roof : COLORS.building;
+      mesh = new THREE.Mesh(new THREE.BoxGeometry(k.x, k.y, k.z), new THREE.MeshLambertMaterial({ color }));
+      mesh.position.set(o.x, o.y0 + k.y / 2, o.z);
+    }
+    add(mesh, KIND[o.rodzaj] ?? o.rodzaj);
   }
 
-  // budynek
-  const b = new THREE.Mesh(new THREE.BoxGeometry(25, 18, 35), new THREE.MeshLambertMaterial({ color: COLORS.building }));
-  b.position.set(60, 9, -90);
-  add(b, 'building');
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(26, 0.6, 36), new THREE.MeshLambertMaterial({ color: COLORS.roof }));
-  roof.position.set(60, 18.3, -90);
-  add(roof, 'building');
-
-  // maszt
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.8, 60, 8), poleMat);
-  mast.position.set(-150, 30, -220);
-  add(mast, 'mast');
-
-  // drzewa (pień + korona, proste bryły)
-  const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 3, 8);
-  const crownGeo = new THREE.ConeGeometry(2.4, 6, 10);
+  // drzewa (pień + korona, proste bryły) – położenia i skale z pliku danych
+  const T = TEST_OBSTACLES.drzewo;
+  const trunkGeo = new THREE.CylinderGeometry(T.pien.promienGora, T.pien.promienDol, T.pien.wysokosc, 8);
+  const crownGeo = new THREE.ConeGeometry(T.korona.promien, T.korona.wysokosc, 10);
   const trunkMat = new THREE.MeshLambertMaterial({ color: COLORS.trunk });
   const crownMat = new THREE.MeshLambertMaterial({ color: COLORS.crown });
-  const r = rng(42);
-  let placed = 0;
-  while (placed < 24) {
-    const x = (r() - 0.5) * 400;
-    const z = (r() - 0.5) * 400 - 60;
-    if (Math.hypot(x, z) < 25) continue; // wolne miejsce wokół H
-    if (Math.abs(x - 60) < 20 && Math.abs(z + 90) < 25) continue; // nie w budynku
-    const s = 0.8 + r() * 0.7;
+  for (const d of TEST_OBSTACLES.drzewa) {
+    const s = d.skala;
     const t = new THREE.Mesh(trunkGeo, trunkMat);
-    t.position.set(x, 1.5 * s, z);
+    t.position.set(d.x, (T.pien.wysokosc / 2) * s, d.z);
     t.scale.setScalar(s);
     add(t, 'tree');
     const c = new THREE.Mesh(crownGeo, crownMat);
-    c.position.set(x, (3 + 3) * s, z);
+    c.position.set(d.x, (T.pien.wysokosc + T.korona.wysokosc / 2) * s, d.z);
     c.scale.setScalar(s);
     add(c, 'tree');
-    placed++;
   }
   return obstacles;
 }

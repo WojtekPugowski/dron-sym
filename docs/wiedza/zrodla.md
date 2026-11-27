@@ -25,11 +25,11 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 
 | Źródło | Rodzaj | Do czego | Stan na | Uwagi |
 |---|---|---|---|---|
-| Specyfikacja Mini 4 Pro | producent | [bsp-mini4.md](bsp-mini4.md) | 20.11.2026 | dane podane przez właściciela; link do uzupełnienia |
+| [Mini 4 Pro – specyfikacja](https://www.dji.com/mini-4-pro/specs) | producent | [bsp-mini4.md](bsp-mini4.md) – wymiary (kula kolizji, P5 etap 4A) | 27.11.2026 (odczyt wymiarów) | pozostałe dane podane przez właściciela 20.11.2026 – z tą stroną nie porównywane; strona bez danych śmigieł |
 | Specyfikacja Matrice 4T | producent | [bsp-4t.md](bsp-4t.md) | 20.11.2026 | dane podane przez właściciela; 21.11.2026 porównane ze stroną danych technicznych (niżej) – zgodne |
 | Aplikacja DJI Pilot 2 | producent | [bsp-4t.md](bsp-4t.md) – zakres gimbala | | do sprawdzenia (strona danych technicznych: zakres sterowalny +70°, limit programowy +35°) |
 | [DJI Matrice 4 Series User Manual, v1.0 2025.01](https://dl.djicdn.com/downloads/DJI_Matrice_4_Series/DJI_Matrice_4_Series_User_Manual-en.pdf) (PDF, 109 s., zmieniony 09.01.2025) | producent | [tryby-lotu.md](tryby-lotu.md), [komunikaty.md](komunikaty.md), [start-ladowanie.md](start-ladowanie.md), [bsp-4t.md](bsp-4t.md) – bateria, czujniki, gimbal, masa, [przepisy.md](przepisy.md) – klasa C2 | 21.11.2026 (odczyt) | nie zawiera danych technicznych – odsyła do strony specyfikacji (s. 93); nazwy modelu kontrolera w tekście brak; kombinacje drążków tylko na rysunkach (s. 22) |
-| [Matrice 4 Series – dane techniczne](https://enterprise.dji.com/matrice-4-series/specs) | producent | [bsp-4t.md](bsp-4t.md) – osiągi, masa, gimbal, kamery, bateria, czujniki, kontroler | 21.11.2026 (odczyt) | wskazana w instrukcji (s. 93); brak prędkości wg trybów; wymienia kontroler DJI RC Plus 2 Enterprise |
+| [Matrice 4 Series – dane techniczne](https://enterprise.dji.com/matrice-4-series/specs) | producent | [bsp-4t.md](bsp-4t.md) – osiągi, masa, gimbal, kamery, bateria, czujniki, kontroler | 21.11.2026 (odczyt) | wskazana w instrukcji (s. 93); brak prędkości wg trybów; wymienia kontroler DJI RC Plus 2 Enterprise; **27.11.2026 (odczyt): wymiary, rozstaw osi, rozmiar śmigła** – kula kolizji (P5 etap 4A) |
 | Instrukcja obsługi „Mini4” | producent | [tryby-lotu.md](tryby-lotu.md), [komunikaty.md](komunikaty.md) | | do uzupełnienia |
 
 ## Źródła wtórne
@@ -238,6 +238,14 @@ Uzupełnienie (zamknięcie etapu 1, 24.11.2026):
 |---|---|---|---|
 | Najbliższy punkt trójkąta w 3D – metoda obszarów Voronoia (wierzchołki, krawędzie, wnętrze; współrzędne barycentryczne) | C. Ericson, „Real-Time Collision Detection”, Morgan Kaufmann 2005, rozdz. 5.1.5 – wiedza ogólna, książki nie czytano w tej sesji; implementacja własna z opisu | `nearestTerrainDistance` – odległość do trójkątów NMT | 25.11.2026 |
 | Dolne ograniczenie odległości do bloku: odległość do prostopadłościanu [x] × [min h, max h] × [z] | geometria (wiedza ogólna) | piramida bloków 16 × 16 (ILUSTRACYJNE) i odrzucanie komórek | 25.11.2026 |
+
+### Kolizje – P5 etap 4A (`src/sim/terrain.js`, `src/sim/flightModel.js`, 27.11.2026)
+
+| Algorytm | Źródło opisu | Do czego | Stan na |
+|---|---|---|---|
+| Kula–prostopadłościan: najbliższy punkt bryły przez przycięcie współrzędnych środka (min / max), kontakt gdy odległość ≤ r | geometria (wiedza ogólna); implementacja własna | obiekty z rastra NMPT − NMT, przeszkody obszaru testowego | 27.11.2026 |
+| Kula–teren: najbliższy punkt trójkątów (jak wyżej, Ericson 5.1.5) w kwadracie 2r; normalna z odcinka środek – najbliższy punkt; wypchnięcie kuli na odległość r | geometria (wiedza ogólna); implementacja własna | kontakt z terenem, przyziemienie na stoku | 27.11.2026 |
+| Podkroki: n = floor(d / r) + 1 | własne | przelot przez cienkie przeszkody | 27.11.2026 |
 
 ### Matematyka deterministyczna (`src/sim/core/dmath.js`, 23.11.2026)
 

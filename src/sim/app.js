@@ -26,6 +26,7 @@ import {
   TEST_AREA_ID, MSG_IN_PREPARATION, areaOptions, areaLabel, isInPreparation, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing,
 } from './areaSelect.js';
 import { createTerrainConsole } from './terrainConsole.js';
+import { createTerrain, createAreaCollisionWorld } from './terrain.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 
@@ -104,9 +105,23 @@ function startSession() {
       gimbalMode: gimbalModeSetting(),
       withAccessories: !!settings.accessories,
       params: settings.params[profileId],
+      world: collisionWorld(),
     }),
     { savedAt: nowIso() },
   );
+}
+/**
+ * Świat kolizji (P5 etap 4A): obszar testowy – domyślny w rdzeniu (null); obszar z danych – teren, wyrównanie pod
+ * lądowiskiem, płaszczyzna za kwadratem i obiekty z NMPT − NMT (terrain.js), budowany raz na załadowane dane.
+ */
+let collisionCache = null;
+function collisionWorld() {
+  if (!areaData) return null;
+  if (collisionCache?.data !== areaData) {
+    const t = createTerrain({ layer: areaData.layers.nmt, nmt: areaData.nmt, obstacles: areaData.obstacles, obstaclesLayer: areaData.layers.obstacles });
+    collisionCache = { data: areaData, world: createAreaCollisionWorld(t, areaData.area.takeoffPoints[0]) };
+  }
+  return collisionCache.world;
 }
 const model = () => session.loop.model;
 
@@ -601,6 +616,9 @@ function frame(t) {
   const gimbal = session.gimbal;
   syncControls(); // przyciski i HUD pokazują stan z sesji najpóźniej po kroku, w którym zmiana obowiązuje
   if (session.canChangeExercise() === shownLocked) renderLocks(); // lot ↔ ziemia: blokada list
+  // rozbicie (P5 etap 4A): rdzeń zamknął sesję – dziennik już w session.logs, savedAt – metadana z tej strony;
+  // komunikat o rozbiciu w interfejsie – etap 4B (do tego czasu: dron zamrożony, wyjście przyciskiem resetu)
+  if (session.lastAutoFinished && session.lastAutoFinished.meta.savedAt === null) session.lastAutoFinished.meta.savedAt = nowIso();
   if (m.mode !== shownMode) {
     shownMode = m.mode;
     renderSpec(); // limity zmieniają się od następnego kroku po przełączeniu
