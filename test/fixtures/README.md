@@ -1,21 +1,14 @@
 # Dane wzorcowe testów
 
-**Stan na 27.11.2026 (P5 etap 4B – dziennik format 3).** Oba pliki są w formacie 2, który od formatu 3 jest odrzucany
-przy odtwarzaniu (`importLog`: „Dziennik w formacie 2 nie jest obsługiwany…”).
-
-**Zgodność modelu z kolizjami z dziennikami formatu 2 – potwierdzona w commicie `b4b4c2f` (P5 etap 4A, 27.11.2026):**
-`test/collisions.test.js` odtwarzał oba pliki z kolizjami bit w bit – `dziennik-p3-bez-zoomu.json` 114/114 próbek, skrót
-końcowy `277a2472`; `dziennik-chrome.json` 94/94 próbek, skrót końcowy `13eba456` (lot bez kontaktu z przeszkodą). W 4B
-porównania usunięte (format 3 odrzuca format 2; decyzja Wojtka z 27.11.2026).
+**Stan na 28.11.2026 (P5 etap 4 zamknięty).** `dziennik-chrome.json` – wzorzec w formacie 3 (Z-6 po zmianie modelu, Chrome);
+`dziennik-p3-bez-zoomu.json` – format 2, stały plik, służy do testu odrzucenia formatu 2 (`importLog`: „Dziennik w formacie 2 nie jest obsługiwany…”).
 
 ## `dziennik-chrome.json` – dziennik wzorcowy z Chrome
 
-- Lot nagrany w Chrome na macOS według kroku Z-6 z `docs/test-reczny.md` (profil „4T”, z ruchem zoomu i gimbala), format 2.
-  Wzorzec z 24.11.2026 (Wojtek): rewizja modelu `fd3e0c7`, ziarno 3959639262, 94 próbki, skrót końcowy `13eba456`,
-  gimbal 70°, powiększenie 20,275515172593096× (po odtworzeniu w Node identycznie).
-- **P5 etap 4B (27.11.2026): plik bez zmian do kroku Z-6.** `test/chrome-log.test.js` pomijany z ostrzeżeniem
-  „format 2 – czeka na nowy wzorzec Z-6 (dziennik formatu 3, docs/test-reczny.md)”. Po kroku Z-6 Wojtek nadpisze plik
-  dziennikiem formatu 3 (i zatwierdzi commitem).
+- **Aktualny wzorzec (Z-6, Wojtek, Chrome, 28.11.2026):** format 3, obszar testowy (`test-1x1`), profil „4T”, kontroler klawiatura, ziarno 1,
+  rewizja modelu `2d33b0d`, zapisano 2026-11-28T21:29:56.545Z, 21 183 kroki, 177 próbek, skrót końcowy `c9ad1f77`, przyczyna końca `reset`,
+  gimbal −3,3333333333333726°, powiększenie 9,624200288656894× (Chrome = Node). `test/chrome-log.test.js` – nie pominięty.
+- Poprzedni wzorzec (24.11.2026, format 2, rewizja `fd3e0c7`, 94 próbki, skrót `13eba456`) zastąpiony.
 - **Wzorzec Z-6 nagrywany w obszarze testowym** (scena 1×1 km, `areaId` `test-1x1`, `meta.areaSha256` = `null`): odtwarza się
   bez danych GUGiK, więc `npm test` porównuje go także na świeżym klonie (dane obszaru 1 są poza gitem). Odtworzenie lotu
   z obszaru 1 sprawdza osobno `test/replay-file.test.js` (`DZIENNIK=…`, krok P5-11) i `test/area1-flight.test.js` (pomijane bez plików).

@@ -356,6 +356,16 @@ Polecenie Wojtka z 27.11.2026 (etap 4B); realizacja – commit „P5 etap 4B: dz
 | 27.11.2026 | **Obszar 1 odblokowany:** `IN_PREPARATION` pusty (mechanizm oznaczenia na liście zostaje), etykieta „Przybysławice (obszar 1)”, blokada startu i komunikat „Obszar 1 w przygotowaniu – lot po etapie 4” usunięte; zostają: blokada zmiany obszaru w locie, pierwszeństwo `?obszar=` → `localStorage` → obszar testowy, napis źródła, blokada gazu na czas ładowania danych. | Kolizje z etapu 4A. | Wojtek, 27.11.2026 |
 | 27.11.2026 | **Odtworzenie w Node z obszaru 1:** `test/replay-file.test.js` – dane przez `loadAreaData` z odczytem plików `public/obszary/<id>/` (te same kontrole co w przeglądarce), SHA-256 wobec `meta.areaSha256` (niezgodność – odrzucenie: `areaShaMismatch`), świat kolizji `collisionWorldOf` (wspólny z `app.js`); brak plików – pominięcie z komunikatem. Przy odtwarzaniu: **ostrzeżenie** (nie błąd), gdy `meta.collision` różni się od bieżącego profilu. | Odtworzenie tym samym kodem co w aplikacji. | Wojtek (zakres); ostrzeżenie o `collision` – Claude Code |
 
+## 28.11.2026 – P5 etap 4: zamknięcie testu ręcznego
+
+Test ręczny Wojtka (Chrome, 28.11.2026): P5-7…P5-11 i Z-6 OK – szczegóły w [test-reczny.md](../test-reczny.md). Rewizja modelu bez zmian (`2d33b0d`).
+
+| Data | Decyzja |
+|---|---|
+| 28.11.2026 | **(1) Kontakt z łagodnym stokiem przy dużej prędkości poziomej bez rozbicia** – znane ograniczenie do P9: liczy się tylko składowa wzdłuż normalnej. Zadanie w P9 ([architektura-fizyki.md](../architektura-fizyki.md)): warunek na prędkość poziomą (styczną) przy kontakcie, próg ILUSTRACYJNY, przypadek testowy – P5-10a z zawisu 1,5 m AGL. |
+| 28.11.2026 | **(2) Wartość kontrolera `scenariusz`** – dodać przy najbliższej zmianie formatu dziennika (lista `CONTROLLERS` w `src/sim/core/flightLog.js`). **Otwarta pozycja na kolejny format.** |
+| 28.11.2026 | **(3) Napis „Scenariusz: …”** – tłumaczenie zatwierdzone (Wojtek, 28.11.2026), [komunikaty.md](komunikaty.md). |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

@@ -233,13 +233,17 @@ describe('SIM_PATHS od etapu 4A (moduły etapu 3B poza listą)', () => {
     expect(SIM_PATHS).not.toContain('src/sim/areaSelect.js');
     expect(SIM_PATHS).not.toContain('src/sim/terrainConsole.js');
   });
-  it('nowa rewizja modelu (≠ fd3e0c7); dziennik wzorcowy z Chrome – format 2 z rewizji fd3e0c7, pomijany do kroku Z-6', () => {
+  it('nowa rewizja modelu (≠ fd3e0c7, bez -dirty); wzorzec z Chrome po Z-6 – format 3, bieżąca rewizja, obszar test-1x1, koniec „reset”', () => {
     expect(MODEL_REVISION).not.toBe('fd3e0c7');
+    expect(MODEL_REVISION).not.toMatch(/-dirty$/);
     expect(existsSync(FIXTURE)).toBe(true);
-    const raw = JSON.parse(read(FIXTURE)); // importLog odrzuca format 2
-    expect(raw.meta.modelRevision).toBe('fd3e0c7');
-    expect(raw.format).toBe(2);
+    const raw = JSON.parse(read(FIXTURE));
     expect(LOG_FORMAT).toBe(3);
+    expect(raw.format).toBe(LOG_FORMAT);
+    expect(raw.meta.modelRevision).toBe(MODEL_REVISION);
+    expect(raw.meta.modelRevision).not.toBe('fd3e0c7');
+    expect(raw.meta.exercise.areaId).toBe('test-1x1');
+    expect(raw.end.przyczyna).toBe('reset');
   });
 });
 
