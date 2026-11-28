@@ -1,3 +1,5 @@
+// P5 (28.11.2026): scenariusze lotu z konsoli (__sim.scenariusz – src/scenarios/, poza SIM_PATHS): w trakcie scenariusza
+// drążki i przełącznik z urządzeń pomijane (wejście z autopilotu scenariusza), gimbal, zoom i kamery – działają.
 // P5 etap 4B: obszar 1 odblokowany (kolizje), komunikat o rozbiciu (src/sim/crashNotice.js), dziennik format 3 – rodzaj
 // kontrolera (CONTROLLER_OF_SOURCE), sumy SHA-256 siatek obszaru, przyczyna końca sesji.
 // P5 etap 3B: lista „Obszar”, napis źródła danych, komunikaty obszaru, areaId w dzienniku (src/sim/areaSelect.js).
@@ -31,6 +33,10 @@ import { createTerrainConsole } from './terrainConsole.js';
 import { crashMessage } from './crashNotice.js';
 import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
+import { FixedStepClock } from './core/clock.js';
+import { PHYS_HZ, MAX_FRAME_DT } from './flightModel.js';
+import { ScenarioRun } from '../scenarios/autopilot.js';
+import { findScenario, scenarioList } from '../scenarios/p5.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -96,11 +102,15 @@ const nowIso = () => new Date().toISOString(); // savedAt – metadana poza symu
 // Obszar (P5 etap 3B): `areaId` trafia do session.start przez `...o` → meta.exercise.areaId w dzienniku (bez zmian w session.js).
 const session = new FlightSession({ profiles: PROFILES });
 let areaId = TEST_AREA_ID; // ustawiany niżej, po wyborze i załadowaniu obszaru
+/** Trwający scenariusz lotu (__sim.scenariusz): { scn, run, resolve, clock } albo null. */
+let scenario = null;
+let scenarioStarting = false; // nowa sesja na start scenariusza – bez przerywania go
 /**
  * Nowa sesja; poprzednia (jeśli trwa) zamykana z przyczyną `przyczyna` (END_REASONS: 'reset' – przycisk,
  * 'zmiana-ustawien' – profil, kategoria, obszar). Format 3: rodzaj kontrolera i sumy SHA-256 siatek obszaru w nagłówku.
  */
 function startSession(przyczyna = 'reset') {
+  if (scenario && !scenarioStarting) abortScenario(przyczyna === 'reset' ? 'Reset' : 'zmiana ćwiczenia (profil, kategoria albo obszar)');
   session.start(
     sessionStartOptions({
       profileId,
@@ -450,7 +460,7 @@ function showFResult(r) {
     renderModeButtons();
   }
 }
-for (const b of $('fpos').children) b.addEventListener('click', () => showFResult(session.setFPosition(b.dataset.fpos)));
+for (const b of $('fpos').children) b.addEventListener('click', () => { if (!scenario) showFResult(session.setFPosition(b.dataset.fpos)); });
 
 function renderSpec() {
   const p = PROFILES[profileId];
@@ -480,9 +490,12 @@ function renderSpec() {
 // (createSimActions) – te same polecenia pętli i te same reguły, więc odtwarzają się z dziennika (P4 etap 2).
 // Przyciski odświeża pętla po kroku, w którym zmiana obowiązuje (frame → syncControls).
 const actions = createSimActions({ session, getModes: () => PROFILES[profileId].modes, nextCamera, onFResult: showFResult });
-const { setSwitch } = actions;
-const toggleFPosition = actions.fPosition;
-const switchAt = (i) => actions[`switch${i + 1}`];
+// W trakcie scenariusza przełącznik i pozycję F ustawia tylko scenariusz (tymi samymi wywołaniami – actions.setSwitch).
+const unlessScenario = (f) => (...a) => { if (!scenario) f(...a); };
+const setSwitch = unlessScenario(actions.setSwitch);
+const toggleFPosition = unlessScenario(actions.fPosition);
+const switchAt = (i) => unlessScenario(actions[`switch${i + 1}`]);
+const cameraOnlyActions = { camera: actions.camera }; // pad w trakcie scenariusza – tylko kamera
 for (const b of $('modes').children) b.addEventListener('click', () => setSwitch(b.dataset.mode));
 
 function renderCamera() {
@@ -591,6 +604,109 @@ addEventListener(
 // Po zmianie listy (select) oddaj fokus scenie, żeby klawisze sterowały dronem.
 for (const s of document.querySelectorAll('select')) s.addEventListener('change', () => s.blur());
 
+// ---------- scenariusze lotu (konsola: __sim.scenariusz) ----------
+// Scenariusz (src/scenarios/p5.js) startuje tylko na ziemi, w wymaganym obszarze i profilu, w NOWEJ sesji (jak Reset –
+// krok 0, przełącznik w N, ziarno z adresu ?seed=…), więc przy ?seed=1 skrót końcowy = skrót z npm test
+// (test/scenarios-p5.test.js), o ile gimbal i zoom nie były ruszane (osie gimbala i zoomu są w ramce wejścia i w skrócie
+// stanu). Lot w czasie rzeczywistym: krok 120 Hz z akumulatora pętli; jeden krok = jedna ramka wejścia scenariusza.
+// Przełącznik – actions.setSwitch (te same wywołania co klawisze 1 / 2 / 3). Dziennik: zwykłe `inputs` i `settings`.
+const scenarioLabelEl = $('scenario-label');
+const SCENARIO_STATES = { zakonczony: 'zakończony', blad: 'błąd', przerwany: 'przerwany' };
+/** Nazwa ustawień do komunikatu (lista profili). */
+const profileLabelOf = (id) => PROFILES[id]?.label ?? id;
+
+/** Przyczyna odmowy uruchomienia (po polsku, z tym, co wybrać) albo null. */
+function scenarioRefusal(scn, id) {
+  const ids = scenarioList().map((s) => s.id).join(', ');
+  if (!scn) return `Nieznany scenariusz „${id}” – dostępne: ${ids} (opis: __sim.scenariusz.lista()).`;
+  if (scenario) return `Scenariusz ${scenario.scn.id} już trwa – przerwij go: __sim.scenariusz.przerwij() albo przyciskiem „Reset na punkt startu”.`;
+  if (areaLoading) return `Trwa ładowanie obszaru – uruchom scenariusz ${scn.id} po załadowaniu.`;
+  if (areaId !== scn.obszar || !areaData) {
+    return `Scenariusz ${scn.id} wymaga obszaru „${areaLabel(scn.obszar)}” – wybierz go z listy „Obszar” (teraz: „${areaLabel(areaId)}”), potem uruchom ponownie.`;
+  }
+  if (profileId !== scn.profil) {
+    return `Scenariusz ${scn.id} wymaga profilu „${profileLabelOf(scn.profil)}” – wybierz go z listy „Profil” (teraz: „${profileLabelOf(profileId)}”), potem uruchom ponownie.`;
+  }
+  if (session.running && !model().landed) return `Scenariusz ${scn.id} uruchomisz tylko na ziemi przed startem – wyląduj albo naciśnij „Reset na punkt startu”.`;
+  return null;
+}
+
+/** Wynik do console.table: jedna para pole – wartość w wierszu (obiekty jako JSON). */
+const tableOf = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, { 'wartość': v !== null && typeof v === 'object' ? JSON.stringify(v) : v }]));
+
+/** Krótka linia wyniku: stan, najważniejsze pola, skrót końcowy i ziarno. */
+function scenarioLine(r) {
+  const skip = new Set(['scenariusz', 'stan', 'blad', 'ziarno', 'krokow', 'skrotKoncowy']);
+  const fields = Object.entries(r).filter(([k]) => !skip.has(k)).map(([k, v]) => `${k}: ${v !== null && typeof v === 'object' ? JSON.stringify(v) : v}`);
+  const head = `Scenariusz ${r.scenariusz}: ${SCENARIO_STATES[r.stan] ?? r.stan}${r.blad ? ` (${r.blad})` : ''}`;
+  return `${head} – ${[...fields, `skrót końcowy ${r.skrotKoncowy}`, `ziarno ${r.ziarno}`, `kroków ${r.krokow}`].join('; ')}`;
+}
+
+function endScenario() {
+  const s = scenario;
+  scenario = null;
+  scenarioLabelEl.hidden = true;
+  renderModeButtons();
+  renderLocks();
+  const r = s.run.result;
+  console.table(tableOf(r));
+  (r.stan === 'zakonczony' ? console.info : console.warn)(scenarioLine(r));
+  s.resolve(r);
+}
+
+/** Przerwanie: __sim.scenariusz.przerwij(), Reset, zmiana ćwiczenia, zamknięcie karty. */
+function abortScenario(why = '__sim.scenariusz.przerwij()') {
+  if (!scenario) return null;
+  const r = scenario.run.abort(why);
+  endScenario();
+  return r;
+}
+
+/** Krok(i) scenariusza w klatce: sesja trwa – akumulator pętli (120 Hz); po rozbiciu – własny (model zamrożony). */
+function stepScenario(dt, input) {
+  const run = scenario.run;
+  const extra = { gimbal: input.gimbal, zoom: input.zoom };
+  const n = session.running ? session.loop.clock.advance(dt) : scenario.clock.advance(dt);
+  for (let i = 0; i < n && run.step(extra); i++);
+  if (run.done) endScenario();
+}
+
+function startScenario(id) {
+  const scn = findScenario(id);
+  const refusal = scenarioRefusal(scn, id);
+  if (refusal) {
+    console.warn(refusal);
+    return Promise.resolve({ scenariusz: scn?.id ?? String(id), stan: 'odrzucony', blad: refusal });
+  }
+  if (fixedSeed !== 1) console.warn(`Ziarno ${fixedSeed ?? 'losowe'} (nie 1) – skrót końcowy nie będzie porównywalny z wypisanym przez npm test; adres z ziarnem: ${location.origin}/?seed=1`);
+  if (settings.accessories || Object.keys(settings.params[profileId] ?? {}).length) {
+    console.warn('Zmienione parametry albo akcesoria – wynik i skrót końcowy mogą się różnić od npm test (przywróć parametry domyślne i wyłącz akcesoria).');
+  }
+  scenarioStarting = true;
+  try {
+    startSession('reset'); // nowa sesja na punkcie startu (krok 0, przełącznik w N)
+  } finally {
+    scenarioStarting = false;
+  }
+  rig.snap();
+  const run = new ScenarioRun(scn, { session, world: collisionWorld(), teren: terrainConsole, setSwitch: actions.setSwitch });
+  scenarioLabelEl.textContent = `Scenariusz: ${scn.id}`;
+  scenarioLabelEl.hidden = false;
+  console.info(`Scenariusz ${scn.id} (${scn.krok}): ${scn.opis}. Oczekiwane: ${scn.oczekiwane}. Ziarno ${session.loop.rng.seed}.`);
+  return new Promise((resolve) => {
+    scenario = { scn, run, resolve, clock: new FixedStepClock({ hz: PHYS_HZ, maxFrameDt: MAX_FRAME_DT }) };
+    renderModeButtons();
+    renderLocks();
+  });
+}
+
+/** __sim.terrain – zapytania o teren (obszar z danych), tworzone przy pierwszym użyciu. */
+function terrainConsole() {
+  if (!areaData) return null;
+  terrainCache ??= createTerrainConsole(areaData, () => model().pos);
+  return terrainCache;
+}
+
 // ---------- pętla ----------
 // Wejście czytane raz na klatkę; akumulator i limit nadrabiania (MAX_FRAME_DT = 0,25 s → maks. 30 kroków)
 // w FixedStepClock pętli; w każdym kroku stepTick, potem gimbal z tą samą ramką (session.js).
@@ -612,7 +728,7 @@ function frame(t) {
   const device = flightBlocked() && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
   if (sourceName === 'gamepad' && !padPanel.blocksPad) {
     const pad = sources.gamepad;
-    runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), actions);
+    runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), scenario ? cameraOnlyActions : actions);
   } else {
     padActions.reset();
   }
@@ -620,7 +736,8 @@ function frame(t) {
   // Zoom: urządzenie (pad), klawisze Z / X i przyciski ekranowe „+” / „−” – przy każdym źródle wejścia
   // (RC-N1: tylko ekran i klawiatura); wygrywa wartość większa co do modułu (combine.js).
   const auxZoom = combineInputs({ zoom: sources.keyboard.getState().zoom }, { zoom: screenZoom }).zoom;
-  session.advance(dt, combineInputs(device, { zoom: auxZoom }));
+  if (scenario) stepScenario(dt, combineInputs(device, { zoom: auxZoom })); // drążki z urządzenia pomijane; gimbal i zoom – z urządzenia
+  else session.advance(dt, combineInputs(device, { zoom: auxZoom }));
   const m = model();
   const gimbal = session.gimbal;
   syncControls(); // przyciski i HUD pokazują stan z sesji najpóźniej po kroku, w którym zmiana obowiązuje
@@ -677,7 +794,10 @@ requestAnimationFrame(frame);
 
 // Zamknięcie karty: zamknij sesję (dziennik zostaje w pamięci tylko do rozładowania strony).
 // Powrót z pamięci podręcznej przeglądarki (bfcache) – nowa sesja.
-addEventListener('pagehide', () => session.finish({ savedAt: nowIso(), przyczyna: 'zamkniecie-karty' }));
+addEventListener('pagehide', () => {
+  abortScenario('zamknięcie karty');
+  session.finish({ savedAt: nowIso(), przyczyna: 'zamkniecie-karty' });
+});
 addEventListener('pageshow', (e) => {
   if (e.persisted && !session.running) {
     startSession();
@@ -701,9 +821,22 @@ window.__sim = {
    * highestObstacleWithin(R, x?, z?). Tworzone przy pierwszym użyciu (kilkadziesiąt ms).
    */
   get terrain() {
-    if (!areaData) return null;
-    terrainCache ??= createTerrainConsole(areaData, () => model().pos);
-    return terrainCache;
+    return terrainConsole();
   },
+  /**
+   * Scenariusze lotu do testu ręcznego P5-7…P5-10 (src/scenarios/p5.js): lista() – identyfikatory, opis, wymagany obszar
+   * i profil; uruchom(id) – tylko na ziemi, w wymaganym obszarze i profilu (nowa sesja jak Reset), zwraca Promise
+   * z wynikiem; przerwij() – też przyciskiem Reset. W trakcie: drążki i przełącznik z urządzeń pomijane.
+   */
+  scenariusz: Object.freeze({
+    lista: () => {
+      const l = scenarioList();
+      console.table(Object.fromEntries(l.map((s) => [s.id, { krok: s.krok, obszar: areaLabel(s.obszar), profil: profileLabelOf(s.profil), opis: s.opis }])));
+      return l;
+    },
+    uruchom: (id) => startScenario(id),
+    przerwij: () => abortScenario(),
+    get trwa() { return scenario ? { id: scenario.scn.id, faza: scenario.run.phaseName } : null; },
+  }),
   session, rig, sources,
 };

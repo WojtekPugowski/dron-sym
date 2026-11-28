@@ -152,3 +152,7 @@ body.panel-collapsed #area-messages { right: 16px; }
 #area-source { position: fixed; left: 16px; bottom: 8px; width: fit-content; max-width: calc(100vw - 332px); z-index: 1; padding: 2px 8px; border-radius: 4px; background: var(--hud-bg); color: rgba(255, 255, 255, 0.92); font-size: 11.5px; line-height: 1.35; text-shadow: 0 1px 2px var(--hud-shadow); pointer-events: none; transition: max-width 0.2s; }
 body.panel-collapsed #area-source { max-width: calc(100vw - 32px); }
 #area-source:empty { display: none; }
+/* Napis „Scenariusz: …” (scenariusz lotu z konsoli): lewy górny róg, poza kursem i kompasem (środek u góry), ostrzeżeniem
+   o wysokości (60 px) i komunikatami obszaru (112 px, środek). */
+#scenario-label { position: fixed; top: 14px; left: 16px; z-index: 5; padding: 4px 10px; border-radius: 4px; background: rgba(20, 60, 120, 0.85); color: #fff; font-size: 12.5px; font-weight: 600; pointer-events: none; }
+#scenario-label[hidden] { display: none; }
