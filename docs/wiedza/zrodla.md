@@ -2,7 +2,7 @@
 
 **Cel pliku:** lista źródeł wiedzy używanych w projekcie, z rodzajem źródła. Hierarchia (z `CLAUDE.md`): przepis → ULC/PAŻP → producent → źródło wtórne.
 
-**Stan na 24.11.2026.**
+**Stan na 05.12.2026** (przepisy STS-01 i materiał szkoleniowy; pozostałe – stan z 24.11.2026).
 
 Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, specyfikacja, aplikacja producenta; **źródło wtórne** – opracowania i projekty osób trzecich.
 
@@ -19,6 +19,7 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 | [Załącznik do 2019/947 – polska kopia (geoforum.pl)](https://motorola-global-portal-de.geoforum.pl/upload/files/pliki/ke-uav-zalacznik.pdf) | źródło wtórne (kopia załącznika) | [przepisy.md](przepisy.md) – polskie brzmienie UAS.OPEN.010 pkt 3 | 22.11.2026 – odczyt w czacie projektu (Claude w claude.ai, nie w sesji Claude Code), fragmenty wyników wyszukiwania | potwierdzone w kopiach tekstu; EUR-Lex PL – do potwierdzenia |
 | [Transportstyrelsen – „Close to or above obstacle”](https://transportstyrelsen.se/en/aviation/aircraft/drones-unmanned-aircraft/guide-to-uas-operations-in-sweden/close-to-or-above-obstacle) | urząd lotnictwa (Szwecja) | [przepisy.md](przepisy.md) – UAS.OPEN.010 pkt 3: „taller than 105 metres”, „at the request” | 22.11.2026 – odczyt w czacie projektu (Claude w claude.ai, nie w sesji Claude Code), fragmenty wyników wyszukiwania | potwierdzone w kopiach tekstu; EUR-Lex PL – do potwierdzenia |
 | [Załącznik do 2019/947, część A – kopia UK (wersja z 24.05.2019)](https://legislation.gov.uk/eur/2019/947/annex/part/A/2019-05-24/data.pdf) | przepis – kopia UK (źródło wtórne wobec EUR-Lex) | [przepisy.md](przepisy.md) – UAS.OPEN.010 pkt 3 | 22.11.2026 – odczyt w czacie projektu (Claude w claude.ai, nie w sesji Claude Code), fragmenty wyników wyszukiwania | potwierdzone w kopiach tekstu; EUR-Lex PL – do potwierdzenia |
+| [EASA – Easy Access Rules for UAS, strona ze STS-01](https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-unmanned-aircraft-systems?page=8) | EASA (zestawienie tekstu przepisów) | [przepisy.md](przepisy.md) – STS-01: < 5 m/s, 120 m | 05.12.2026 – wartości z czatu projektu; w sesji Claude Code dosłownego tekstu nie odczytano | rewizja na stronie: „June 2026”; do potwierdzenia w EUR-Lex |
 | Przepisy krajowe, ULC, PAŻP, pozostałe AMC/GM EASA | przepis / ULC/PAŻP | [przepisy.md](przepisy.md) | | do uzupełnienia |
 
 ## Producent
@@ -53,6 +54,12 @@ Z obu repozytoriów wzięto wyłącznie informacje o protokole i parametry; kod 
 | <https://dji-tpi.com.pl/aktualnosci/jakie-sa-kluczowe-funkcje-serii-dji-matrice-4/> | źródło wtórne | dystrybutor |
 | <https://flystore.pl/pl/p/file/8239aadfab1d82c1f173e13f95f7917e/Instrukcja-bezpieczenstwa-DJI-Matrice-4TD.pdf> | producent (kopia u sprzedawcy) | dotyczy **Matrice 4TD** – inny model |
 | Oferta megadron.pl – zestaw C5 do Matrice 4 (spadochron Flying Eye, +185 g, klasa C5) | źródło wtórne | dane przekazane przez właściciela 21.11.2026; strony nie czytano; link do uzupełnienia; potrzebna dokumentacja producenta spadochronu |
+
+## Materiał szkoleniowy
+
+| Źródło | Rodzaj | Do czego | Stan na | Uwagi |
+|---|---|---|---|---|
+| „Manewry do szkolenia STS-01.docx” – 10 manewrów, 6 kryteriów, 8 schematów | materiał właściciela (nie jest przepisem) | [cwiczenia-sts01.md](cwiczenia-sts01.md), P17 | 05.12.2026 (odczyt) | poza repozytorium; autor i data opracowania – do uzupełnienia |
 
 ## Dane przestrzenne
 

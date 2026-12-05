@@ -2,7 +2,7 @@
 
 **Cel pliku:** każda wartość prawna używana w symulatorze z podstawą prawną (akt, artykuł/punkt) i datą stanu prawnego. Zakres szkoleniowy symulatora: A1, A2, A3, STS-01 (STS-02 – przyszły moduł, decyzja z 21.11.2026).
 
-**Stan na 22.11.2026.** Szkielet – wyłącznie odwołania; wartości i podstawy do uzupełnienia z tekstu przepisów (nie z pamięci).
+**Stan na 05.12.2026** (STS-01: dwie wartości; reszta – stan z 22.11.2026). Szkielet – wyłącznie odwołania; wartości i podstawy do uzupełnienia z tekstu przepisów (nie z pamięci).
 
 ## Wartości używane w symulatorze
 
@@ -80,8 +80,17 @@ Zasada symulatora (decyzja z 21.11.2026): dron **nie wymusza przepisów**; kateg
 | A1 | do uzupełnienia | do uzupełnienia | |
 | A2 | do uzupełnienia | do uzupełnienia | |
 | A3 | do uzupełnienia | do uzupełnienia | |
-| STS-01 | do uzupełnienia | do uzupełnienia | |
+| STS-01 | prędkość względem ziemi **< 5 m/s** dla BSP bez uwięzi; **maks. 120 m** od najbliższego punktu powierzchni ziemi – sekcja „STS-01” niżej; pozostałe wymagania – do uzupełnienia | rozp. wyk. (UE) 2019/947, dodatek 1: UAS.STS-01.020(1), UAS.STS-01.010(1) | 05.12.2026 |
 | STS-02 | poza zakresem (przyszły moduł) | | |
+
+## STS-01 – wartości używane w P17
+
+| Wartość | Podstawa | Użycie w symulatorze | Stan prawny na |
+|---|---|---|---|
+| prędkość względem ziemi **mniejsza niż 5 m/s** – BSP bez uwięzi | rozp. wyk. (UE) 2019/947, dodatek 1, UAS.STS-01.020(1) | ocena P17, kryterium 6, tylko w kategorii szczególnej (tylko pomiar) | 05.12.2026 |
+| **maksymalnie 120 m** od najbliższego punktu powierzchni ziemi | jw., UAS.STS-01.010(1) | ocena P17, kryterium 6 (tylko pomiar) | 05.12.2026 |
+
+**Status odczytu: z czatu projektu, nie zweryfikowany dosłownie.** Odczyt asystenta w czacie projektu 05.12.2026, ze źródła: EASA Easy Access Rules for Unmanned Aircraft Systems, <https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-unmanned-aircraft-systems?page=8>. Próba weryfikacji w sesji Claude Code 05.12.2026: strona (nagłówek „Revision from June 2026”) zawiera spis treści STS-01; strony punktów dały tylko streszczenie narzędzia, nie dosłowny tekst (streszczenie zgodne z obiema wartościami; limit prędkości wskazuje w lit. d punktu UAS.STS-01.020(1)); EUR-Lex – pusta odpowiedź (HTTP 202). Do potwierdzenia w EUR-Lex. Pozostałych wymagań STS-01 nie wpisano.
 
 ## Akty prawne do przeanalizowania
 

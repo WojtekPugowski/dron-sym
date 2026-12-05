@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 24.11.2026.**
+**Stan na 05.12.2026.**
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -347,10 +347,10 @@ Polecenie Wojtka z 27.11.2026 (etap 4B); realizacja – commit „P5 etap 4B: dz
 |---|---|---|---|
 | 27.11.2026 | **„Propeller Size: 10.8 in” = średnica śmigła** (konwencja, nie dosłownie ze strony); promień kuli „4T” bez zmian 0,3843 m – zawyżony (obrys ramion + pełny promień śmigła), po stronie bezpiecznej. Adnotacja w [bsp-4t.md](bsp-4t.md). | Odpowiedź na pytanie z 4A. | Wojtek, 27.11.2026 |
 | 27.11.2026 | **Dziennik format 3** (każda zmiana formatu = nowy numer): `meta.areaSha256` – SHA-256 siatek NMT 1 m i NMPT − NMT 1 m obszaru, liczone raz przy ładowaniu (`crypto.subtle.digest`; w Node to samo API), obszar testowy – `null`; `meta.collision` { `promienKuliM`, `progTerenuMs` }; `meta.controller`; `end.przyczyna`; `BUTTONS` bez `record` / `shutter`; formaty 1 i 2 odrzucane z komunikatem. | Odtworzenie wiąże lot z danymi terenu i parametrami kolizji. | Wojtek, 27.11.2026 (zakres); nazwy pól – Claude Code |
-| 27.11.2026 | **Nazwy pól:** `meta.areaSha256` = { `nmt`, `obstacles` } (klucze jak w `loadAreaData` – `nmt`, `obstacles`); ortofotomapa bez sumy w dzienniku (tylko obraz, nie model; przy ładowaniu – kontrola rozmiaru jak dotąd). | Spójność z loaderem; model zależy tylko od siatek. | Claude Code (do potwierdzenia) |
+| 27.11.2026 | **Nazwy pól:** `meta.areaSha256` = { `nmt`, `obstacles` } (klucze jak w `loadAreaData` – `nmt`, `obstacles`); ortofotomapa bez sumy w dzienniku (tylko obraz, nie model; przy ładowaniu – kontrola rozmiaru jak dotąd). | Spójność z loaderem; model zależy tylko od siatek. | Claude Code; potwierdzone przez Wojtka 05.12.2026 |
 | 27.11.2026 | **Niezgodna suma SHA-256 przy ładowaniu = jak brak plików:** wyjątek `AreaDataError` → komunikat „Nie wczytano obszaru…” (przyczyna „Niezgodna suma SHA-256 pliku danych obszaru…”) i powrót na obszar testowy. Kolejność sprawdzania stała – najpierw NMT, potem NMPT − NMT (sumy liczone równolegle; wcześniej komunikat zależał od tego, która policzy się pierwsza – wykryte w teście). | Dane niezgodne z opisem nie mogą trafić do modelu. | Wojtek (zasada); kolejność – Claude Code |
 | 27.11.2026 | **Rodzaj kontrolera:** `'klawiatura'` \| `'pad'` \| `'pilot-usb'` – jeden identyfikator na każde źródło wejścia w `app.js` (`keyboard`, `gamepad`, `rc`; mapowanie `CONTROLLER_OF_SOURCE` w `session.js`); bez nazw producenta i bez `gamepad.id` (jak w interfejsie: „pilot USB”, „klawiatura”); „pad” – nazwa z `CLAUDE.md` i `padUi.js`. DJI RC Plus 2 – bez identyfikatora (brak obsługi; dopisać przy obsłudze). Zmiana źródła w trakcie sesji – wpis `settings` (`controller`, od następnego kroku) i zdarzenie `ustawienia.zmiana` { klucz `'kontroler'`, stara, nowa } – jak inne ustawienia (zdarzenie zmienia `seq`, więc skróty; odtwarzanie odtwarza je z `settings`). | Identyfikatory z kodu; ten sam wzór co tryb gimbala. | Wojtek (zasada); identyfikatory i zdarzenie – Claude Code |
-| 27.11.2026 | **Przyczyny końca sesji:** `'reset'` (przycisk „Reset na punkt startu”; domyślna w `finish()`), `'rozbicie'` (krok rozbicia – zgodna z `lot.rozbicie` w tym samym kroku), `'zmiana-ustawien'` (profil, kategoria, obszar – nowa sesja), **`'zamkniecie-karty'`** (dodatkowa – `pagehide` w `app.js` zamyka sesję; tej drogi nie było w przykładach polecenia). Przyczyna także w danych `sesja.koniec` { tick, przyczyna }. | Wszystkie drogi końca sesji w kodzie. | Wojtek (przykłady); `'zamkniecie-karty'` – Claude Code (do potwierdzenia) |
+| 27.11.2026 | **Przyczyny końca sesji:** `'reset'` (przycisk „Reset na punkt startu”; domyślna w `finish()`), `'rozbicie'` (krok rozbicia – zgodna z `lot.rozbicie` w tym samym kroku), `'zmiana-ustawien'` (profil, kategoria, obszar – nowa sesja), **`'zamkniecie-karty'`** (dodatkowa – `pagehide` w `app.js` zamyka sesję; tej drogi nie było w przykładach polecenia). Przyczyna także w danych `sesja.koniec` { tick, przyczyna }. | Wszystkie drogi końca sesji w kodzie. | Wojtek (przykłady); `'zamkniecie-karty'` – Claude Code; potwierdzone przez Wojtka 05.12.2026 |
 | 27.11.2026 | **Dzienniki wzorcowe:** `dziennik-p3-bez-zoomu.json` bez zmian – test odrzucenia formatu 2; `dziennik-chrome.json` bez zmian do Z-6, `test/chrome-log.test.js` pomijany z ostrzeżeniem „format 2 – czeka na nowy wzorzec Z-6”; porównania skrótów z dziennikami formatu 2 usunięte z `test/collisions.test.js` (zgodność potwierdzona w `b4b4c2f`: p3 114/114 `277a2472`, chrome 94/94 `13eba456`); **wzorzec Z-6 nagrywany w obszarze testowym** (działa bez danych GUGiK). | Format 3 odrzuca format 2. | Wojtek, 27.11.2026 |
 | 27.11.2026 | **Komunikat o rozbiciu** (decyzja 8, część interfejsu): własny symulatora, tłumaczenie robocze ([komunikaty.md](komunikaty.md)) – „Rozbicie – zderzenie z przeszkodą. Lot zakończony – naciśnij Reset.” / „Rozbicie – uderzenie w teren (X,X m/s). Lot zakończony – naciśnij Reset.” (składowa wzdłuż normalnej, przecinek dziesiętny); w miejscu komunikatów obszaru (`area-notice`, pod kursem i kompasem) do resetu; model zamrożony, wyjście resetem albo zmianą profilu, kategorii lub obszaru (nowa sesja). | Pilot widzi, dlaczego dron nie reaguje. | Wojtek, 27.11.2026 (treść robocza – do zatwierdzenia) |
 | 27.11.2026 | **Obszar 1 odblokowany:** `IN_PREPARATION` pusty (mechanizm oznaczenia na liście zostaje), etykieta „Przybysławice (obszar 1)”, blokada startu i komunikat „Obszar 1 w przygotowaniu – lot po etapie 4” usunięte; zostają: blokada zmiany obszaru w locie, pierwszeństwo `?obszar=` → `localStorage` → obszar testowy, napis źródła, blokada gazu na czas ładowania danych. | Kolizje z etapu 4A. | Wojtek, 27.11.2026 |
@@ -375,11 +375,76 @@ Polecenie Wojtka z 05.12.2026; realizacja – commit „P5 etap 5: …”. Stan 
 | 05.12.2026 | **(a) Czarna, postrzępiona krawędź lądowiska w obszarze testowym** – odłożona do P12; znane ograniczenie ([../test-reczny.md](../test-reczny.md)). | Wojtek |
 | 05.12.2026 | **(b) Commit `66a1798`** (plan P17) zostanie wypchnięty razem z commitem etapu 5. | Wojtek |
 | 05.12.2026 | **Usunięcie `nmt-5m.f32`** wykonane (decyzja 4 z 25.11.2026): opis obszaru, narzędzie, testy, `public/`. Wcześniejsze wpisy o siatce 5 m – historyczne, bez zmian. | Wojtek (polecenie) |
-| 05.12.2026 | **Brak pliku przy odpowiedzi HTML:** rozpoznanie po nagłówku `Content-Type: text/html` albo początku treści (`<!doctype html` / `<html`) – komunikat „Brak pliku danych obszaru…” z dopiskiem „przyszła strona HTML zamiast pliku”; plik binarny o złym rozmiarze – nadal „Zły rozmiar pliku…”. | Wojtek (zachowanie); sposób rozpoznania i treść dopisku – Claude Code (do potwierdzenia) |
+| 05.12.2026 | **Brak pliku przy odpowiedzi HTML:** rozpoznanie po nagłówku `Content-Type: text/html` albo początku treści (`<!doctype html` / `<html`) – komunikat „Brak pliku danych obszaru…” z dopiskiem „przyszła strona HTML zamiast pliku”; plik binarny o złym rozmiarze – nadal „Zły rozmiar pliku…”. | Wojtek (zachowanie); sposób rozpoznania i treść dopisku – Claude Code; potwierdzone przez Wojtka 05.12.2026 |
 | 05.12.2026 | **Test ręczny P5-12** (brak katalogu danych: nowy komunikat, powrót do obszaru testowego) i **P5-13** (katalog przywrócony: obszar 1 ładuje się normalnie) – OK. | Wojtek |
 | 05.12.2026 | **Dopisek „przyszła strona HTML zamiast pliku”** – zatwierdzony ([komunikaty.md](komunikaty.md)). | Wojtek |
 | 05.12.2026 | **Dopisek „(do potwierdzenia)” w polu `format`** wpisywanym przez `tools/prepare-area.mjs` – usunąć (tekst jak w `src/areas/przybyslawice.json`). | Wojtek |
 | 05.12.2026 | **Etap 5 zaakceptowany, P5 zamknięte.** Następny krok: P17, etap 0 ([../plan-szkolenie.md](../plan-szkolenie.md)). | Wojtek |
+
+## 01.12.2026 – P17 (plan)
+
+Ustalenia i decyzje z [../plan-szkolenie.md](../plan-szkolenie.md), przeniesione 05.12.2026.
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 01.12.2026 | Krok **P17 – obszar szkoleniowy „pachołki”**, po zamknięciu P5. | Wojtek |
+| 01.12.2026 | **Dziennik format 4:** suma SHA-256 pliku pachołków w nagłówku; `meta.exercise` z identyfikatorem ćwiczenia i wynikiem oceny; wartość `'scenariusz'` w `CONTROLLERS`. | Wojtek |
+| 01.12.2026 | **Kolizje:** świat kolizji przekazywany z zewnątrz, bez dopisywania obszaru w `collisionWorldFor`. | Wojtek |
+| 01.12.2026 | **Scena:** gałąź bez danych rastrowych uogólniona na plik przeszkód obszaru; lista „Obszar” z nową pozycją i nowa lista „Ćwiczenie”. | Wojtek |
+| 01.12.2026 | **Wariant kolizji W1** (pytanie 14): wszystkie zmiany modelu w etapie 1 – jedna nowa rewizja, nowy Z-6 i Z-7; plik pachołków poza `SIM_PATHS`, chroniony SHA-256. | Wojtek (zgodnie z rekomendacją) |
+| 01.12.2026 | **Układ pachołków do czasu pomiaru** (pytanie 1): 5 m od H do bliższej krawędzi, środek kwadratu 15 m na północ od H, bok 20 m; ILUSTRACYJNE, jako parametry w pliku danych; wymiary z terenu poda Wojtek. | Wojtek (zgodnie z rekomendacją) |
+| 01.12.2026 | **Ocena w dzienniku** (pytanie 8): `meta.exercise.ocena` dopisywana przy zakończeniu sesji, obiekt z własną wersją miar. | Wojtek (zgodnie z rekomendacją) |
+| 01.12.2026 | **Suma pliku obiektów dla każdego obszaru** (pytanie 10), także testowego; `eol=lf` dla plików obszarów (`.gitattributes`). | Wojtek (zgodnie z rekomendacją) |
+
+## 05.12.2026 – P17 etap 0 (pytania z planu, wysokości, tory, teksty)
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **Pyt. 2:** uderzenie w pachołek = rozbicie, bez wyjątku. | Wojtek |
+| 05.12.2026 | **Pyt. 3:** obrys w ćw. 1–4 wraca do K1; promień łuku w ćw. 4 = 5 m (ILUSTRACYJNE); wysokości – niżej. | Wojtek |
+| 05.12.2026 | **Pyt. 4:** ćw. 5 – ósemka; ćw. 9 – trasa wyznaczona na mapie. | Wojtek |
+| 05.12.2026 | **Pyt. 5:** ćw. 6 – dziób stale 0°, dron tyłem do pilota, bez odchylenia (yaw); okrąg pochyleniem i przechyleniem. | Wojtek |
+| 05.12.2026 | **Pyt. 6:** ćw. 10 (ATTI) zablokowane z opisem „wymaga P8”. | Wojtek |
+| 05.12.2026 | **Pyt. 7:** progi na start ±1 m wysokości, ±1 m od toru, ±10° kursu (ILUSTRACYJNE); limit prędkości – z przepisów ([przepisy.md](przepisy.md)). | Wojtek |
+| 05.12.2026 | **Pyt. 9:** panel ćwiczenia na ekranie symulatora (przełącznik nakładki, pole uwag, przycisk przelotu wzorcowego); do panelu instruktora w P13. | Wojtek |
+| 05.12.2026 | **Pyt. 11:** położenia K1–K6 liczone z parametrów; po pomiarze w terenie wprost, jeśli układ nieregularny. | Wojtek |
+| 05.12.2026 | **Pyt. 12:** H = (0, 0), płaski teren 1 × 1 km, bez drzew, budynku i masztu. | Wojtek |
+| 05.12.2026 | **Pyt. 13:** „4T” w obu kategoriach, „Mini4” tylko w otwartej; limit prędkości w ocenie tylko w kategorii szczególnej; przeloty wzorcowe na „4T”. | Wojtek |
+| 05.12.2026 | **Pyt. 15:** teksty ćwiczeń dosłownie z docx w [cwiczenia-sts01.md](cwiczenia-sts01.md); etykiety i komunikaty – [komunikaty.md](komunikaty.md). | Wojtek |
+| 05.12.2026 | **Pyt. 16:** wyjście poza obrys K1–K4 – tylko pomiar w ocenie. | Wojtek |
+| 05.12.2026 | **Wysokości nad ziemią** (wartości Wojtka, nie ilustracyjne): ćw. 3 – K1 = 2 m, K2 = 4 m, K3 = 2 m, K4 = 4 m; w narożniku zmiana kursu i początek zmiany wysokości, w następnym narożniku wysokość docelowa. | Wojtek |
+| 05.12.2026 | **Wysokości, ćw. 4:** dwa warianty – stała wysokość (domyślny) albo te same 2 / 4 m w tych samych narożnikach. **Pozostałe ćwiczenia:** 2 m. | Wojtek |
+| 05.12.2026 | *(częściowo zastąpione – sekcja „po schematach docx”)* **Ćw. 5:** ósemka pozioma, pętle wokół K5 i K6, promień 5 m, przecięcie na środku kwadratu (ILUSTRACYJNE); wariant I tyłem, wariant II przodem do pilota, w obu bez obracania dziobu. Położenia pachołków – plan §d. | Wojtek |
+| 05.12.2026 | *(częściowo zastąpione – sekcja „po schematach docx”)* **Ćw. 6:** okrąg wokół K5, r = 4 m (ILUSTRACYJNE). **Ćw. 7:** ten sam okrąg, dziób na pachołek. | Wojtek |
+| 05.12.2026 | *(częściowo zastąpione – sekcja „po schematach docx”)* **Ćw. 8:** pełne okrążenie wokół K5, przejście po ósemce, pełne okrążenie wokół K6; dziób na pachołek, wokół którego leci; r = 5 m jak w ćw. 5 (ILUSTRACYJNE, **do potwierdzenia przez Wojtka**). | Wojtek |
+| 05.12.2026 | *(częściowo zastąpione – sekcja „po schematach docx”)* **Ćw. 6–8:** oba kierunki po kolei w jednym ćwiczeniu – najpierw zgodnie z ruchem wskazówek zegara (patrząc z góry), potem przeciwnie; w ćw. 8 kierunek dotyczy K5, K6 zawsze przeciwnie. | Wojtek |
+| 05.12.2026 | **Ćw. 9:** trasa K1→K5→K2→K3→K6→K4 (ILUSTRACYJNE), dziób zgodnie z kierunkiem lotu; schemat z góry w panelu ćwiczenia (mapa 2D dopiero P16); pierwszy przelot z linią na ziemi, drugi bez linii, według schematu. | Wojtek |
+| 05.12.2026 | **Teksty:** ćw. 9 nie ma opisu w docx – w interfejsie tytuł i lista „pozwala na opanowanie”, w pliku wiedzy „do uzupełnienia”; opisu nie dopisywać. | Wojtek |
+| 05.12.2026 | **Teksty:** w cwiczenia-sts01.md dosłownie; w interfejsie „kurs (heading)”, „odchylenie (yaw)”, „pochylenie (pitch)”, „przechylenie (roll)”, „ciąg (throttle)”; „wg. mapy” → „wg mapy” z adnotacją w pliku wiedzy. | Wojtek |
+| 05.12.2026 | **Potwierdzone:** cała treść komunikatu „Brak pliku danych obszaru…”; rozpoznawanie strony HTML przez `Content-Type` albo początek treści; nazwy pól `meta.areaSha256` = { `nmt`, `obstacles` }; przyczyna końca sesji `'zamkniecie-karty'`. | Wojtek |
+
+## 05.12.2026 – P17 etap 0: po schematach docx
+
+Zastępują wcześniejsze wpisy, jeśli są sprzeczne.
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **Układ:** K5 bliżej pilota, K6 dalej, oba na osi kwadratu: (0, −10) i (0, −20), 10 m od siebie (ILUSTRACYJNE; parametr = odsunięcie od środka kwadratu wzdłuż osi, 5 m). Nie są już „lewy / prawy”. | Wojtek |
+| 05.12.2026 | **Pyt. 17:** ćw. 1–4 przeciwnie do ruchu wskazówek zegara, patrząc z góry: K1→K4→K3→K2→K1. Wysokości ćw. 3 bez zmian (K1 = 2, K2 = 4, K3 = 2, K4 = 4 m). | Wojtek |
+| 05.12.2026 | **Pyt. 18:** ćw. 8 – dwa styczne okręgi r = 5 m wokół K5 i K6, przejście w ruchu ciągłym bez zatrzymania, obrót dziobu w locie przez punkt styczności; kurs bez oceny 3 m przed i 3 m za punktem styczności (ILUSTRACYJNE). Start w punkcie styczności; przed drugim kierunkiem zatrzymanie w tym punkcie. | Wojtek |
+| 05.12.2026 | **Pyt. 19:** ćw. 4 – łuk wewnętrzny r = 5 m, „narożnik” = środek łuku. | Wojtek |
+| 05.12.2026 | **Pyt. 20:** ćw. 5 – ósemka wokół K5 i K6, r = 5 m (długość 20 m); dalsza pętla przeciwnie do ruchu wskazówek zegara, bliższa zgodnie; start w środku, najpierw bliższa pętla (**kolejność pętli ILUSTRACYJNA, do potwierdzenia**). | Wojtek |
+| 05.12.2026 | **Ćw. 6 i 7:** okrąg wokół K5, r = 4 m (ILUSTRACYJNE). | Wojtek |
+| 05.12.2026 | **Ćw. 6–8:** oba kierunki po kolei – najpierw przeciwnie do ruchu wskazówek zegara, potem zgodnie; w ćw. 8 kierunek dotyczy K5, K6 przeciwnie. | Wojtek |
+| 05.12.2026 | **Ćw. 9:** trasa K1→K5→K2→K3→K6→K4 bez zmian (geometria przy nowym położeniu K5 i K6 – [../plan-szkolenie.md](../plan-szkolenie.md), §d). | Wojtek |
+| 05.12.2026 | **Pyt. 21:** margines w mierze wyjścia poza obrys = próg toru (1 m, ILUSTRACYJNE). | Wojtek |
+| 05.12.2026 | **Pyt. 22:** początek toru – ćw. 1–4 i 9: K1; ćw. 6–7: punkt okręgu najbliższy pilotowi; ćw. 5 i 8: środek. Zmiana kierunku po zatrzymaniu, odcinek nawrotu bez oceny. | Wojtek |
+| 05.12.2026 | **Pyt. 23:** `meta.exercise.wariant` w formacie 4 (etap 1); kierunki i przeloty to przebiegi jednej sesji, miary osobno dla przebiegu. | Wojtek |
+| 05.12.2026 | **Pyt. 24:** ćw. 9 – jedna sesja, linia znika po ukończeniu przelotu 1; w przelocie 2 przełącznik nakładki działa, a jego użycie zapisuje się w ocenie. | Wojtek |
+| 05.12.2026 | **Nowe wymaganie:** instrukcja na ekranie – krótkie zasady wykonania wybranego ćwiczenia, w panelu ćwiczenia, widoczna przed lotem i w locie, z możliwością zwinięcia (etap 3); najwyżej 5 punktów, wyłącznie z docx i decyzji; ćw. 10: „wymaga P8”. | Wojtek |
+| 05.12.2026 | **Schematy docx** stoją przy właściwych ćwiczeniach (ćw. 1 – stały dziób, ćw. 2 – dziób zgodnie z kierunkiem lotu; sprawdzone na renderze); strzałki przy narożnikach i okręgach oznaczają kierunek obiegu. | Wojtek |
+| 05.12.2026 | **Ćw. 2 w interfejsie:** „relacji między obrotem (yaw) a ruchem postępowym” (w tekście dosłownym oryginał). | Wojtek |
+| 05.12.2026 | **Teksty interfejsu P17 i lista terminów:** zatwierdzone do commita jako robocze. **Etap 0 zatwierdzony** wraz z powyższym; commit i push. | Wojtek |
 
 ## Otwarte kwestie
 
@@ -414,6 +479,8 @@ Polecenie Wojtka z 05.12.2026; realizacja – commit „P5 etap 5: …”. Stan 
 | 24.11.2026 | Termowizja (kamera termowizyjna „4T”: DFOV 45°, zoom cyfrowy 28× – [bsp-4t.md](bsp-4t.md)) – poza P4; bez numeru kroku P. | [../architektura-fizyki.md](../architektura-fizyki.md) §5 | otwarte |
 | 24.11.2026 | Kreator mapowania i pad zgodny z Nintendo Switch 2 – test na sprzęcie (rozpoznanie w Chrome na macOS, spusty analogowe czy cyfrowe); brak pada – kroki testu ręcznego z padem odłożone do pkt 9 planu działania (testy na sprzęcie). | [../test-reczny.md](../test-reczny.md) | otwarte |
 | 23.11.2026 | Komunikat dla pilota przy odrzuconej zmianie pozycji F w locie – brak w źródłach. | [komunikaty.md](komunikaty.md) | nieaktualne – zmiana pozycji F w locie przy F jest przyjmowana, w N/S zmiana ignorowana bez komunikatu (decyzje z 23.11.2026) |
+| 05.12.2026 | P17 do potwierdzenia: (a) ćw. 5 – kolejność pętli (najpierw bliższa); (b) ćw. 1 – zatrzymania w narożnikach; (c) ćw. 2 – obrót w narożniku na zawisie czy w ruchu. | [../plan-szkolenie.md](../plan-szkolenie.md) §k | otwarte (pytania 17–24 rozstrzygnięte 05.12.2026) |
+| 05.12.2026 | STS-01: dosłowne brzmienie UAS.STS-01.010(1) i UAS.STS-01.020(1) – do potwierdzenia w EUR-Lex. | [przepisy.md](przepisy.md) | otwarte |
 
 ## Źródła
 

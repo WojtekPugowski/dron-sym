@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 28.11.2026** (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 05.12.2026** (teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -147,7 +147,142 @@ Komunikaty bez odpowiednika producenta (**własne symulatora**). Kolumna „Oryg
 | brak – własny symulatora (bez odpowiednika EN producenta) | „Obszar testowy – bez danych GUGiK” (napis źródła na ekranie lotu w obszarze testowym) | decyzja Wojtka z 22.11.2026 | zawsze w obszarze testowym; w obszarze 1 – napis z opisu obszaru: „Źródło danych: GUGiK, geoportal.gov.pl – ortofotomapa 2024, NMT 2023, NMPT 2023, pobrano 24.11.2026” (pole `napisZrodla`) | decyzje.md, 22.11.2026 (P2, pyt. 4) i 24.11.2026; CLAUDE.md |
 | brak – własny symulatora (bez odpowiednika EN producenta) | „… – w przygotowaniu” (dopisek do nazwy obszaru na liście „Obszar”) | tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka; **od P5 etapu 4B nieużywane** (`IN_PREPARATION` pusty – obszar 1 bez dopisku); mechanizm zostaje w `src/sim/areaSelect.js` | obszar z `IN_PREPARATION` | decyzje.md, 26.11.2026 (P5 etap 3B); 27.11.2026 (etap 4B) |
 | brak – własny symulatora (bez odpowiednika EN producenta) | przyczyna w komunikacie „Nie wczytano obszaru…”: „Niezgodna suma SHA-256 pliku danych obszaru: {warstwa} ({adres}) – opis obszaru podaje {suma}, plik ma {suma}; dane nie pasują do opisu, przygotuj je ponownie (tools/prepare-area.mjs).” | tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | suma SHA-256 siatki NMT 1 m albo NMPT − NMT 1 m (liczona przy ładowaniu) różna od opisu obszaru – jak brak plików: komunikat i powrót do obszaru testowego | polecenie Wojtka, 27.11.2026 (P5 etap 4B); `src/areas/loader.js` |
-| brak – własny symulatora (bez odpowiednika EN producenta) | przyczyna w komunikacie „Nie wczytano obszaru…”: „Brak pliku danych obszaru: {warstwa} ({adres}, odpowiedź {kod}). Dane obszaru przygotowuje narzędzie tools/prepare-area.mjs (pliki są poza repozytorium).”; gdy zamiast pliku przyszła strona HTML – w nawiasie „{adres}, odpowiedź {kod} – przyszła strona HTML zamiast pliku” | dopisek „przyszła strona HTML zamiast pliku” – zatwierdzony (05.12.2026); pozostała treść – tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | brak pliku warstwy (NMT 1 m, NMPT − NMT 1 m, ortofotomapa): odpowiedź z błędem albo strona HTML z kodem 200 (serwer deweloperski) | decyzje.md, 26.11.2026 (P5 etap 3B), 05.12.2026 (P5 etap 5); `src/areas/loader.js` |
+| brak – własny symulatora (bez odpowiednika EN producenta) | przyczyna w komunikacie „Nie wczytano obszaru…”: „Brak pliku danych obszaru: {warstwa} ({adres}, odpowiedź {kod}). Dane obszaru przygotowuje narzędzie tools/prepare-area.mjs (pliki są poza repozytorium).”; gdy zamiast pliku przyszła strona HTML – w nawiasie „{adres}, odpowiedź {kod} – przyszła strona HTML zamiast pliku” | zatwierdzone – cała treść (Wojtek, 05.12.2026) | brak pliku warstwy (NMT 1 m, NMPT − NMT 1 m, ortofotomapa): odpowiedź z błędem albo strona HTML z kodem 200 (serwer deweloperski) | decyzje.md, 26.11.2026 (P5 etap 3B), 05.12.2026 (P5 etap 5); `src/areas/loader.js` |
+
+## P17 – teksty interfejsu (obszar szkoleniowy)
+
+Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka** (05.12.2026), także wzięte z docx; zatwierdzone przez Wojtka do commita jako robocze. Treść ćwiczeń – [cwiczenia-sts01.md](cwiczenia-sts01.md).
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| lista „Obszar” – pozycja | „Obszar szkoleniowy (pachołki)” |
+| napis źródła w obszarze szkoleniowym | „Obszar szkoleniowy – bez danych GUGiK” |
+| etykieta listy ćwiczeń | „Ćwiczenie” |
+| pierwsza pozycja listy | „Lot swobodny” |
+| pozycje listy | „{numer}. {tytuł z cwiczenia-sts01.md, wg zasad zamiany terminów}” |
+| ćw. 10 – zablokowane | „{tytuł} – wymaga P8” |
+| nagłówek panelu | „Panel ćwiczenia” |
+| nagłówek opisu | „Opis” |
+| nagłówek listy (z docx) | „Ćwiczenie pozwala na opanowanie przez kursanta:” |
+| nagłówek kryteriów (z docx) | „Kryteria oceny” |
+| wybór wariantu | „Wariant” |
+| ćw. 4, wariant domyślny | „stała wysokość” |
+| ćw. 4, drugi wariant | „zmiana wysokości 2 m / 4 m” |
+| ćw. 5, wariant I | „I – dron tyłem do pilota” |
+| ćw. 5, wariant II | „II – dron przodem do pilota” |
+| ćw. 6–8, pierwszy przebieg | „Kierunek: przeciwnie do ruchu wskazówek zegara (patrząc z góry)” |
+| ćw. 6–8, drugi przebieg | „Kierunek: zgodnie z ruchem wskazówek zegara (patrząc z góry)” |
+| ćw. 9, pierwszy przelot | „Przelot 1 – z linią na ziemi” |
+| ćw. 9, drugi przelot | „Przelot 2 – bez linii, według schematu” |
+| ćw. 9, rysunek | „Schemat trasy (widok z góry)” |
+| przełącznik | „Nakładka prowadząca” |
+| pole tekstowe (z docx) | „Uwagi/spostrzeżenia instruktora” |
+| przycisk | „Pokaż przelot wzorcowy” |
+| import dziennika formatu 3 | „Dziennik w formacie 3 nie jest obsługiwany: od formatu 4 dziennik zapisuje ćwiczenie, ocenę i sumę kontrolną pliku obiektów. Nagraj lot ponownie.” |
+| odtworzenie – suma pliku obiektów niezgodna | „Niezgodna suma SHA-256 pliku obiektów obszaru: dziennik podaje {suma}, plik ma {suma}. Dziennika nie można odtworzyć na tych danych.” |
+
+## P17 – instrukcje ekranowe ćwiczeń
+
+W panelu ćwiczenia, widoczne przed lotem i w locie, zwijane (etap 3). Status wszystkich: **tłumaczenie robocze (Claude Code), do oceny Wojtka** (05.12.2026). Źródło: docx i decyzje. Progi i promienie – ILUSTRACYJNE. Do potwierdzenia: kolejność pętli w ćw. 5; obrót w ćw. 2. W ćw. 1 pominięto zatrzymania w narożnikach (do potwierdzenia).
+
+### Instrukcja – ćwiczenie 1
+
+- Początek toru: K1.
+- Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).
+- Wysokość: stała, 2 m nad ziemią.
+- Dziób: stale w jednym kierunku, ustalonym na początku manewru.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+
+### Instrukcja – ćwiczenie 2
+
+- Początek toru: K1.
+- Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).
+- Wysokość: stała, 2 m nad ziemią.
+- Dziób: zgodnie z kierunkiem lotu; obrót na zawisie czy w ruchu – do uzupełnienia.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+
+### Instrukcja – ćwiczenie 3
+
+- Początek toru: K1.
+- Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).
+- Wysokość: K1 – 2 m, K4 – 4 m, K3 – 2 m, K2 – 4 m; zmianę zacznij w narożniku, nową wysokość osiągnij w następnym.
+- Dziób: zgodnie z kierunkiem lotu, zmiana kursu w narożniku.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+
+### Instrukcja – ćwiczenie 4
+
+- Początek toru: K1 (środek łuku).
+- Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry); narożniki łukiem wewnętrznym o promieniu 5 m.
+- Wysokość: 2 m albo (wariant) K1 – 2 m, K4 – 4 m, K3 – 2 m, K2 – 4 m, liczone w środku łuku.
+- Dziób: zgodnie z kierunkiem lotu.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+
+### Instrukcja – ćwiczenie 5
+
+- Początek toru: środek ósemki.
+- Tor: ósemka wokół K5 i K6, promień 5 m; najpierw bliższa pętla zgodnie z ruchem wskazówek zegara, potem dalsza przeciwnie.
+- Wysokość: 2 m nad ziemią.
+- Dziób: wariant I – dron tyłem, wariant II – przodem do pilota; bez obracania.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+
+### Instrukcja – ćwiczenie 6
+
+- Początek toru: punkt okręgu najbliższy pilotowi.
+- Tor: okrąg wokół K5, promień 4 m; najpierw przeciwnie do ruchu wskazówek zegara, po zatrzymaniu – zgodnie.
+- Wysokość: 2 m nad ziemią.
+- Dziób: stale od pilota, bez odchylenia (yaw); okrąg pochyleniem (pitch) i przechyleniem (roll).
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny.
+
+### Instrukcja – ćwiczenie 7
+
+- Początek toru: punkt okręgu najbliższy pilotowi.
+- Tor: okrąg wokół K5, promień 4 m; najpierw przeciwnie do ruchu wskazówek zegara, po zatrzymaniu – zgodnie.
+- Wysokość: 2 m nad ziemią.
+- Dziób: stale na pachołek K5.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny.
+
+### Instrukcja – ćwiczenie 8
+
+- Początek toru: punkt styczności okręgów (środek kwadratu).
+- Tor: okrąg wokół K5, bez zatrzymania okrąg wokół K6 (promień 5 m); najpierw K5 przeciwnie do ruchu wskazówek zegara, K6 zgodnie; po zatrzymaniu – kierunki odwrotne.
+- Wysokość: 2 m nad ziemią.
+- Dziób: na pachołek, wokół którego lecisz; obrót w locie w punkcie styczności.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Bez oceny: kurs 3 m przed i za punktem styczności, nawrót.
+
+### Instrukcja – ćwiczenie 9
+
+- Początek toru: K1.
+- Tor: K1→K5→K2→K3→K6→K4; przelot 1 z linią na ziemi, przelot 2 bez linii, według schematu (użycie nakładki w przelocie 2 zapisuje się w ocenie).
+- Wysokość: 2 m nad ziemią.
+- Dziób: zgodnie z kierunkiem lotu.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+
+### Instrukcja – ćwiczenie 10
+
+- Wymaga P8.
+
+## Terminy i skróty do słownika (P17)
+
+Lista robocza; definicje spoza bazy wiedzy – „do uzupełnienia”.
+
+| Termin / skrót | Znaczenie w projekcie |
+|---|---|
+| BSP | bezzałogowy statek powietrzny |
+| kurs (heading) | kierunek dziobu: 0° = północ, 90° = wschód |
+| odchylenie (yaw) | obrót wokół osi pionowej |
+| pochylenie (pitch) | do uzupełnienia |
+| przechylenie (roll) | do uzupełnienia |
+| ciąg (throttle) | do uzupełnienia |
+| orbitowanie | do uzupełnienia |
+| pachołek | do uzupełnienia |
+| H | lądowisko, punkt startu |
+| K1–K6 | oznaczenia pachołków (plan §d) |
+| STS-01 | scenariusz standardowy (rozp. wyk. (UE) 2019/947, dodatek 1) |
+| ATTI | tryb bez utrzymywania pozycji z GNSS i systemu wizyjnego; rozwinięcie skrótu – do uzupełnienia |
+| GPS / GNSS | docx używa „GPS”; rozwinięcia – do uzupełnienia |
+| P8 | numer etapu projektu – widoczny w „wymaga P8” |
+| SHA-256 | suma kontrolna pliku; rozwinięcie – do uzupełnienia |
+| NMT, GUGiK | do uzupełnienia |
 
 ## Źródła
 
