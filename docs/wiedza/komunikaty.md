@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 05.12.2026** (teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 05.12.2026** (P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -151,7 +151,7 @@ Komunikaty bez odpowiednika producenta (**własne symulatora**). Kolumna „Oryg
 
 ## P17 – teksty interfejsu (obszar szkoleniowy)
 
-Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka** (05.12.2026), także wzięte z docx; zatwierdzone przez Wojtka do commita jako robocze. Treść ćwiczeń – [cwiczenia-sts01.md](cwiczenia-sts01.md).
+Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka** (05.12.2026), także wzięte z docx; zatwierdzone przez Wojtka do commita jako robocze. Wyjątki przyjęte 05.12.2026 (zamknięcie etapu 3) – niżej pod tabelą. Treść ćwiczeń – [cwiczenia-sts01.md](cwiczenia-sts01.md).
 
 | Miejsce / warunek | Polski (PL) |
 |---|---|
@@ -196,6 +196,8 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 
 Wiersze dodane w etapie 3 (pozycje listy, zakładki, „Instrukcja”, zdanie o blokadzie z „ćwiczenie”): tłumaczenie robocze (Claude Code); nazwy na liście i zakładek – z decyzji Wojtka z 05.12.2026.
 
+**Decyzja Wojtka 05.12.2026 (zamknięcie etapu 3):** nagłówek „Instrukcja” i komunikat „Kategorię, obszar, ćwiczenie i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).” – zostają (zatwierdzone).
+
 ### Zamiana terminów w tekstach z docx – odmiana (05.12.2026, etap 3; tłumaczenie robocze)
 
 Zasady – [cwiczenia-sts01.md](cwiczenia-sts01.md); dane: `src/training/cwiczenia.json` (zgodność sprawdza `test/szkolenie-etap3.test.js`).
@@ -209,6 +211,8 @@ Zasady – [cwiczenia-sts01.md](cwiczenia-sts01.md); dane: `src/training/cwiczen
 | zmieniając heading drona | zmieniając kurs (heading) drona |
 | utrzymywanie headingu BSP | utrzymywanie kursu (heading) BSP |
 | wg. mapy | wg mapy |
+
+**Decyzja Wojtka 05.12.2026:** odmiana z tabeli przyjęta; „odchylenie (yaw)” w tekstach z docx i „bez obrotu (yaw)” w instrukcji ćw. 6 (decyzja A6) – oba bez zmian.
 
 ## P17 – instrukcje ekranowe ćwiczeń
 

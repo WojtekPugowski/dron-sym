@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 05.12.2026** (P17 etap 2 zamknięty).
+**Stan na 05.12.2026** (P17 etap 3 zamknięty).
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -518,6 +518,16 @@ Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne.
 | 05.12.2026 | **7. Ćwiczenie i wariant zapamiętywane** po odświeżeniu (jak obszar). Zmiana tylko na ziemi, nowa sesja (`end.przyczyna` „zmiana-ustawien”). Poza obszarem szkoleniowym lista i zakładka „Ćwiczenie” ukryte, `exerciseId` = null. | Wojtek |
 | 05.12.2026 | **8. Teraz w danych:** nazwy, teksty, warianty, przebiegi, wysokości, progi (ILUSTRACYJNE), kolejność pachołków, „wymaga”. Dokładna geometria toru – etap 4. Schemat trasy ćw. 9 – już teraz, z położeń pachołków. | Wojtek |
 | 05.12.2026 | **Realizacja etapu 3 (Claude Code):** pasek zakładek widoczny tylko przy wybranym ćwiczeniu; po wyborze ćwiczenia i po otwarciu strony z zapamiętanym ćwiczeniem aktywna zakładka „Ćwiczenie”; wariant zapamiętywany osobno dla ćw. 4 i 5; zwinięcie instrukcji nie jest zapamiętywane po odświeżeniu; kryteria – jedna lista w `src/training/cwiczenia.json`; nowe teksty „Instrukcja” i zdanie o blokadzie z „ćwiczenie” – robocze ([komunikaty.md](komunikaty.md)). | Claude Code (do akceptacji) |
+
+## 05.12.2026 – P17 etap 3: zamknięcie
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **Odmiana zamienianych terminów** w tekstach z docx (tabela w [komunikaty.md](komunikaty.md)) – przyjęta. | Wojtek |
+| 05.12.2026 | **Nagłówek „Instrukcja”** i komunikat „Kategorię, obszar, ćwiczenie i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).” – zostają. | Wojtek |
+| 05.12.2026 | **„bez obrotu (yaw)”** w instrukcji ćw. 6 (A6) i **„odchylenie (yaw)”** w tekstach z docx – oba bez zmian. | Wojtek |
+| 05.12.2026 | Instrukcje ekranowe ćwiczeń zachowują status „tłumaczenie robocze, do oceny Wojtka”. | Wojtek |
+| 05.12.2026 | **Etap 3 zamknięty:** P17-4 OK, bez uwag do układu panelu ([../test-reczny.md](../test-reczny.md), „P17 etap 3”). Następny: etap 4 (Opus). | Wojtek (test ręczny, Chrome) |
 
 ## Otwarte kwestie
 

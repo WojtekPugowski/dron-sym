@@ -8,7 +8,7 @@
 
 **Decyzje:** 01.12.2026 (pytania 1, 8, 10, 14) i 05.12.2026 (pozostałe, w tym 17–24 po schematach docx; decyzje A1–A7, B1–B4 i założenia C do etapu 1) – [wiedza/decyzje.md](wiedza/decyzje.md). „Do potwierdzenia” z §k – rozstrzygnięte 05.12.2026.
 
-**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Etap 2 zamknięty 05.12.2026** (scena, lista, kamery; P17-1…P17-3 i Z-7 OK – Wojtek, Chrome; wzorzec Z-7, skrót końcowy `f4c09842`). **Etap 3: zrealizowany 05.12.2026 – do testu ręcznego (P17-4); niezamknięty.** Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy był ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
+**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Etap 2 zamknięty 05.12.2026** (scena, lista, kamery; P17-1…P17-3 i Z-7 OK – Wojtek, Chrome; wzorzec Z-7, skrót końcowy `f4c09842`). **Etap 3 zamknięty 05.12.2026** – commit `942597e` i commit zamykający „P17 etap 3: zamknięcie – test P17-4 (05.12.2026)”; P17-4 OK (Wojtek, Chrome). **Następny: etap 4 (Opus).** Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy był ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
 
 ---
 
@@ -249,7 +249,7 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 - **Instrukcja na ekranie** (§e): w panelu ćwiczenia, przed lotem i w locie, zwijana; teksty z komunikaty.md.
 - Ćwiczenie 10 – zablokowane, „wymaga P8”.
 - Test ręczny P17-4: wybór ćwiczenia, opis, uwagi zapisane w dzienniku (`__sim.logJson(0)`).
-- **Stan 05.12.2026: do testu ręcznego** ([test-reczny.md](test-reczny.md), „P17 etap 3”); decyzje – [wiedza/decyzje.md](wiedza/decyzje.md), „P17 etap 3”.
+- **Stan 05.12.2026: zamknięty** (commit `942597e` + commit zamykający; P17-4 – Wojtek, Chrome: OK, [test-reczny.md](test-reczny.md), „P17 etap 3”); decyzje – [wiedza/decyzje.md](wiedza/decyzje.md), „P17 etap 3” i „P17 etap 3: zamknięcie”. Następny: etap 4 (Opus).
 
 ### Etap 4 – miary oceny (Opus)
 - `src/training/tor.js` (geometria toru: odcinki, łuki, rzut, parametr s, profil wysokości, kurs wymagany), `src/training/ocena.js` (miary §f, progi z danych).
