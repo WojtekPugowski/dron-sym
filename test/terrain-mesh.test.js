@@ -270,6 +270,29 @@ describe('ładowanie danych obszaru (loader.js)', () => {
     expect(e.message).toMatch(/Brak pliku danych obszaru: ortofotomapa.*404.*prepare-area/);
     await expect(loadAreaData({ id: 'x', layers: [] }, { fetchFn: fakeFetch(ok) })).rejects.toThrow(/nie ma warstwy nmt/);
   });
+  // odpowiedź z treścią i (opcjonalnie) nagłówkiem Content-Type; pozostałe warstwy – poprawne zera
+  const withResponse = (name, body, type) => {
+    const base = fakeFetch({ 'nmt-1m.f32': layers.nmt.rozmiarB, 'nmpt-minus-nmt-1m.f32': layers.obstacles.rozmiarB, 'orto-0625m.jpg': layers.ortofoto.rozmiarB });
+    return async (url) => (url.endsWith(name)
+      ? { ok: true, status: 200, headers: new Headers(type ? { 'content-type': type } : {}), arrayBuffer: async () => body.slice(0) }
+      : base(url));
+  };
+  const WARSTWY = [['nmt-1m.f32', 'NMT 1 m'], ['nmpt-minus-nmt-1m.f32', 'NMPT − NMT 1 m'], ['orto-0625m.jpg', 'ortofotomapa']];
+  const html = new TextEncoder().encode('<!DOCTYPE html>\n<html lang="pl"><head></head><body></body></html>').buffer;
+
+  it.each(WARSTWY)('strona HTML z kodem 200 zamiast %s – „Brak pliku danych obszaru” (nagłówek albo treść)', async (name, nazwa) => {
+    for (const [body, type] of [[html, 'text/html; charset=utf-8'], [html, null], [new ArrayBuffer(8), 'text/html']]) {
+      const e = await loadAreaData(areaZeros, { fetchFn: withResponse(name, body, type), baseUrl: '/' }).catch((x) => x);
+      expect(e).toBeInstanceOf(AreaDataError);
+      expect(e.message).toContain(`Brak pliku danych obszaru: ${nazwa} (`);
+      expect(e.message).toMatch(/odpowiedź 200 – przyszła strona HTML zamiast pliku\).*prepare-area/);
+    }
+  });
+  it.each(WARSTWY)('prawdziwy plik o złym rozmiarze (%s) – nadal „Zły rozmiar pliku”', async (name, nazwa) => {
+    const e = await loadAreaData(areaZeros, { fetchFn: withResponse(name, new ArrayBuffer(100), 'application/octet-stream'), baseUrl: '/' }).catch((x) => x);
+    expect(e).toBeInstanceOf(AreaDataError);
+    expect(e.message).toContain(`Zły rozmiar pliku danych obszaru: ${nazwa} (`);
+  });
   it('suma SHA-256 (format dziennika 3): niezgodna z opisem – AreaDataError jak przy braku plików (powrót do obszaru testowego)', async () => {
     const ok = { 'nmt-1m.f32': layers.nmt.rozmiarB, 'nmpt-minus-nmt-1m.f32': layers.obstacles.rozmiarB, 'orto-0625m.jpg': layers.ortofoto.rozmiarB };
     const e = await loadAreaData(area, { fetchFn: fakeFetch(ok), baseUrl: '/' }).catch((x) => x); // zera ≠ prawdziwe sumy

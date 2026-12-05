@@ -97,27 +97,6 @@
       "sha256": "88439d50a153babd46c703e9bb42b533c6b7c6a8a3ef75c1b7535cb106715e33"
     },
     {
-      "kind": "nmt",
-      "rola": "obraz terenu (siatka trójkątów; komórki 5 × 5 m – średnia; ILUSTRACYJNE)",
-      "file": "obszary/przybyslawice/nmt-5m.f32",
-      "format": "Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka",
-      "width": 500,
-      "height": 500,
-      "resolutionM": 5,
-      "bounds": {
-        "minX": -1250.3791,
-        "minZ": -1249.9624,
-        "maxX": 1249.6209,
-        "maxZ": 1250.0376
-      },
-      "source": "GUGiK, geoportal.gov.pl – arkusze M-34-64-D-b-1-1…4 (zrodla.arkusze); EPSG:2180, PL-EVRF2007-NH",
-      "acquiredYears": "2023",
-      "downloadedAt": "24.11.2026",
-      "license": null,
-      "rozmiarB": 1000000,
-      "sha256": "ef1fe8cb090281117006177891aff69ba80abf5c9d3f7536bf2654beb18c6d12"
-    },
-    {
       "kind": "nmpt",
       "rola": "przeszkody: NMPT − NMT [m nad terenem], wartości ujemne obcięte do 0",
       "file": "obszary/przybyslawice/nmpt-minus-nmt-1m.f32",
@@ -388,7 +367,6 @@
     "proj": "PROJ Rel. 9.9.0, September 15th, 2026",
     "parametry": {
       "nmtResolutionM": 1,
-      "renderGridM": 5,
       "orthoPx": 4000,
       "jpegQuality": 90,
       "controlRadiusM": 10,
@@ -396,10 +374,9 @@
     }
   },
   "znaneOgraniczenia": [
-    "Siatka obrazu 5 m (nmt-5m.f32, 500 × 500, średnia z 5 × 5 m) służy tylko do obrazu; odległość od terenu liczy się z NMT 1 m. Uśrednianie spłaszcza wierzchołki, a siatka trójkątów z punktów środkowych jest o 2,5 m węższa z każdej strony – wrócić w etapie 2/3 (decyzja z 24.11.2026).",
     "Styk arkuszy NMPT: pierwszeństwo natywnych arkuszy 1 m przed przeskalowanym b-1-3 (697 pikseli w kwadracie, różnica ok. 0,7–1,1 m) – decyzja z 24.11.2026.",
     "NMPT b-1-3 (0,5 m, siatka przesunięta o 0,25 m) przeskalowany -r max: poszerzenie przeszkód do ok. 0,25 m – błąd po stronie bezpiecznej (decyzja z 24.11.2026).",
-    "Styk arkuszy NMT (miejsce B, easting 564731.5 / northing 253572.5): na cieniowaniu zmiana faktury przy skoku wysokości w granicach szumu (0,06–0,10 m) – bez wpływu na siatkę 5 m (decyzja z 24.11.2026).",
+    "Styk arkuszy NMT (miejsce B, easting 564731.5 / northing 253572.5): na cieniowaniu zmiana faktury przy skoku wysokości w granicach szumu (0,06–0,10 m) (decyzja z 24.11.2026).",
     "Ortofotomapa, narożnik północno-wschodni: ciemny blok lasu na północ od prostej granicy zdjęć w arkuszu źródłowym b-1-2 (northing ok. 255744,5, easting ok. 565925–566125; szer., dł. ok. 50.1652512, 19.9233305 – 50.1652289, 19.9261313); w kwadracie ok. 135 × 120 m – cecha arkusza źródłowego (średnie RGB identyczne w źródle i w wynikach), nie błąd mozaiki (24.11.2026)."
   ]
 }

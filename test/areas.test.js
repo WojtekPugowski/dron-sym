@@ -73,7 +73,6 @@ describe('obszar 1 – przybyslawice.json', () => {
     expect(area.layers.map((l) => l.file).sort()).toEqual([
       'obszary/przybyslawice/nmpt-minus-nmt-1m.f32',
       'obszary/przybyslawice/nmt-1m.f32',
-      'obszary/przybyslawice/nmt-5m.f32',
       'obszary/przybyslawice/orto-0625m.jpg',
     ]);
     for (const l of area.layers) {

@@ -4,7 +4,8 @@
 // ładowaniu (crypto.subtle.digest; w Node to samo API – globalThis.crypto) i porównane z opisem obszaru; trafiają do
 // nagłówka dziennika (meta.areaSha256). Ortofotomapa – tylko rozmiar (obraz, nie model). Błędy – polskie komunikaty.
 // Brak plików (świeży klon bez danych) albo niezgodna suma → wyjątek AreaDataError z komunikatem; aplikacja wraca do
-// obszaru testowego.
+// obszaru testowego. Serwer deweloperski dla brakującego pliku zwraca stronę HTML z kodem 200 – taka odpowiedź jest
+// traktowana jak brak pliku (P5 etap 5).
 import przybyslawice from './przybyslawice.json';
 import test1x1 from './test-1x1.json';
 
@@ -26,6 +27,16 @@ export function areaLayers(area) {
   };
 }
 
+const PREPARE_HINT = 'Dane obszaru przygotowuje narzędzie tools/prepare-area.mjs (pliki są poza repozytorium).';
+
+/** Czy zamiast pliku przyszła strona HTML: nagłówek Content-Type albo początek treści (`<!doctype html` / `<html`). */
+function isHtmlResponse(res, buf) {
+  const type = (res.headers && res.headers.get('content-type')) || '';
+  if (/^\s*text\/html\b/i.test(type)) return true;
+  const head = new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(buf.byteLength, 256)));
+  return /^\s*<(!doctype\s+html|html)\b/i.test(head);
+}
+
 async function fetchChecked(fetchFn, url, layer, nazwa) {
   let res;
   try {
@@ -34,9 +45,12 @@ async function fetchChecked(fetchFn, url, layer, nazwa) {
     throw new AreaDataError(`Nie udało się pobrać pliku danych obszaru (${nazwa}, ${url}): ${e && e.message ? e.message : e}`);
   }
   if (!res.ok) {
-    throw new AreaDataError(`Brak pliku danych obszaru: ${nazwa} (${url}, odpowiedź ${res.status}). Dane obszaru przygotowuje narzędzie tools/prepare-area.mjs (pliki są poza repozytorium).`);
+    throw new AreaDataError(`Brak pliku danych obszaru: ${nazwa} (${url}, odpowiedź ${res.status}). ${PREPARE_HINT}`);
   }
   const buf = await res.arrayBuffer();
+  if (isHtmlResponse(res, buf)) {
+    throw new AreaDataError(`Brak pliku danych obszaru: ${nazwa} (${url}, odpowiedź ${res.status} – przyszła strona HTML zamiast pliku). ${PREPARE_HINT}`);
+  }
   if (buf.byteLength !== layer.rozmiarB) {
     throw new AreaDataError(`Zły rozmiar pliku danych obszaru: ${nazwa} (${url}) ma ${buf.byteLength} B, opis obszaru podaje ${layer.rozmiarB} B – dane nie pasują do opisu, przygotuj je ponownie (tools/prepare-area.mjs).`);
   }

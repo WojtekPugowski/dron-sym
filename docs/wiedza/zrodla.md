@@ -199,16 +199,17 @@ Przygotowanie – `tools/prepare-area.mjs` (GDAL 3.13.3, PROJ 9.9.0; wynik powta
 - mozaiki `gdalbuildvrt`: arkusze 1 m sąsiednich godeł nie mają wspólnych pikseli z danymi (przycięte do obrysów); przeskalowany b-1-3 nachodzi na b-1-1 i b-1-4 – w kwadracie 697 pikseli (mediana różnicy 0,67–1,08 m, maks. 23,88 m); **pierwszeństwo arkuszy natywnych 1 m** („do potwierdzenia”);
 - przycięcie `gdal_translate -projwin` do kwadratu (decyzja 2) – bez przepróbkowania; narożniki wszystkich wyników: lewy górny 563560.5, 255862.5 (easting, northing), prawy dolny 566060.5, 253362.5 (`gdalinfo`); NMT i NMPT – 100% pikseli z danymi;
 - NMPT − NMT – w Node na surowych Float32 (GDAL z Homebrew bez `muparser` – `gdal raster calc` z wyrażeniem niedostępne); ujemne obcięte do 0: **234 811 pikseli** (3.76% kwadratu), minimum przed obcięciem **-0.92 m**;
-- siatka 5 m: `gdalwarp -r average -tr 5 5`; ortofotomapa: mozaika 0,25 m → `gdalwarp -r average -ts 4000 4000` → JPEG (jakość 90 – ILUSTRACYJNE).
+- ortofotomapa: mozaika 0,25 m → `gdalwarp -r average -ts 4000 4000` → JPEG (jakość 90 – ILUSTRACYJNE).
 
 Pliki wynikowe (`public/obszary/przybyslawice/`, poza gitem):
 
 | Plik | Wymiary | Piksel | Rozmiar [B] | SHA-256 |
 |---|---|---|---|---|
 | `nmt-1m.f32` | 2500 × 2500 | 1 m | 25 000 000 | `88439d50a153babd46c703e9bb42b533c6b7c6a8a3ef75c1b7535cb106715e33` |
-| `nmt-5m.f32` | 500 × 500 | 5 m | 1 000 000 | `ef1fe8cb090281117006177891aff69ba80abf5c9d3f7536bf2654beb18c6d12` |
 | `nmpt-minus-nmt-1m.f32` | 2500 × 2500 | 1 m | 25 000 000 | `db6d0d4fe48525498597c4de518d4e3c76305a4a9905981327080fdde325e8c2` |
 | `orto-0625m.jpg` | 4000 × 4000 | 0.625 m | 3 404 195 | `bc87bdd29395b92eef21ca9ec9c4c50a96f97f1373982505320b4618f2d2dbe1` |
+
+Od 05.12.2026 (P5 etap 5) przygotowanie daje **trzy** pliki: siatka obrazu 5 m (`nmt-5m.f32`) usunięta z narzędzia, opisu obszaru i `public/` (decyzja 4 z 25.11.2026); sumy pozostałych bez zmian. Wzmianki niżej o czterech plikach dotyczą stanu z 24.11.2026.
 
 Kontrola (24.11.2026):
 - NMT: min 251.54, max 350.92, średnia 303.986 m; NMPT − NMT (po obcięciu): min 0, max 37.23, średnia 1.4382 m;

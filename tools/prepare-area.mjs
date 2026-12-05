@@ -11,7 +11,7 @@
 //   5. mozaiki (gdalbuildvrt) i przycięcie do kwadratu (gdal_translate -projwin – siatki wyrównane, bez
 //      przepróbkowania), kontrola narożników i braku pikseli „brak danych”;
 //   6. NMPT − NMT z obcięciem wartości ujemnych do 0 (liczba ujemnych i minimum przed obcięciem);
-//   7. siatka obrazu terenu 5 m (średnia) i ortofotomapa 4000 × 4000 px (0,625 m, średnia) w JPEG;
+//   7. ortofotomapa 4000 × 4000 px (0,625 m, średnia) w JPEG;
 //   8. kontrola w punkcie odniesienia i w promieniu 10 m, statystyki; sumy SHA-256 plików wynikowych;
 //   9. z --zapisz-opis: zapis warstw (pliki, wymiary, sumy) i kontroli do src/areas/<id>.json.
 //
@@ -37,7 +37,6 @@ const NODATA = -9999;
 // ---------- parametry przygotowania (wartości ILUSTRACYJNE oznaczone; reszta – decyzje z 24.11.2026) ----------
 const PARAMS = {
   nmtResolutionM: 1, // NMT do obliczeń – 1 m (decyzja 7)
-  renderGridM: 5, // siatka obrazu terenu – 5 m, ILUSTRACYJNE (decyzja 7); komórki 5 × 5 m, średnia
   orthoPx: 4000, // ortofotomapa 4000 × 4000 px = 0,625 m, ILUSTRACYJNE (decyzja 7)
   jpegQuality: 90, // jakość JPEG – ILUSTRACYJNE (decyzja 7 z 24.11.2026, pyt. 7)
   controlRadiusM: 10, // promień kontroli przeszkód wokół punktu startu (ryzyko R6)
@@ -220,13 +219,9 @@ const dRaw = { minimum: dMinRaw, maximum: dMaxRaw };
 const dGi = { minimum: 0, maximum: dMax, mean: dSum / aDiff.length };
 log(`   przed obcięciem: min ${dRaw.minimum}, max ${dRaw.maximum}; ujemnych pikseli ${nNeg}; po obcięciu: min ${dGi.minimum}, max ${dGi.maximum}, średnia ${dGi.mean.toFixed(4)}`);
 
-// ---------- 7. siatka 5 m i ortofotomapa ----------
-log('# 7. siatka obrazu 5 m (średnia) i ortofotomapa 4000 px (średnia, JPEG)');
+// ---------- 7. ortofotomapa ----------
+log('# 7. ortofotomapa 4000 px (średnia, JPEG)');
 const te = [sq.eastingMin, sq.northingMin, sq.eastingMax, sq.northingMax].map(String);
-const nmt5 = join(WORK, 'nmt-5m.tif');
-run('gdalwarp', ['-q', '-overwrite', '-r', 'average', '-tr', String(PARAMS.renderGridM), String(PARAMS.renderGridM), '-te', ...te, clip.nmt.path, nmt5]);
-const W5 = W / PARAMS.renderGridM;
-checkGrid(nmt5, W5, H / PARAMS.renderGridM, PARAMS.renderGridM);
 const orthoMosaic = mosaic('orto');
 const ortho = join(WORK, 'orto-0625m.tif');
 run('gdalwarp', ['-q', '-overwrite', '-r', 'average', '-ts', String(PARAMS.orthoPx), String(PARAMS.orthoPx), '-te', ...te, orthoMosaic, ortho]);
@@ -246,7 +241,6 @@ const rawOut = (src, name, w, h) => {
 };
 const files = {
   nmt1: rawOut(clip.nmt.path, 'nmt-1m.f32', W, H),
-  nmt5: rawOut(nmt5, 'nmt-5m.f32', W5, W5),
 };
 files.diff = join(OUT, 'nmpt-minus-nmt-1m.f32');
 writeFileSync(files.diff, Buffer.from(aDiff.buffer)); // Float32 little-endian (platforma: little-endian – sprawdzone nagłówkami ENVI)
@@ -296,7 +290,6 @@ const layer = (kind, rola, path, w, h, res, format, acquiredYears) => ({
 const F32 = 'Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka (do potwierdzenia)';
 const layers = [
   layer('nmt', 'obliczenia (wysokość terenu, AGL, odległość od terenu)', files.nmt1, W, H, 1, F32, '2023'),
-  layer('nmt', 'obraz terenu (siatka trójkątów; komórki 5 × 5 m – średnia; ILUSTRACYJNE)', files.nmt5, W5, W5, PARAMS.renderGridM, F32, '2023'),
   layer('nmpt', 'przeszkody: NMPT − NMT [m nad terenem], wartości ujemne obcięte do 0', files.diff, W, H, 1, F32, '2023'),
   layer('ortofoto', `tekstura terenu (JPEG, jakość ${PARAMS.jpegQuality} – ILUSTRACYJNE; RGB)`, files.ortho, PARAMS.orthoPx, PARAMS.orthoPx, orthoRes, 'JPEG RGB, wiersze od północy', '2024'),
 ];

@@ -366,6 +366,17 @@ Test ręczny Wojtka (Chrome, 28.11.2026): P5-7…P5-11 i Z-6 OK – szczegóły 
 | 28.11.2026 | **(2) Wartość kontrolera `scenariusz`** – dodać przy najbliższej zmianie formatu dziennika (lista `CONTROLLERS` w `src/sim/core/flightLog.js`). **Otwarta pozycja na kolejny format.** |
 | 28.11.2026 | **(3) Napis „Scenariusz: …”** – tłumaczenie zatwierdzone (Wojtek, 28.11.2026), [komunikaty.md](komunikaty.md). |
 
+## 05.12.2026 – P5 etap 5 (zamknięcie P5)
+
+Polecenie Wojtka z 05.12.2026; realizacja – commit „P5 etap 5: …”. Stan P5: **etap 5 wykonany, do akceptacji Wojtka**. Pliki symulacji bez zmian (rewizja `2d33b0d`).
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **(a) Czarna, postrzępiona krawędź lądowiska w obszarze testowym** – odłożona do P12; znane ograniczenie ([../test-reczny.md](../test-reczny.md)). | Wojtek |
+| 05.12.2026 | **(b) Commit `66a1798`** (plan P17) zostanie wypchnięty razem z commitem etapu 5. | Wojtek |
+| 05.12.2026 | **Usunięcie `nmt-5m.f32`** wykonane (decyzja 4 z 25.11.2026): opis obszaru, narzędzie, testy, `public/`. Wcześniejsze wpisy o siatce 5 m – historyczne, bez zmian. | Wojtek (polecenie) |
+| 05.12.2026 | **Brak pliku przy odpowiedzi HTML:** rozpoznanie po nagłówku `Content-Type: text/html` albo początku treści (`<!doctype html` / `<html`) – komunikat „Brak pliku danych obszaru…” z dopiskiem „przyszła strona HTML zamiast pliku”; plik binarny o złym rozmiarze – nadal „Zły rozmiar pliku…”. | Wojtek (zachowanie); sposób rozpoznania i treść dopisku – Claude Code (do potwierdzenia) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

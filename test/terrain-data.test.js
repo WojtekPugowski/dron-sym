@@ -22,7 +22,7 @@ const buf = (f) => {
 };
 
 describe.skipIf(missing.length > 0)('moduł terenu na danych obszaru 1', () => {
-  it('rozmiary i SHA-256 trzech siatek i ortofotomapy zgodne z opisem obszaru', () => {
+  it('rozmiary i SHA-256 dwóch siatek i ortofotomapy zgodne z opisem obszaru', () => {
     for (const l of area.layers) {
       const b = readFileSync(DIR + l.file.replace('obszary/przybyslawice/', ''));
       expect(b.length, l.file).toBe(l.rozmiarB);
@@ -60,22 +60,6 @@ describe.skipIf(missing.length > 0)('moduł terenu na danych obszaru 1', () => {
     expect(o.z).toBeCloseTo(k.promien10m.z, 4);
     expect(o.odlegloscPozioma).toBeCloseTo(k.promien10m.odlegloscM, 1);
     expect(o.wierzchAmsl).toBeCloseTo(t.heightAt(o.x, o.z) + o.wysokoscNadTerenem, 3);
-  });
-
-  it('siatka 5 m obrazu zgodna z NMT 1 m: średnia 5 × 5 m z NMT = próbka obrazu (kolejność jak w NMT)', () => {
-    const l5 = layerOf('nmt-5m.f32');
-    const g5 = new Float32Array(buf('nmt-5m.f32'));
-    const g1 = new Float32Array(buf('nmt-1m.f32'));
-    let maxD = 0;
-    for (let J = 0; J < l5.height; J += 37) {
-      for (let I = 0; I < l5.width; I += 41) {
-        let s = 0;
-        for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) s += g1[(J * 5 + j) * nmtL.width + I * 5 + i];
-        maxD = Math.max(maxD, Math.abs(s / 25 - g5[J * l5.width + I]));
-      }
-    }
-    console.log(`[terrain-data] maks. różnica średnia 5 × 5 m z NMT − nmt-5m.f32 (próbkowanie): ${maxD.toExponential(2)} m`);
-    expect(maxD).toBeLessThan(0.01);
   });
 
   it('punkt startu z takeoffPoints: wysokość startu z NMT, przejście sym ↔ obszar', () => {
