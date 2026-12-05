@@ -8,7 +8,7 @@
 
 **Decyzje:** 01.12.2026 (pytania 1, 8, 10, 14) i 05.12.2026 (pozostałe, w tym 17–24 po schematach docx; decyzje A1–A7, B1–B4 i założenia C do etapu 1) – [wiedza/decyzje.md](wiedza/decyzje.md). „Do potwierdzenia” z §k – rozstrzygnięte 05.12.2026.
 
-**Etap 1 zrealizowany 05.12.2026** (dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy ukryty do etapu 2). Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
+**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Następny: etap 2 (Sonnet).** Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
 
 ---
 
@@ -234,7 +234,7 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 - Testy: format 4 i odrzucenie formatu 3; suma pliku obiektów w nagłówku w obszarze testowym i szkoleniowym, niezgodność → odrzucenie; `ocena` – `null` w nagłówku na starcie, obiekt po `finish()`, bez wpływu na skróty; kolizja z pachołkiem (rozbicie, `lot.rozbicie` z id pachołka); przelot nad pachołkiem bez kontaktu; zapis → odtworzenie bit w bit w obszarze szkoleniowym; niezgodna suma pachołków → odrzucenie; dispatch świata – ta sama funkcja w aplikacji i w `replay-file`; obszar testowy – loty bez rozbicia jak przed zmianą (porównanie stanu, nie skrótu dziennika – nowy format); `onStep` nie zmienia skrótów.
 - Po commicie: **Z-6** (nowy wzorzec formatu 4, obszar testowy – jak 28.11.2026). **Z-7** (wzorzec z obszaru szkoleniowego: Chrome = Node dla świata z zewnątrz; plik `test/fixtures/dziennik-chrome-szkolenie.json`, test `test/chrome-log-szkolenie.test.js` – pomijany, dopóki brak pliku) – **po etapie 2** (obszar ukryty do tego czasu; decyzja B2). Zmiana rozstawu pachołków później → tylko ponowne Z-7.
 - Test ręczny w etapie 1: tylko **Z-6**. P17-1 (wybór obszaru), P17-2 (uderzenie w pachołek – rozbicie, komunikat) i Z-7 – po etapie 2.
-- **Stan 05.12.2026: zrobione** (bez Z-6 – nagrywa Wojtek w Chrome).
+- **Stan 05.12.2026: zamknięty** (commit `6b8c16b` + commit zamykający; Z-6 – Wojtek, Chrome: OK). Następny – etap 2 (Sonnet).
 
 ### Etap 2 – scena i lista „Obszar” (Sonnet)
 - `scene.js`: `buildObstacles(scene, przeszkody)` – plik przeszkód danego obszaru zamiast importu na stałe; pachołek (stożek, pasy, podstawa); obszar testowy – obraz bit w bit jak dziś (test liczby i położeń brył).

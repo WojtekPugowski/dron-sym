@@ -470,6 +470,16 @@ Decyzje Wojtka z 05.12.2026 do etapu 1 – zastępują wcześniejsze wpisy i zap
 | 05.12.2026 | **STS-01 sprawdzone w tekście przepisu:** rozp. wyk. (UE) 2019/947, wersja skonsolidowana 01.05.2025, polska (EUR-Lex) – UAS.STS-01.010 pkt 1 i 2, UAS.STS-01.020 pkt 1 lit. d; odczyt w czacie projektu 05.12.2026 (we wbudowanej przeglądarce) – [przepisy.md](przepisy.md). Zamyka ryzyko R6 planu P17. | Wojtek |
 | 05.12.2026 | **Realizacja etapu 1 (Claude Code):** `LOG_FORMAT = 4` (`MSG_FORMAT_3` z [komunikaty.md](komunikaty.md)); w komunikacie o niezgodnej sumie pliku obiektów brak sumy = słowo „brak”; obszar z plikiem obiektów i dziennik bez sumy – odrzucenie; obszar bez pliku obiektów (obszar 1) – w dzienniku `null`. Identyfikator obiektu trafia też do rozbić w obszarze 1 (komórki NMPT − NMT mają identyfikator `komorka-i-j`). Kontrola zgodności modelu: skróty P5 (ziarno 1) bez zmian, wejścia wzorca formatu 3 w nowym kodzie – skrót końcowy `c9ad1f77`, 177 z 177 próbek. | Claude Code (do akceptacji) |
 
+## 05.12.2026 – P17 etap 1: zamknięcie
+
+Odpowiedzi Wojtka z 05.12.2026 na pytania z raportu etapu 1.
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **Pole `obiekt` w `lot.rozbicie` także w obszarze 1** (`komorka-i-j`) – zostaje. | Wojtek |
+| 05.12.2026 | **Słowo „brak”** w komunikacie o niezgodnej sumie pliku obiektów, gdy dziennik jej nie ma – przyjęte jako tłumaczenie robocze. | Wojtek |
+| 05.12.2026 | **Wymóg Web Crypto** (localhost albo HTTPS) także w obszarze testowym – zostaje, jako znane ograniczenie. | Wojtek |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

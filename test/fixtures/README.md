@@ -1,17 +1,16 @@
 # Dane wzorcowe testów
 
-**Stan na 05.12.2026 (P17 etap 1 – dziennik format 4).** `dziennik-chrome.json` – **brak do nowego wzorca Z-6** (format 4, nagrywa Wojtek w Chrome);
+**Stan na 05.12.2026 (P17 etap 1 – dziennik format 4).** `dziennik-chrome.json` – aktualny wzorzec Z-6 (format 4, nagrany przez Wojtka w Chrome 05.12.2026);
 `dziennik-format3.json` – dawny wzorzec Z-6 (format 3), stały plik do testu odrzucenia formatu 3;
 `dziennik-p3-bez-zoomu.json` – format 2, stały plik do testu odrzucenia formatu 2;
 `dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy) – **brak do Z-7 po P17 etapie 2**.
 
 ## `dziennik-chrome.json` – dziennik wzorcowy z Chrome (Z-6)
 
-- **Stan 05.12.2026:** pliku nie ma – czeka na nowy wzorzec Z-6 w formacie 4 (obszar testowy, docs/test-reczny.md, sekcja „P17 etap 1”).
-  Do tego czasu `test/chrome-log.test.js` i test wzorca w `test/area-select.test.js` są pomijane z ostrzeżeniem
-  („brak wzorca … – czeka na nowy wzorzec Z-6 (dziennik formatu 4 …)”); po nagraniu – `area-select` sprawdza format 4, bieżącą rewizję
-  (bez `-dirty`), obszar `test-1x1` i koniec `reset`, a `chrome-log` – sumę SHA-256 pliku przeszkód obszaru testowego
-  (`meta.przeszkodySha256`) i skróty wszystkich próbek.
+- **Aktualny wzorzec:** Wojtek, Chrome, 05.12.2026: format 4, obszar `test-1x1`, profil `m4t`, kategoria otwarta, ziarno 1, rewizja modelu `6b8c16b`, wersja 1.0.0, zapisano 2026-12-05T12:53:34.133Z, 22 059 kroków, 184 z 184 próbek zgodnych, skrót końcowy `7f86aa73` (Chrome = Node), przyczyna końca `reset`, gimbal −2,5000000000000395°, powiększenie 4,48984819323748× (identyczne w Chrome i po odtworzeniu), suma pliku obiektów zgodna (`93b58e5d9d2053b045a23c18986c49ea86f7c6a4cf6dff18e87e092c87c37f3b`); kontroler w nagłówku `pilot-usb`, w trakcie sesji zmiana na `klawiatura` (strumień `settings`). `npm test` po podmianie: 556 zaliczonych, 2 pominięte (`replay-file` bez pliku, Z-7); skróty
+  scenariuszy P5 bez zmian.
+- `test/area-select.test.js` sprawdza format 4, bieżącą rewizję (bez `-dirty`), obszar `test-1x1` i koniec `reset`, a
+  `test/chrome-log.test.js` – sumę SHA-256 pliku przeszkód obszaru testowego (`meta.przeszkodySha256`) i skróty wszystkich próbek.
 - Poprzednie wzorce: 28.11.2026 (format 3, rewizja `2d33b0d`, skrót `c9ad1f77`) – przeniesiony do `dziennik-format3.json`;
   24.11.2026 (format 2, rewizja `fd3e0c7`, skrót `13eba456`) – zastąpiony.
 - **Wzorzec Z-6 nagrywany w obszarze testowym** (scena 1×1 km, `areaId` `test-1x1`, `meta.areaSha256` = `null`, `meta.przeszkodySha256` =
