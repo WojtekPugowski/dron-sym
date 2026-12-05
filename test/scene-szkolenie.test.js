@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { createWorld, buildObstacles, CONE_LOOK, CONE_LABEL_LOOK } from '../src/sim/scene.js';
 import { CameraRig, configureCameras, DEFAULT_PILOT_POS, DEFAULT_OBSERVER } from '../src/sim/cameras.js';
 import { AREAS, OBJECT_FILES } from '../src/areas/loader.js';
+import { FlightModel } from '../src/sim/flightModel.js';
+import { PROFILES } from '../src/profiles.js';
 import { conePositions, testAreaBoxes, trainingAreaObjects, trainingAreaWorld } from '../src/sim/terrain.js';
 
 const training = OBJECT_FILES.szkoleniowy.data;
@@ -132,6 +134,67 @@ describe('podpisy pachołków K1–K6', () => {
     }
     const directions = w.scene.children.filter((o) => o.isSprite && !o.name.startsWith('podpis-'));
     expect(directions.map((s) => [s.scale.x, s.scale.y, s.material.opacity])).toEqual(Array(4).fill([8, 8, 1]));
+    w.dispose();
+  });
+
+  const label = (w, id) => w.coneLabels.find((s) => s.name === `podpis-${id}`);
+  const fly = (w, y) => w.updateDrone({ pos: { x: 0, y, z: 0 }, heading: 0, tilt: { pitch: 0, roll: 0 }, landed: y === 0 }, 1, 0.016);
+  const baseY = training.pacholek.wysokosc + CONE_LABEL_LOOK.gapM + CONE_LABEL_LOOK.sizeM / 2;
+  const upY = baseY + CONE_LABEL_LOOK.lift.heightM;
+
+  it('kamera „Pilot”, dron nad H od ziemi do 1 m: litery K6 w całości nad literami K5', () => {
+    // wiersze liter na płótnie 128 px (czcionka 96 px, środek w wierszu 70) – z zapasem na różne czcionki
+    const TOP = 28, BOTTOM = 106;
+    const w = build(training);
+    for (const aspect of [4 / 3, 16 / 9]) {
+      for (const height of [0, 0.25, 0.5, 0.75, 1]) {
+        fly(w, height);
+        const rig = new CameraRig({ aspect });
+        rig.setPilotPos(AREAS.szkoleniowy.kamery.pilot);
+        rig.update({ pos: { x: 0, y: height, z: 0 }, heading: 0 }, 0, 1, new THREE.Vector3(), 0.016);
+        rig.pilot.updateMatrixWorld(true);
+        const screenY = (s, row) => {
+          const v = s.position.clone().applyMatrix4(rig.pilot.matrixWorldInverse);
+          v.y += (0.5 - row / 128) * s.scale.y;
+          return v.applyMatrix4(rig.pilot.projectionMatrix).y;
+        };
+        expect(screenY(label(w, 'K6'), BOTTOM), `proporcje ${aspect}, ${height} m`)
+          .toBeGreaterThan(screenY(label(w, 'K5'), TOP));
+      }
+    }
+    w.dispose();
+  });
+
+  it('K6 podniesiony przy ziemi: obniżenie powyżej 1,0 m, podniesienie poniżej 0,9 m; reszta bez zmian', () => {
+    expect(CONE_LABEL_LOOK.lift).toEqual({ id: 'K6', heightM: 0.35, aglM: 1, marginM: 0.1 });
+    const w = build(training);
+    const k6 = label(w, 'K6');
+    const [x, z] = [k6.position.x, k6.position.z];
+    expect(k6.position.y).toBeCloseTo(upY, 12); // nowa scena
+    for (const [height, y] of [
+      [0, upY], [0.5, upY],
+      [0.95, upY], [1.0, upY], // pasmo marginesu w górę – zostaje podniesiony
+      [1.01, baseY], [20, baseY],
+      [1.0, baseY], [0.95, baseY], [0.9, baseY], // pasmo w dół – zostaje na dole
+      [0.89, upY], [0.95, upY],
+    ]) {
+      fly(w, height);
+      expect(k6.position.y, `${height} m`).toBeCloseTo(y, 12);
+      expect([k6.position.x, k6.position.z]).toEqual([x, z]);
+      for (const s of w.coneLabels) if (s !== k6) expect(s.position.y, s.name).toBeCloseTo(baseY, 12);
+    }
+    w.dispose();
+  });
+
+  it('po resecie modelu napis K6 znów podniesiony (także po obniżeniu)', () => {
+    const w = build(training);
+    const model = new FlightModel({ profile: Object.values(PROFILES)[0] });
+    model.pos.y = 15;
+    w.updateDrone(model, 1, 0.016);
+    expect(label(w, 'K6').position.y).toBeCloseTo(baseY, 12);
+    model.reset();
+    w.updateDrone(model, 1, 0.016);
+    expect(label(w, 'K6').position.y).toBeCloseTo(upY, 12);
     w.dispose();
   });
 

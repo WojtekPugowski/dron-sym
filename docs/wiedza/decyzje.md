@@ -562,6 +562,9 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 05.12.2026 | **4. Napis K1…K6 nad każdym pachołkiem,** zawsze zwrócony do kamery, czytelny z kamer „Pilot” i „Obserwator (mysz)”. | Wojtek |
 | 05.12.2026 | **Realizacja (Claude Code):** przełącznik pod listą „Obszar”, działa także w locie (bez nowej sesji i wpisu w dzienniku); rozmiar napisu 1,2 m i odstęp 0,2 m nad pachołkiem – ILUSTRACYJNE (`CONE_LABEL_LOOK`, `src/sim/scene.js`). | Claude Code (do akceptacji) |
 | 05.12.2026 | **Poprawka wyglądu po teście ręcznym:** napisy były zbyt intensywne i dominowały nad pachołkami, a z kamery „Pilot” K5 nachodził na K6. Rozmiar napisu 1,2 → **0,8 m**, krycie **0,6** (tylko napisy pachołków; litery N / E / S / W bez zmian); kolor, odstęp 0,2 m i przełącznik bez zmian. Wartości **ILUSTRACYJNE**, do oceny na ekranie; jeśli dalekie napisy będą słabo widoczne, rozważymy krycie 0,75. | Wojtek |
+| 05.12.2026 | **Przesunięcie napisu K5 w lewo na ekranie – sprawdzone i odrzucone:** razi na ekranie; K5 zostaje prosto nad swoim pachołkiem. | Wojtek |
+| 05.12.2026 | **Podniesienie napisu K6 przy ziemi:** przy wysokości drona nad ziemią do 1 m napis K6 jest wyżej, tak aby z kamery „Pilot” był w całości nad napisem K5 (mniejszy K6 nad większym K5 – wrażenie perspektywy); obniżenie powyżej 1,0 m, ponowne podniesienie poniżej 0,9 m; we wszystkich kamerach. Zakrycie czubka pachołka K6 przez napis K5 i napisu K6 przez K5 powyżej progu – zaakceptowane. | Wojtek |
+| 05.12.2026 | **Realizacja (Claude Code):** dodatkowa wysokość **0,35 m** (z obliczeń dla widocznych liter minimum ok. 0,26 m, reszta to zapas), próg 1,0 m, margines 0,1 m – **ILUSTRACYJNE** (`CONE_LABEL_LOOK.lift`, `src/sim/scene.js`). Tylko obraz: bez zmian w SIM_PATHS, pliku pachołków i dzienniku. | Claude Code (do akceptacji) |
 
 ## Otwarte kwestie
 

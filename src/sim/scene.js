@@ -55,6 +55,13 @@ export const CONE_LABEL_LOOK = Object.freeze({
   sizeM: 0.8, // bok kwadratowego napisu (litery to ok. połowa boku) – ILUSTRACYJNE
   gapM: 0.2, // odstęp od wierzchołka pachołka do dolnej krawędzi napisu – ILUSTRACYJNE
   opacity: 0.6, // krycie napisu (tylko podpisy pachołków) – ILUSTRACYJNE
+  // podniesienie napisu przy dronie blisko ziemi: z kamery „Pilot” K6 w całości nad K5 (decyzja z 05.12.2026)
+  lift: Object.freeze({
+    id: 'K6',
+    heightM: 0.35, // dodatkowa wysokość napisu – ILUSTRACYJNE
+    aglM: 1.0, // powyżej tej wysokości drona nad ziemią napis wraca na dół – ILUSTRACYJNE
+    marginM: 0.1, // ponowne podniesienie poniżej aglM − marginM (bez skakania przy zawisie) – ILUSTRACYJNE
+  }),
 });
 
 function padTexture() {
@@ -486,6 +493,19 @@ export function createWorld(renderer, areaData = null, objects = null) {
   let spin = 0;
 
   /** Ustawia model drona wg stanu modelu lotu. */
+  // napis K6: stan tylko obrazu; nowa scena zaczyna z napisem podniesionym (dron na ziemi)
+  const lifted = coneLabels.find((s) => s.name === `podpis-${CONE_LABEL_LOOK.lift.id}`);
+  const liftBaseY = lifted?.position.y;
+  let raised = true;
+  function updateLabelLift(agl) {
+    if (!lifted) return;
+    const L = CONE_LABEL_LOOK.lift;
+    if (agl > L.aglM) raised = false;
+    else if (agl < L.aglM - L.marginM) raised = true;
+    lifted.position.y = liftBaseY + (raised ? L.heightM : 0);
+  }
+  updateLabelLift(0);
+
   function updateDrone(model, scale, dt) {
     const { pos, heading, tilt, landed } = model;
     drone.root.position.set(pos.x, pos.y + 0.035 * scale, pos.z);
@@ -497,6 +517,7 @@ export function createWorld(renderer, areaData = null, objects = null) {
     for (const r of drone.rotors) r.rotation.y = spin;
     const g = real ? groundAt(pos.x, pos.z) : 0; // powierzchnia obrazu pod dronem (układ sceny)
     const h = pos.y - g;
+    updateLabelLift(h);
     drone.blob.position.set(pos.x, g + 0.05, pos.z);
     drone.blob.scale.setScalar(scale * (1 + Math.min(h, 60) / 30));
     drone.blob.material.opacity = 0.35 * Math.max(0.1, 1 - h / 80);
