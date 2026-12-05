@@ -141,6 +141,11 @@ describe('podpisy pachołków K1–K6', () => {
   const fly = (w, y) => w.updateDrone({ pos: { x: 0, y, z: 0 }, heading: 0, tilt: { pitch: 0, roll: 0 }, landed: y === 0 }, 1, 0.016);
   const baseY = training.pacholek.wysokosc + CONE_LABEL_LOOK.gapM + CONE_LABEL_LOOK.sizeM / 2;
   const upY = baseY + CONE_LABEL_LOOK.lift.heightM;
+  const T = CONE_LABEL_LOOK.lift.durationS;
+  /** `seconds` lotu na wysokości `y` w `frames` równych klatkach. */
+  const hold = (w, y, seconds, frames = 1) => {
+    for (let i = 0; i < frames; i++) w.updateDrone({ pos: { x: 0, y, z: 0 }, heading: 0, tilt: { pitch: 0, roll: 0 }, landed: y === 0 }, 1, seconds / frames);
+  };
 
   it('kamera „Pilot”, dron nad H od ziemi do 1 m: litery K6 w całości nad literami K5', () => {
     // wiersze liter na płótnie 128 px (czcionka 96 px, środek w wierszu 70) – z zapasem na różne czcionki
@@ -166,7 +171,7 @@ describe('podpisy pachołków K1–K6', () => {
   });
 
   it('K6 podniesiony przy ziemi: obniżenie powyżej 1,0 m, podniesienie poniżej 0,9 m; reszta bez zmian', () => {
-    expect(CONE_LABEL_LOOK.lift).toEqual({ id: 'K6', heightM: 0.35, aglM: 1, marginM: 0.1 });
+    expect(CONE_LABEL_LOOK.lift).toEqual({ id: 'K6', heightM: 0.35, aglM: 1, marginM: 0.1, durationS: 1.5 });
     const w = build(training);
     const k6 = label(w, 'K6');
     const [x, z] = [k6.position.x, k6.position.z];
@@ -178,7 +183,7 @@ describe('podpisy pachołków K1–K6', () => {
       [1.0, baseY], [0.95, baseY], [0.9, baseY], // pasmo w dół – zostaje na dole
       [0.89, upY], [0.95, upY],
     ]) {
-      fly(w, height);
+      hold(w, height, T);
       expect(k6.position.y, `${height} m`).toBeCloseTo(y, 12);
       expect([k6.position.x, k6.position.z]).toEqual([x, z]);
       for (const s of w.coneLabels) if (s !== k6) expect(s.position.y, s.name).toBeCloseTo(baseY, 12);
@@ -186,16 +191,87 @@ describe('podpisy pachołków K1–K6', () => {
     w.dispose();
   });
 
-  it('po resecie modelu napis K6 znów podniesiony (także po obniżeniu)', () => {
+  it('płynne przejście w obie strony (smoothstep): łagodny początek i koniec', () => {
     const w = build(training);
-    const model = new FlightModel({ profile: Object.values(PROFILES)[0] });
-    model.pos.y = 15;
-    w.updateDrone(model, 1, 0.016);
-    expect(label(w, 'K6').position.y).toBeCloseTo(baseY, 12);
-    model.reset();
-    w.updateDrone(model, 1, 0.016);
-    expect(label(w, 'K6').position.y).toBeCloseTo(upY, 12);
+    const k6 = label(w, 'K6');
+    const h = CONE_LABEL_LOOK.lift.heightM;
+    for (const [height, from, to] of [[5, upY, baseY], [0, baseY, upY]]) {
+      const ys = [k6.position.y];
+      for (let i = 0; i < 90; i++) {
+        hold(w, height, T / 90);
+        ys.push(k6.position.y);
+      }
+      expect(ys[0]).toBeCloseTo(from, 12);
+      expect(ys[45]).toBeCloseTo((from + to) / 2, 9);
+      expect(ys[90]).toBeCloseTo(to, 9);
+      const d = ys.slice(1).map((y, i) => (y - ys[i]) * Math.sign(to - from));
+      expect(Math.min(...d)).toBeGreaterThan(0); // monotonicznie
+      expect(Math.max(...d)).toBeLessThan((1.6 * h) / 90); // bez skoku
+      expect(Math.max(d[0], d[89])).toBeLessThan(d[45] / 10); // łagodne końce
+    }
     w.dispose();
+  });
+
+  it('zawrócenie w połowie: od bieżącego położenia, bez skoku, w obie strony', () => {
+    const w = build(training);
+    const k6 = label(w, 'K6');
+    hold(w, 5, T / 2, 30);
+    const mid = k6.position.y;
+    expect(mid).toBeCloseTo((upY + baseY) / 2, 9);
+    hold(w, 0, 0.016);
+    expect(k6.position.y).toBeGreaterThan(mid);
+    expect(k6.position.y - mid).toBeLessThan(0.01);
+    const turn = k6.position.y;
+    hold(w, 5, 0.016);
+    expect(k6.position.y).toBeCloseTo(mid, 9);
+    expect(k6.position.y).toBeLessThan(turn);
+    hold(w, 0, T / 2, 30);
+    expect(k6.position.y).toBeCloseTo(upY, 9);
+    w.dispose();
+  });
+
+  it('zależy od czasu, nie od liczby klatek; długa przerwa (dt ≤ 0,25 s) i dt ≤ 0 bez skoku do końca', () => {
+    const at = (frames) => {
+      const w = build(training);
+      hold(w, 5, 0.6, frames);
+      const y = label(w, 'K6').position.y;
+      w.dispose();
+      return y;
+    };
+    const y = at(1);
+    expect(y).toBeLessThan(upY);
+    expect(y).toBeGreaterThan(baseY);
+    for (const frames of [18, 36, 144]) expect(at(frames), `${frames} klatek`).toBeCloseTo(y, 9);
+    const w = build(training);
+    const k6 = label(w, 'K6');
+    hold(w, 5, 0);
+    hold(w, 5, -0.01);
+    expect(k6.position.y).toBeCloseTo(upY, 12);
+    hold(w, 5, 0.25); // pierwsza klatka po powrocie do karty (limit w pętli app.js)
+    expect(k6.position.y).toBeGreaterThan((upY + baseY) / 2);
+    w.dispose();
+  });
+
+  it('reset i nowa scena: napis od razu wyżej, bez animacji (także w połowie przejścia)', () => {
+    const w = build(training);
+    const k6 = label(w, 'K6');
+    const model = new FlightModel({ profile: Object.values(PROFILES)[0] });
+    for (const seconds of [T / 2, T]) {
+      hold(w, 15, seconds);
+      model.reset();
+      w.resetLabelLift();
+      expect(k6.position.y).toBeCloseTo(upY, 12);
+      w.updateDrone(model, 1, 0.016);
+      expect(k6.position.y).toBeCloseTo(upY, 12);
+    }
+    hold(w, 15, T);
+    const next = build(training);
+    expect(label(next, 'K6').position.y).toBeCloseTo(upY, 12);
+    next.dispose();
+    w.dispose();
+    // podłączenie w aplikacji: każda nowa sesja (app.js nie uruchamia się w Node)
+    const app = readFileSync(new URL('../src/sim/app.js', import.meta.url), 'utf8');
+    expect(app.slice(app.indexOf('function startSession'), app.indexOf('function renderTabs'))).toContain('world.resetLabelLift()');
   });
 
   it('przełącznik ukrywa i pokazuje podpisy, bryły bez zmian', () => {

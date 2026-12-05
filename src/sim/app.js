@@ -145,6 +145,7 @@ function startSession(przyczyna = 'reset') {
     { savedAt: nowIso(), przyczyna },
     currentExercise(),
   );
+  world.resetLabelLift(); // nowa sesja (reset, zmiana ustawień) – napis K6 od razu wyżej
   renderExercise();
 }
 

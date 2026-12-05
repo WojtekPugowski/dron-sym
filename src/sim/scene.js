@@ -61,6 +61,7 @@ export const CONE_LABEL_LOOK = Object.freeze({
     heightM: 0.35, // dodatkowa wysokość napisu – ILUSTRACYJNE
     aglM: 1.0, // powyżej tej wysokości drona nad ziemią napis wraca na dół – ILUSTRACYJNE
     marginM: 0.1, // ponowne podniesienie poniżej aglM − marginM (bez skakania przy zawisie) – ILUSTRACYJNE
+    durationS: 1.5, // czas płynnego przejścia dół ↔ góra (smoothstep) – ILUSTRACYJNE
   }),
 });
 
@@ -492,20 +493,34 @@ export function createWorld(renderer, areaData = null, objects = null) {
   const DEG = Math.PI / 180;
   let spin = 0;
 
-  /** Ustawia model drona wg stanu modelu lotu. */
-  // napis K6: stan tylko obrazu; nowa scena zaczyna z napisem podniesionym (dron na ziemi)
+  // napis K6: stan tylko obrazu; nowa scena zaczyna z napisem podniesionym (dron na ziemi).
+  // `progress` 0…1 (dół…góra) rośnie z czasem klatki, położenie = smoothstep(progress) – zawrócenie bez skoku.
   const lifted = coneLabels.find((s) => s.name === `podpis-${CONE_LABEL_LOOK.lift.id}`);
   const liftBaseY = lifted?.position.y;
   let raised = true;
-  function updateLabelLift(agl) {
+  let progress = 1;
+  function placeLabel() {
+    lifted.position.y = liftBaseY + CONE_LABEL_LOOK.lift.heightM * progress * progress * (3 - 2 * progress);
+  }
+  function updateLabelLift(agl, dt) {
     if (!lifted) return;
     const L = CONE_LABEL_LOOK.lift;
     if (agl > L.aglM) raised = false;
     else if (agl < L.aglM - L.marginM) raised = true;
-    lifted.position.y = liftBaseY + (raised ? L.heightM : 0);
+    const step = Math.max(dt, 0) / L.durationS; // pierwsza klatka może dać dt < 0
+    progress = raised ? Math.min(progress + step, 1) : Math.max(progress - step, 0);
+    placeLabel();
   }
-  updateLabelLift(0);
+  /** Napis K6 od razu na górze, bez animacji (reset, nowa sesja) – tylko obraz. */
+  function resetLabelLift() {
+    if (!lifted) return;
+    raised = true;
+    progress = 1;
+    placeLabel();
+  }
+  resetLabelLift();
 
+  /** Ustawia model drona wg stanu modelu lotu. */
   function updateDrone(model, scale, dt) {
     const { pos, heading, tilt, landed } = model;
     drone.root.position.set(pos.x, pos.y + 0.035 * scale, pos.z);
@@ -517,7 +532,7 @@ export function createWorld(renderer, areaData = null, objects = null) {
     for (const r of drone.rotors) r.rotation.y = spin;
     const g = real ? groundAt(pos.x, pos.z) : 0; // powierzchnia obrazu pod dronem (układ sceny)
     const h = pos.y - g;
-    updateLabelLift(h);
+    updateLabelLift(h, dt);
     drone.blob.position.set(pos.x, g + 0.05, pos.z);
     drone.blob.scale.setScalar(scale * (1 + Math.min(h, 60) / 30));
     drone.blob.material.opacity = 0.35 * Math.max(0.1, 1 - h / 80);
@@ -545,5 +560,5 @@ export function createWorld(renderer, areaData = null, objects = null) {
     });
   }
 
-  return { scene, drone, obstacles, coneLabels, setConeLabels, home, updateDrone, dispose, area: areaInfo };
+  return { scene, drone, obstacles, coneLabels, setConeLabels, resetLabelLift, home, updateDrone, dispose, area: areaInfo };
 }

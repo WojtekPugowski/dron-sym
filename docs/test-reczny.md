@@ -548,11 +548,11 @@ Przy innej wersji miar albo innej sumie `cwiczenia.json` niż w dzienniku test w
 
 ## P17 – podpisy pachołków K1–K6 (05.12.2026)
 
-**Stan na 05.12.2026: zrobione w kodzie, czeka na P17-8.** Tylko obraz i interfejs; model bez zmian (rewizja `6b8c16b`). Testy w Node nie renderują strony – czytelność, układ panelu, fokus i zapamiętanie wyboru sprawdza tylko ten test. Uruchomienie jak w „P17 etap 4”.
+**Stan na 05.12.2026: P17-8 sprawdzony (Wojtek) – zaliczony poza skokową zmianą wysokości napisu K6; wprowadzone płynne przejście (ok. 1,5 s, ILUSTRACYJNE), do sprawdzenia jego wygląd (P17-8 (1)).** Tylko obraz i interfejs; model bez zmian (rewizja `6b8c16b`). Testy w Node nie renderują strony – czytelność, układ panelu, fokus i zapamiętanie wyboru sprawdza tylko ten test. Uruchomienie jak w „P17 etap 4”.
 
 | Krok | Co zrobić | Oczekiwany wynik |
 |---|---|---|
-| P17-8 (1) | Obszar szkoleniowy, zakładka „Ustawienia”. Kamery (**C**): „Pilot” i „Obserwator (mysz)”; w obserwatorze obróć widok myszą. | Przełącznik „Podpisy pachołków” pod listą „Obszar”, włączony. Nad każdym pachołkiem napis K1…K6 zwrócony do kamery, czytelny z obu kamer; K1 bliski lewy, K4 bliski prawy. Kamera „Pilot”, dron nad H: na ziemi i do 1 m napis K6 w całości nad napisem K5; powyżej 1,0 m K6 schodzi na wysokość pozostałych, wraca poniżej 0,9 m (także po lądowaniu i resecie, we wszystkich kamerach). |
+| P17-8 (1) | Obszar szkoleniowy, zakładka „Ustawienia”. Kamery (**C**): „Pilot” i „Obserwator (mysz)”; w obserwatorze obróć widok myszą. | Przełącznik „Podpisy pachołków” pod listą „Obszar”, włączony. Nad każdym pachołkiem napis K1…K6 zwrócony do kamery, czytelny z obu kamer; K1 bliski lewy, K4 bliski prawy. Kamera „Pilot”, dron nad H: na ziemi i do 1 m napis K6 w całości nad napisem K5; powyżej 1,0 m K6 płynnie (ok. 1,5 s, łagodny początek i koniec, bez skoku) zjeżdża na wysokość pozostałych, poniżej 0,9 m tak samo wraca (także po lądowaniu, we wszystkich kamerach). Zawrócenie w trakcie ruchu (szybko w górę i w dół wokół 1 m) – od bieżącego położenia, bez skoku. Po „Reset na punkt startu” i po powrocie do obszaru szkoleniowego napis od razu wyżej, bez ruchu. |
 | P17-8 (2) | Wyłącz przełącznik, odśwież stronę; włącz, odśwież. | Podpisy znikają i wracają; wybór zapamiętany po odświeżeniu. |
 | P17-8 (3) | Źródło „klawiatura”. Start, w locie kliknij przełącznik dwa razy, potem od razu **W/S**, strzałki i spację. | Przełącznik działa w locie, lot trwa (bez resetu); klawisze sterują dronem, spacja nie przełącza podpisów. |
 | P17-8 (4) | Na ziemi: obszar testowy, potem znów szkoleniowy. | W testowym brak przełącznika i podpisów; po powrocie po jednym podpisie na pachołek, stan przełącznika zachowany. |
@@ -611,5 +611,5 @@ Przy innej wersji miar albo innej sumie `cwiczenia.json` niż w dzienniku test w
 | **P17 (etap 1)** | sekcja „P17 etap 1 – dziennik format 4” – **Z-6** (nowy wzorzec w formacie 4 w obszarze testowym; suma pliku przeszkód w nagłówku), opcjonalnie P17-0 (nieaktualny od etapu 2) i kontrola odrzucenia przy złej sumie pliku obiektów; **Z-6 – sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 1 zamknięty** |
 | **P17 (etap 3)** | sekcja „P17 etap 3 – lista „Ćwiczenie” i panel ćwiczenia” – **P17-4** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 3 zamknięty** |
 | **P17 (etap 2)** | sekcja „P17 etap 2 – obszar szkoleniowy w scenie” – **P17-1**, **P17-2**, **P17-3**, **Z-7** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 2 zamknięty** |
-| **P17 (podpisy pachołków)** | sekcja „P17 – podpisy pachołków K1–K6” – **P17-8** (podpisy i przełącznik) – **do sprawdzenia** |
+| **P17 (podpisy pachołków)** | sekcja „P17 – podpisy pachołków K1–K6” – **P17-8** (podpisy i przełącznik) – **sprawdzone 05.12.2026 (Wojtek): OK poza skokiem napisu K6; płynne przejście – do sprawdzenia** |
 | **P17 (etap 4)** | sekcja „P17 etap 4 – tor zadany, miary oceny, wynik po locie” – **P17-5** (ćw. 1 i ćw. 7 ręcznie, wynik na ekranie, ocena instruktora, porównanie z odtworzeniem w Node; tor niepełny, rozbicie, lot swobodny) – **do sprawdzenia** |

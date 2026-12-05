@@ -565,6 +565,9 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 05.12.2026 | **Przesunięcie napisu K5 w lewo na ekranie – sprawdzone i odrzucone:** razi na ekranie; K5 zostaje prosto nad swoim pachołkiem. | Wojtek |
 | 05.12.2026 | **Podniesienie napisu K6 przy ziemi:** przy wysokości drona nad ziemią do 1 m napis K6 jest wyżej, tak aby z kamery „Pilot” był w całości nad napisem K5 (mniejszy K6 nad większym K5 – wrażenie perspektywy); obniżenie powyżej 1,0 m, ponowne podniesienie poniżej 0,9 m; we wszystkich kamerach. Zakrycie czubka pachołka K6 przez napis K5 i napisu K6 przez K5 powyżej progu – zaakceptowane. | Wojtek |
 | 05.12.2026 | **Realizacja (Claude Code):** dodatkowa wysokość **0,35 m** (z obliczeń dla widocznych liter minimum ok. 0,26 m, reszta to zapas), próg 1,0 m, margines 0,1 m – **ILUSTRACYJNE** (`CONE_LABEL_LOOK.lift`, `src/sim/scene.js`). Tylko obraz: bez zmian w SIM_PATHS, pliku pachołków i dzienniku. | Claude Code (do akceptacji) |
+| 05.12.2026 | **Test ręczny P17-8:** zaliczony poza jednym punktem – skokowa zmiana wysokości napisu K6 jest widoczna i rozprasza. | Wojtek |
+| 05.12.2026 | **Płynne przejście napisu K6:** po przekroczeniu progu napis zjeżdża lub wraca w ok. 1,5 s z łagodnym początkiem i końcem; przekroczenie progu z powrotem zawraca ruch od bieżącego położenia; po resecie i w nowej scenie od razu wyżej. Progi 1,0 / 0,9 m i wysokość 0,35 m bez zmian. | Wojtek |
+| 05.12.2026 | **Realizacja (Claude Code):** czas **1,5 s – ILUSTRACYJNY** (`CONE_LABEL_LOOK.lift.durationS`), smoothstep, postęp z czasu klatki (limit 0,25 s w pętli `app.js`); reset przy każdej nowej sesji (`world.resetLabelLift()`), więc także po zmianie ustawień i na starcie scenariusza. Tylko obraz: bez zmian w SIM_PATHS, pliku pachołków i dzienniku. | Claude Code (do akceptacji) |
 
 ## Otwarte kwestie
 
