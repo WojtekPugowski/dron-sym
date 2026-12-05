@@ -10,8 +10,11 @@ export const CWICZENIA = JSON.parse(text);
 export const TRAINING_AREA_ID = 'szkoleniowy';
 export const LABEL_FREE_FLIGHT = 'Lot swobodny'; // komunikaty.md, „P17 – teksty interfejsu” (tłumaczenie robocze)
 
-/** Wersja miar w meta.exercise.ocena: 0 = bez miar (etap 3), 1 = miary etapu 4 (src/training/ocena.js). */
-export const OCENA_WERSJA = 1;
+/**
+ * Wersja miar w meta.exercise.ocena: 0 = bez miar (etap 3), 1 = miary etapu 4 (src/training/ocena.js), 2 = poprawka
+ * etapu 4 (05.12.2026): zatrzymanie w narożniku zaliczane w dowolnym kroku trwającego zatrzymania, najmniejsza odległość.
+ */
+export const OCENA_WERSJA = 2;
 
 let shaPromise = null;
 /** SHA-256 tekstu cwiczenia.json – liczona raz; wywołujący czeka na nią przed pierwszą sesją. */

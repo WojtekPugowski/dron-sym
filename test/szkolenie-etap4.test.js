@@ -10,7 +10,7 @@ import { importLog, exportLog } from '../src/sim/core/flightLog.js';
 import { areaCollisionWorld } from '../src/sim/areaSelect.js';
 import { OBJECT_FILES } from '../src/areas/loader.js';
 import { SIM_PATHS } from '../tools/model-revision.mjs';
-import { CWICZENIA, cwiczeniaSha256, exerciseById } from '../src/training/cwiczenia.js';
+import { CWICZENIA, OCENA_WERSJA, cwiczeniaSha256, exerciseById } from '../src/training/cwiczenia.js';
 import { ExerciseSession } from '../src/training/sesja.js';
 import { budujTor, rzut, punktElementu, wysokoscW, diffDeg, wrap360, bearingDeg, odlegloscPozaObrysem } from '../src/training/tor.js';
 import { OcenaCwiczenia, utworzOcene, obserwujKroki } from '../src/training/ocena.js';
@@ -217,6 +217,60 @@ describe('miary na torze syntetycznym', () => {
     expect(w.przebiegi[0].zatrzymania.map((z) => [z.punkt, z.zatrzymano])).toEqual([['K4', true], ['K3', false], ['K2', true]]);
     expect(w.przebiegi[0].zatrzymania[1].odlegloscM).toBeNull();
     expect(w.calosc.zatrzymania).toEqual({ wymagane: 3, brak: 1 });
+  });
+
+  /** Ćw. 1 z innym dolotem do K4 (`doK4` – od K1 po wylocie do miejsca, z którego lot idzie dalej do K3). */
+  const cw1K4 = (o, doK4) => {
+    const p = pilot(o);
+    p.to(0, 2.5, 0, 30);
+    p.to(-9.5, 2.5, -5.5, 30, 2);
+    p.hover(180);
+    doK4(p);
+    p.to(9.5, 2.5, -24.5, 30);
+    p.hover(180);
+    p.to(-9.5, 2.5, -24.5, 30);
+    p.hover(180);
+    p.to(-9.5, 2.5, -4.5, 30);
+    expect(o.ukonczony).toBe(true);
+    return o.wynik().przebiegi[0].zatrzymania[0];
+  };
+
+  it('wolny dolot do narożnika (0,25 m/s od 2 m) i zawis nad pachołkiem – zaliczone, z najmniejszą odległością', () => {
+    // prędkość < 0,3 m/s już od początku dolotu: 1 s mija ok. 1,8 m od K4, a zawis nad pachołkiem trwa dalej
+    const k4 = cw1K4(nowa('cw1'), (p) => {
+      p.to(7.5, 2.5, -5.5, 30); // 2,5 m przed K4 (x = 10)
+      p.to(10.3, 2.5, -5.5, 30, 0.25); // wolno; najbliżej K4 przy x = 10 (0,5 m), koniec 0,58 m
+      p.hover(180);
+    });
+    expect(k4.punkt).toBe('K4');
+    expect(k4.zatrzymano).toBe(true);
+    expect(k4.odlegloscM).toBeCloseTo(0.5, 6); // krok dyskretny: x = 10 ± 0,001 m
+    expect(k4.odlegloscM).toBeLessThan(Math.hypot(0.3, 0.5) - 0.05); // najmniejsza, nie z końca zatrzymania (0,58 m)
+  });
+
+  it('liczy się pierwsze zaliczone zatrzymanie w narożniku – późniejsze, bliższe nie zmienia odległości', () => {
+    const k4 = cw1K4(nowa('cw1'), (p) => {
+      p.to(9.2, 2.5, -5.4, 30); // 0,89 m od K4
+      p.hover(180);
+      p.to(9.9, 2.5, -5.1, 30); // 0,14 m od K4
+      p.hover(180);
+    });
+    expect(k4.zatrzymano).toBe(true);
+    expect(r3(k4.odlegloscM)).toBe(r3(Math.hypot(0.8, 0.4)));
+  });
+
+  it('zatrzymanie w całości dalej niż 1 m od narożnika – niezaliczone; postój krótszy niż 1 s – niezaliczony', () => {
+    const daleko = cw1K4(nowa('cw1'), (p) => {
+      p.to(8.6, 2.5, -5.5, 30); // 1,49 m od K4
+      p.hover(240);
+      p.to(9.5, 2.5, -5.5, 30); // dalej bez zatrzymania nad K4
+    });
+    expect(daleko).toMatchObject({ punkt: 'K4', zatrzymano: false, odlegloscM: null });
+    const krotko = cw1K4(nowa('cw1'), (p) => {
+      p.to(9.5, 2.5, -5.5, 30);
+      p.hover(100); // < 1 s (120 kroków)
+    });
+    expect(krotko).toMatchObject({ punkt: 'K4', zatrzymano: false, odlegloscM: null });
   });
 
   it('bez zawisu (krótszego niż 1 s) w punkcie początkowym ocena toru nie rusza; przyziemienie → tor niepełny', () => {
@@ -429,7 +483,7 @@ function zOdtworzenia(log) {
     onStep: (loop) => o.observe(loop),
     ocenaFn: (loop) => {
       o.observe(loop);
-      return { wersja: 1, miary: o.wynik() };
+      return { wersja: OCENA_WERSJA, miary: o.wynik() };
     },
   });
   expect(r.mismatches).toEqual([]);
@@ -446,11 +500,30 @@ describe('ten sam lot: ocena na żywo = ocena z odtworzenia', () => {
     expect(ex.ocena.wynik()).toMatchObject({ tor: 'ukonczony', koniec: 'przyziemienie' });
     const log = session.finish({ przyczyna: 'reset' });
     const zapis = JSON.parse(exportLog(log)).meta.exercise.ocena;
-    expect(zapis).toMatchObject({ wersja: 1, cwiczeniaSha256: SHA, uwagiInstruktora: '' });
+    expect(zapis).toMatchObject({ wersja: 2, cwiczeniaSha256: SHA, uwagiInstruktora: '' });
     expect(zapis.ocenaInstruktora).toEqual({ 1: 'nie-oceniono', 2: 'nie-oceniono', 3: 'nie-oceniono', 4: 'do-poprawy', 5: 'nie-oceniono', 6: 'nie-oceniono' });
     expect(zapis.miary.calosc.zatrzymania).toEqual({ wymagane: 3, brak: 0 });
     expect(zapis.miary.calosc.wysokosc.procentWProgu).toBe(100);
     expect(zOdtworzenia(log).miary).toEqual(zapis.miary);
+  });
+
+  it('ćw. 1 autopilotem z wolnym dolotem do K4 (0,25 m/s od 2 m): zatrzymanie zaliczone; na żywo = z odtworzenia', () => {
+    const { session, ex } = sesja();
+    ex.start(options(3), {}, { exerciseId: 'cw1', wariant: null });
+    flyPlan(session, [
+      ...CW1_PLAN.slice(0, 2),
+      { x: 8, y: 2, z: -5, heading: 0 },
+      { x: 10, y: 2, z: -5, heading: 0, hold: 180, vmax: 0.25 },
+      ...CW1_PLAN.slice(3),
+    ]);
+    for (let n = 0; n < 2000 && !session.loop.model.landed; n++) session.stepTick({ throttle: -1 });
+    const log = session.finish({ przyczyna: 'reset' });
+    const live = JSON.parse(exportLog(log)).meta.exercise.ocena.miary;
+    expect(live).toMatchObject({ tor: 'ukonczony', koniec: 'przyziemienie' });
+    expect(live.przebiegi[0].zatrzymania[0]).toMatchObject({ punkt: 'K4', zatrzymano: true });
+    expect(live.przebiegi[0].zatrzymania[0].odlegloscM).toBeLessThan(0.2);
+    expect(live.calosc.zatrzymania).toEqual({ wymagane: 3, brak: 0 });
+    expect(zOdtworzenia(log).miary).toEqual(live);
   });
 
   it('rozbicie (ćw. 7, kategoria szczególna): krok rozbicia policzony raz; na żywo = z odtworzenia', () => {

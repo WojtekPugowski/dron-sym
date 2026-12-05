@@ -97,6 +97,7 @@ export class OcenaCwiczenia {
     this.zamknieta = null; // null | 'przyziemienie' | 'rozbicie'
     this.wPowietrzu = false;
     this.stopKroki = 0;
+    this.nrZatrzymania = 0; // numer trwającego (albo ostatniego) zatrzymania – rośnie w chwili jego potwierdzenia
     this.prev = null; // { vx, vz, frame }
     this.iP = 0;
     this.iE = 0;
@@ -141,7 +142,7 @@ export class OcenaCwiczenia {
     else this.stopKroki = 0;
     const stopKrokow = Math.floor(pz.czasS * hz);
     const zatrzymany = this.stopKroki >= stopKrokow;
-    const zatrzymanieTeraz = this.stopKroki === stopKrokow;
+    if (this.stopKroki === stopKrokow) this.nrZatrzymania += 1;
     if (!m.landed) this.wPowietrzu = true;
 
     // bezpieczeństwo – przez cały lot (rozbicie, prędkość, odległość od ziemi: płaska ziemia y = 0)
@@ -172,7 +173,7 @@ export class OcenaCwiczenia {
       if (d > b.obrysMaks) b.obrysMaks = d;
       if (d > this.progi.marginesObrysuM) b.obrysKroki += 1;
     }
-    if (this.faza === 'lot') this._lot(m, frame, zatrzymanieTeraz);
+    if (this.faza === 'lot') this._lot(m, frame, zatrzymany);
 
     this.prev = { vx, vz, frame };
     if (m.crash) {
@@ -183,7 +184,7 @@ export class OcenaCwiczenia {
     }
   }
 
-  _lot(m, frame, zatrzymanieTeraz) {
+  _lot(m, frame, zatrzymany) {
     const t = this.tor.przebiegi[this.iP];
     const pb = this.przebiegi[this.iP];
     const { x, y, z } = m.pos;
@@ -234,11 +235,17 @@ export class OcenaCwiczenia {
         mi.przysp2 += przysp * przysp;
       }
     }
-    // wymagane zatrzymania w narożnikach (ćw. 1–3): zatrzymanie do promienia punktu w poziomie, pierwsze się liczy
-    if (this.tor.zatrzymania && zatrzymanieTeraz) {
+    // wymagane zatrzymania w narożnikach (ćw. 1–3; decyzja z 05.12.2026 – „P17 etap 4, poprawka”): zaliczone, gdy
+    // w dowolnym kroku trwającego zatrzymania (prędkość < progu od co najmniej wymaganego czasu) dron jest do promienia
+    // punktu w poziomie od narożnika; liczy się pierwsze zaliczone zatrzymanie, zapisana najmniejsza odległość z kroków
+    // tego zatrzymania (dopóki trwa).
+    if (this.tor.zatrzymania && zatrzymany) {
       for (const n of t.narozniki) {
         const d = Math.sqrt((x - n.x) * (x - n.x) + (z - n.z) * (z - n.z));
-        if (!pb.zatrzymania.has(n.id) && d <= this.p.punkt.promienM) pb.zatrzymania.set(n.id, d);
+        const z0 = pb.zatrzymania.get(n.id);
+        if (z0 === undefined) {
+          if (d <= this.p.punkt.promienM) pb.zatrzymania.set(n.id, { d, nr: this.nrZatrzymania });
+        } else if (z0.nr === this.nrZatrzymania && d < z0.d) z0.d = d;
       }
     }
     // koniec przebiegu: ostatni element, rzut minął koniec toru
@@ -259,7 +266,7 @@ export class OcenaCwiczenia {
     const hz = this.hz ?? 1;
     const b = this.bez;
     const zatrz = (pb, t) => (this.tor.zatrzymania
-      ? t.narozniki.map((n) => ({ punkt: n.id, zatrzymano: pb.zatrzymania.has(n.id), odlegloscM: pb.zatrzymania.get(n.id) ?? null }))
+      ? t.narozniki.map((n) => ({ punkt: n.id, zatrzymano: pb.zatrzymania.has(n.id), odlegloscM: pb.zatrzymania.get(n.id)?.d ?? null }))
       : null);
     const przebiegi = this.przebiegi.map((pb, i) => ({
       nr: i + 1,
