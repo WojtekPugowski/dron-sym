@@ -8,7 +8,7 @@
 
 **Decyzje:** 01.12.2026 (pytania 1, 8, 10, 14) i 05.12.2026 (pozostałe, w tym 17–24 po schematach docx; decyzje A1–A7, B1–B4 i założenia C do etapu 1) – [wiedza/decyzje.md](wiedza/decyzje.md). „Do potwierdzenia” z §k – rozstrzygnięte 05.12.2026.
 
-**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Etap 2 wykonany 05.12.2026** (scena, lista, kamery); P17-1…P17-3 i Z-7 – do wykonania przez Wojtka, etap 3 po ich zaliczeniu. Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy był ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
+**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Etap 2 zamknięty 05.12.2026** (scena, lista, kamery; P17-1…P17-3 i Z-7 OK – Wojtek, Chrome; wzorzec Z-7, skrót końcowy `f4c09842`). **Następny: etap 3.** Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy był ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
 
 ---
 
@@ -241,7 +241,7 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 - Lista „Obszar” – „Obszar szkoleniowy (pachołki)”; napis źródła z opisu; `szkoleniowy` usunięty z `HIDDEN_AREAS` (mechanizm zostaje); bez zmian w `SIM_PATHS`.
 - Kamery: „Pilot” – pozycja z `kamery.pilot` opisu obszaru (start (0; 1,7; 6), ILUSTRACYJNE), kąt widzenia bez zmian; „Obserwator (mysz)” także w obszarze szkoleniowym, `kamery.obserwator` (ILUSTRACYJNE).
 - Testy ręczne (decyzje z 05.12.2026): **P17-1** (lista „Obszar”, napis źródła, kamery), **P17-2** (uderzenie w pachołek – rozbicie, komunikat bez zmian, `obiekt` w `lot.rozbicie`), **P17-3** (położenia K1–K6, H poza kwadratem), **Z-7** – jeden lot: start, przelot nad pachołkami, na końcu celowe uderzenie w pachołek (zalicza też P17-2).
-- **Stan 05.12.2026: kod wykonany**; testy ręczne i Z-7 – Wojtek.
+- **Stan 05.12.2026: zamknięty** – P17-1, P17-2, P17-3 i Z-7: OK (Wojtek, Chrome; [test-reczny.md](test-reczny.md), „P17 etap 2”); kamery i wygląd pachołków przyjęte (wartości zostają ILUSTRACYJNE); wzorzec `test/fixtures/dziennik-chrome-szkolenie.json`. Następny: etap 3.
 
 ### Etap 3 – lista „Ćwiczenie” (Sonnet)
 - `src/training/cwiczenia.json` – 10 ćwiczeń z §e; `index.html` + `app.js` – lista „Ćwiczenie” (tylko w obszarze szkoleniowym; „Lot swobodny”), **panel ćwiczenia na ekranie symulatora**: opis, „pozwala na opanowanie”, kryteria, wybór wariantu, pole uwag, przełącznik nakładki, przycisk przelotu wzorcowego (działanie – etapy 5 i 6), schemat trasy ćw. 9; zmiana tylko na ziemi, nowa sesja. Przeniesienie do panelu instruktora – P13.

@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 05.12.2026** (P17 etap 2).
+**Stan na 05.12.2026** (P17 etap 2 zamknięty).
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -494,7 +494,14 @@ Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne.
 | 05.12.2026 | **f) Bez podpisów K1–K6 w scenie;** podpisy w nakładce prowadzącej (etap 6). | Wojtek |
 | 05.12.2026 | **g) Siatka co 10 m i litery N / E / S / W** jak w obszarze testowym; bez drzew, budynku i masztu. | Wojtek |
 | 05.12.2026 | **h) Komunikat o rozbiciu o pachołek** – bez zmian („Rozbicie – zderzenie z przeszkodą…”). | Wojtek |
-| 05.12.2026 | **Realizacja etapu 2 (Claude Code), wartości ILUSTRACYJNE – tylko obraz:** podstawa pachołka grubości 0,04 m, promień stożka przy podstawie 0,11 m, pasy na 0,38–0,52 i 0,64–0,76 wysokości stożka nad podstawą, kolory #ff6a13 i #d9dcdf (`CONE_LOOK`, `src/sim/scene.js`); kamera obserwatora: pozycja (22; 16; 8), cel (0; 0; −13) (`kamery` w `szkoleniowy.json`). | Claude Code (do akceptacji) |
+| 05.12.2026 | **Realizacja etapu 2 (Claude Code), wartości ILUSTRACYJNE – tylko obraz:** podstawa pachołka grubości 0,04 m, promień stożka przy podstawie 0,11 m, pasy na 0,38–0,52 i 0,64–0,76 wysokości stożka nad podstawą, kolory #ff6a13 i #d9dcdf (`CONE_LOOK`, `src/sim/scene.js`); kamera obserwatora: pozycja (22; 16; 8), cel (0; 0; −13) (`kamery` w `szkoleniowy.json`). | Claude Code; przyjęte przez Wojtka 05.12.2026 |
+
+## 05.12.2026 – P17 etap 2: zamknięcie
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **Etap 2 zamknięty:** P17-1, P17-2, P17-3 i Z-7 – OK ([../test-reczny.md](../test-reczny.md), „P17 etap 2”). Następny: etap 3. | Wojtek (test ręczny, Chrome) |
+| 05.12.2026 | **Kamery obszaru szkoleniowego („Pilot” – kadr K1 / K4, „Obserwator”) i wygląd pachołków przyjęte** bez uwag; wartości zostają ILUSTRACYJNE. | Wojtek |
 
 ## Otwarte kwestie
 

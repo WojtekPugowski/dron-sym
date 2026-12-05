@@ -1,9 +1,9 @@
 # Dane wzorcowe testów
 
-**Stan na 05.12.2026 (P17 etap 1 – dziennik format 4).** `dziennik-chrome.json` – aktualny wzorzec Z-6 (format 4, nagrany przez Wojtka w Chrome 05.12.2026);
+**Stan na 05.12.2026 (P17 etap 2 zamknięty; dziennik format 4).** `dziennik-chrome.json` – aktualny wzorzec Z-6 (format 4, nagrany przez Wojtka w Chrome 05.12.2026);
 `dziennik-format3.json` – dawny wzorzec Z-6 (format 3), stały plik do testu odrzucenia formatu 3;
 `dziennik-p3-bez-zoomu.json` – format 2, stały plik do testu odrzucenia formatu 2;
-`dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy) – **brak do kroku Z-7**;
+`dziennik-chrome-szkolenie.json` – aktualny wzorzec Z-7 (obszar szkoleniowy, nagrany przez Wojtka w Chrome 05.12.2026);
 `scena-testowa-bryly.json` – bryły sceny obszaru testowego sprzed P17 etapu 2 (zrzut z commita `0d660d6`).
 
 ## `dziennik-chrome.json` – dziennik wzorcowy z Chrome (Z-6)
@@ -44,10 +44,11 @@
 
 ## `dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy)
 
-- **Brak do kroku Z-7** (docs/test-reczny.md, sekcja „P17 etap 2”): jeden lot w obszarze szkoleniowym – start, przelot nad pachołkami, na końcu celowe uderzenie w pachołek (decyzja z 05.12.2026); zapis `pbpaste > test/fixtures/dziennik-chrome-szkolenie.json`. Test `test/chrome-log-szkolenie.test.js` – pomijany z ostrzeżeniem,
-  dopóki brak pliku; potem: suma SHA-256 pliku pachołków (`meta.przeszkodySha256` wobec `src/areas/szkoleniowy-pacholki.json`), świat
-  kolizji z `areaCollisionWorld`, skróty wszystkich próbek i skrót końcowy jak w Chrome.
-- Zmiana rozstawu pachołków (plik poza `SIM_PATHS`) → niezgodna suma → nagraj Z-7 ponownie (Z-6 bez zmian).
+- **Aktualny wzorzec:** Wojtek, Chrome, 05.12.2026: format 4, obszar `szkoleniowy`, profil `m4t`, kategoria otwarta, ziarno 2861509608, kontroler `klawiatura`, wersja 1.0.0, rewizja modelu `6b8c16b`, zapisano 2026-12-05T13:35:52.855Z, 7480 kroków, 63 z 63 próbek zgodnych, skrót końcowy `f4c09842` (Chrome = Node), przyczyna końca `rozbicie` (obiekt `K6`, prędkość przy uderzeniu 4,767748328246838 m/s, miejsce (0; 0,47286287777657915; −19,979263210020225)), gimbal 0°, powiększenie 1×, suma pliku pachołków zgodna (`367752f29ca2d3b97b8d665f919bc92eef80d683ac0869021189d258307d5d84`).
+- Lot: start, przelot nad pachołkami, na końcu celowe uderzenie w pachołek (decyzja z 05.12.2026); procedura – docs/test-reczny.md, „P17 etap 2”; zapis `pbpaste > test/fixtures/dziennik-chrome-szkolenie.json`.
+- Test `test/chrome-log-szkolenie.test.js` w każdym `npm test`: suma SHA-256 pliku pachołków (`meta.przeszkodySha256` wobec `src/areas/szkoleniowy-pacholki.json`), świat
+  kolizji z `areaCollisionWorld`, skróty wszystkich próbek i skrót końcowy jak w Chrome. Brak pliku, inny format albo inna rewizja modelu – test pomijany z ostrzeżeniem.
+- **Każda zmiana pliku pachołków** (`src/areas/szkoleniowy-pacholki.json`, poza `SIM_PATHS`) → niezgodna suma → wymagany nowy Z-7 (Z-6 bez zmian).
 
 ## `scena-testowa-bryly.json` – bryły sceny obszaru testowego
 

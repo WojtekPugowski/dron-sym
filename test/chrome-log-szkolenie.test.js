@@ -1,7 +1,7 @@
 // Wzorzec Z-7 (P17, docs/plan-szkolenie.md §i): dziennik z Chrome nagrany w obszarze szkoleniowym (świat kolizji z zewnątrz –
 // pachołki z pliku obiektów). Odtworzenie w Node: suma SHA-256 pliku pachołków (meta.przeszkodySha256) wobec pliku, świat
 // z areaCollisionWorld (ta sama funkcja co w aplikacji), skróty wszystkich próbek i skrót końcowy jak w Chrome.
-// Do nagrania wzorca (docs/test-reczny.md, krok Z-7) – test pominięty z ostrzeżeniem. Inny format albo
+// Wzorzec nagrany 05.12.2026 (docs/test-reczny.md, krok Z-7). Brak pliku – test pominięty z ostrzeżeniem. Inny format albo
 // inna rewizja modelu – pominięty z ostrzeżeniem (jak test/chrome-log.test.js). Zmiana rozstawu pachołków → niezgodna suma
 // → błąd z komunikatem: nagraj Z-7 ponownie.
 import { describe, it, expect } from 'vitest';
