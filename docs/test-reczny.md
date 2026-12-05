@@ -2,7 +2,7 @@
 
 **Cel pliku:** instrukcja ręcznego sprawdzenia symulatora w przeglądarce. Aktualizowana po każdym kroku P (zasada w `CLAUDE.md`).
 
-**Stan na 05.12.2026: P17 etap 2 zamknięty – P17-1, P17-2, P17-3 i Z-7 OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 2” niżej); model bez zmian (rewizja `6b8c16b`). Następny: etap 3.** Poprzednio – 05.12.2026: P17 etap 1 zamknięty – dziennik format 4, rewizja modelu `6b8c16b`; Z-6 w formacie 4 – OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 1 – dziennik format 4” niżej).** Poprzednio – 05.12.2026: P5 zamknięte – test ręczny P5-12 i P5-13 OK (Wojtek), etap 5 zaakceptowany ([plan-szkolenie.md](plan-szkolenie.md)). W etapie 5: komunikat przy braku plików danych poprawiony, warstwa `nmt-5m.f32` usunięta; model bez zmian (rewizja `2d33b0d`, format 3). Poprzednio – **28.11.2026: scenariusze lotu P5-7…P5-10 z konsoli (`__sim.scenariusz`, podsekcja „Scenariusze lotu” w sekcji „Lot w obszarze 1 – P5 etap 4B”) – podstawowy sposób wykonania tych kroków; model bez zmian (rewizja `2d33b0d`).** Poprzednio – 27.11.2026 (P5 etap 4B: obszar 1 odblokowany, komunikat o rozbiciu, dziennik format 3 – sekcja „Lot w obszarze 1 – P5 etap 4B” niżej, kroki P5-7…P5-11 i nowy wzorzec Z-6).** Wcześniej tego dnia – P5 etap 4A (model kolizji – sekcja „Kolizje – P5 etap 4A”; P5-4…P5-6 zaliczone 27.11.2026). Poprzednio – 26.11.2026 (P5 etap 3B: lista „Obszar”, napis źródła, obszar 1 „w przygotowaniu” – sekcja „Wybór obszaru – P5 etap 3B” niżej; P5-3 zaliczony po poprawce). Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
+**Stan na 05.12.2026: P17 etap 3 zrealizowany – do testu ręcznego (P17-4, sekcja „P17 etap 3”); model bez zmian (rewizja `6b8c16b`).** Poprzednio – P17 etap 2 zamknięty – P17-1, P17-2, P17-3 i Z-7 OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 2” niżej); model bez zmian (rewizja `6b8c16b`). Następny: etap 3.** Poprzednio – 05.12.2026: P17 etap 1 zamknięty – dziennik format 4, rewizja modelu `6b8c16b`; Z-6 w formacie 4 – OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 1 – dziennik format 4” niżej).** Poprzednio – 05.12.2026: P5 zamknięte – test ręczny P5-12 i P5-13 OK (Wojtek), etap 5 zaakceptowany ([plan-szkolenie.md](plan-szkolenie.md)). W etapie 5: komunikat przy braku plików danych poprawiony, warstwa `nmt-5m.f32` usunięta; model bez zmian (rewizja `2d33b0d`, format 3). Poprzednio – **28.11.2026: scenariusze lotu P5-7…P5-10 z konsoli (`__sim.scenariusz`, podsekcja „Scenariusze lotu” w sekcji „Lot w obszarze 1 – P5 etap 4B”) – podstawowy sposób wykonania tych kroków; model bez zmian (rewizja `2d33b0d`).** Poprzednio – 27.11.2026 (P5 etap 4B: obszar 1 odblokowany, komunikat o rozbiciu, dziennik format 3 – sekcja „Lot w obszarze 1 – P5 etap 4B” niżej, kroki P5-7…P5-11 i nowy wzorzec Z-6).** Wcześniej tego dnia – P5 etap 4A (model kolizji – sekcja „Kolizje – P5 etap 4A”; P5-4…P5-6 zaliczone 27.11.2026). Poprzednio – 26.11.2026 (P5 etap 3B: lista „Obszar”, napis źródła, obszar 1 „w przygotowaniu” – sekcja „Wybór obszaru – P5 etap 3B” niżej; P5-3 zaliczony po poprawce). Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
 
 ## Uruchomienie (MacBook)
 
@@ -450,7 +450,40 @@ cp ~/lot-p17-szkolenie.json test/fixtures/dziennik-chrome-szkolenie.json
 npm test
 ```
 
+## P17 etap 3 – lista „Ćwiczenie” i panel ćwiczenia (05.12.2026)
+
+**Stan na 05.12.2026: do testu ręcznego.** Model bez zmian (rewizja `6b8c16b`). Testy w Node nie renderują strony – układ panelu, fokus i klawisze sprawdza wyłącznie ten test.
+
+[MacBook-terminal] uruchomienie:
+```bash
+cd ~/dev/sym_temp/dron-sym
+git status -sb
+npm run dev
+```
+
+Chrome: <http://localhost:5173/> (port jak poda Vite). Lista „Obszar” → „Obszar szkoleniowy (pachołki)”, profil „4T”, źródło „klawiatura”. Po pisaniu w konsoli kliknij w obraz.
+
+**P17-4**
+
+| Krok | Co zrobić | Oczekiwany wynik |
+|---|---|---|
+| 1. Lista | Rozwiń listę „Ćwiczenie” (pod „Obszar”). Przełącz obszar na testowy i z powrotem. | „Lot swobodny”, 1–9, „10. ATTI – wymaga P8” nieaktywna. Poza obszarem szkoleniowym brak listy i zakładek; po powrocie wybór zachowany. |
+| 2. Wybór i warianty | Wybierz kolejno 1…9. W 4 i 5 zmień wariant, potem **Cmd+R**. | Otwiera się zakładka „Ćwiczenie” z pełnym tytułem. Wariant tylko w 4 (domyślnie „stała wysokość”) i 5 (domyślnie I); w 6–8 dwa kierunki, w 9 dwa przeloty i schemat trasy K1→K5→K2→K3→K6→K4 (północ u góry, H na dole); w 9 brak nagłówka „Opis”. Po odświeżeniu to samo ćwiczenie i wariant. |
+| 3. Panel przed lotem i w locie | Ćwiczenie 1: sprawdź instrukcję, zwiń i rozwiń; wystartuj. Zwiń i rozwiń panel przyciskiem **⟨**. Przełącz kamery (**C**), zmniejsz okno do ok. 1280 px. | Instrukcja widoczna przed lotem i w locie. W locie listy „Ćwiczenie” i „Wariant” zablokowane. „Nakładka prowadząca” i „Pokaż przelot wzorcowy” nieaktywne. „Reset na punkt startu” w obu zakładkach (na końcu panelu – po przewinięciu). **Oceń, czy panel nie zasłania drona, kursu, komunikatów i telemetrii.** |
+| 4. Klawisze w polu uwag | Kliknij pole uwag, wpisz m.in. `wsad rf zx 123 t c` i strzałki. Naciśnij **Esc**, potem **W**. Ponownie kliknij pole i kliknij w scenę (także w kamerze „Obserwator”). W polu: **Cmd+A**, **Cmd+C**, **Cmd+V**, **Cmd+Z**. | Przy pisaniu dron, gimbal, zoom, tryb i kamera bez zmian. Po Esc i po kliknięciu w scenę klawisze sterują dronem. Skróty Maca działają w polu; **Cmd+Opt+J** otwiera konsolę. |
+| 5. Uwagi po resecie | **Cmd+R**, ćwiczenie 1, start, wpisz „test reset” w polu (kliknij w scenę, żeby wylądować), potem **Reset na punkt startu**. Polecenie z bloku „uwagi w dzienniku”. | Pole wyczyszczone; `cw` „cw1”, `ocena.wersja` 0, 64-znakowa `cwiczeniaSha256`, `uwagiInstruktora` „test reset”, `koniec` „reset”. |
+| 6. Uwagi po rozbiciu | Start, uderz w pachołek. **Dopiero po rozbiciu** wpisz „po rozbiciu”. Wykonaj blok. Potem **Reset** i wykonaj blok jeszcze raz. | `koniec` „rozbicie”, uwagi „po rozbiciu”; po Reset pole puste, dziennik bez zmian. |
+| 7. Bez startu i zmiana ćwiczenia | Wpisz tekst, nie startuj, **Reset**. Potem start, wylądowanie i zmiana ćwiczenia na 2. | Po Reset bez startu tekst zostaje. Po locie i zmianie pole puste; blok pokazuje `cw` „cw1” (poprzednie), `koniec` „zmiana-ustawien”. |
+| 8. Lot swobodny | „Lot swobodny”, start, Reset, blok. | Brak zakładek; `cw` null, `ocena` null. |
+
+Konsola Chrome – uwagi w dzienniku (po kroku 5, 6, 7 albo 8; dziennik powstaje **tylko z sesji ze startem**, odświeżenie strony kasuje dzienniki):
+```js
+((l) => ({ cw: l.meta.exercise.exerciseId, wariant: l.meta.exercise.wariant, ocena: l.meta.exercise.ocena, koniec: l.end.przyczyna }))(JSON.parse(__sim.logJson(0)))
+```
+
 ## Znane ograniczenia
+
+- **Uwagi instruktora (P17 etap 3):** są tylko w dzienniku w pamięci karty – odświeżenie strony kasuje dzienniki razem z uwagami (do P13). Zamknięcie karty zapisuje je do dziennika, który ginie razem ze stroną.
 
 - **Obszar szkoleniowy (P17 etap 2):** układ, wymiary pachołków, ich wygląd i kamery – ILUSTRACYJNE; bez podpisów K1–K6 (etap 6). Kolizja liczona z prostopadłościanem opisanym na pachołku – rozbicie może nastąpić tuż obok widocznego stożka.
 - **Czarna, postrzępiona krawędź lądowiska w obszarze testowym** – odłożona do P12 (decyzja Wojtka, 05.12.2026).
@@ -497,4 +530,5 @@ npm test
 | P5 (etap 3A) | **P5-3 zaliczony po poprawce (Wojtek, 26.11.2026: 60 FPS, kamery, orientacja, lądowisko – OK).** Sekcja „Podgląd obszaru 1 – P5 etap 3A” – krok P5-3 (`?obszar=przybyslawice`: teren z NMT i słupy przeszkód, ortofotomapa, kierunki świata, lądowisko H, kamera obserwatora, odstęp kamery od powierzchni, blokada startu; drążki na ziemi nieaktywne – stan oczekiwany); lot w obszarze 1 – po etapie 4 |
 | **P5 (etap 5)** | sekcja „Zamknięcie P5 – etap 5” – **P5-12** (brak katalogu danych: komunikat „Brak pliku danych obszaru…” ze wzmianką o stronie HTML, powrót do obszaru testowego), **P5-13** (przywrócony katalog: obszar 1 ładuje się normalnie) – **OK (Wojtek, 05.12.2026)**; etap 5 zaakceptowany, P5 zamknięte |
 | **P17 (etap 1)** | sekcja „P17 etap 1 – dziennik format 4” – **Z-6** (nowy wzorzec w formacie 4 w obszarze testowym; suma pliku przeszkód w nagłówku), opcjonalnie P17-0 (nieaktualny od etapu 2) i kontrola odrzucenia przy złej sumie pliku obiektów; **Z-6 – sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 1 zamknięty** |
+| **P17 (etap 3)** | sekcja „P17 etap 3 – lista „Ćwiczenie” i panel ćwiczenia” – **P17-4** – do sprawdzenia |
 | **P17 (etap 2)** | sekcja „P17 etap 2 – obszar szkoleniowy w scenie” – **P17-1**, **P17-2**, **P17-3**, **Z-7** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 2 zamknięty** |

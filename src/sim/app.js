@@ -1,3 +1,5 @@
+// P17 etap 3: lista „Ćwiczenie” i zakładka ćwiczenia (src/training/, src/sim/exercisePanel.js); exerciseId, wariant i ocenaFn
+// przez opcje sesji (ExerciseSession), uwagi instruktora w meta.exercise.ocena.
 // P17 etap 1 (05.12.2026): dziennik format 4 – suma SHA-256 pliku obiektów obszaru (meta.przeszkodySha256; liczona przed
 // pierwszą sesją, także w obszarze testowym), świat kolizji ze wspólnej funkcji areaCollisionWorld (areaSelect.js).
 // P17 etap 2: scena z plikiem obiektów obszaru (OBJECT_FILES), obszar szkoleniowy na liście, kamery z opisu obszaru.
@@ -40,6 +42,9 @@ import { FixedStepClock } from './core/clock.js';
 import { PHYS_HZ, MAX_FRAME_DT } from './flightModel.js';
 import { ScenarioRun } from '../scenarios/autopilot.js';
 import { findScenario, scenarioList } from '../scenarios/p5.js';
+import { TRAINING_AREA_ID, exerciseOptions, resolveExercise, cwiczeniaSha256 } from '../training/cwiczenia.js';
+import { ExerciseSession } from '../training/sesja.js';
+import { renderExercisePanel } from './exercisePanel.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -104,6 +109,11 @@ const nowIso = () => new Date().toISOString(); // savedAt – metadana poza symu
 // ---------- sesja ----------
 // Obszar (P5 etap 3B): `areaId` trafia do session.start przez `...o` → meta.exercise.areaId w dzienniku (bez zmian w session.js).
 const session = new FlightSession({ profiles: PROFILES });
+// Ćwiczenie (P17 etap 3): suma SHA-256 pliku ćwiczeń gotowa przed pierwszą sesją; wybór zapamiętany jak obszar.
+const exercises = new ExerciseSession({ session, cwiczeniaSha256: await cwiczeniaSha256() });
+settings.warianty ??= {};
+/** Ćwiczenie i wariant dla bieżącego obszaru (poza obszarem szkoleniowym – lot swobodny). */
+const currentExercise = () => resolveExercise({ areaId, exerciseId: settings.exercise, warianty: settings.warianty });
 let areaId = TEST_AREA_ID; // ustawiany niżej, po wyborze i załadowaniu obszaru
 /** Trwający scenariusz lotu (__sim.scenariusz): { scn, run, resolve, clock } albo null. */
 let scenario = null;
@@ -115,7 +125,7 @@ let scenarioStarting = false; // nowa sesja na start scenariusza – bez przeryw
  */
 function startSession(przyczyna = 'reset') {
   if (scenario && !scenarioStarting) abortScenario(przyczyna === 'reset' ? 'Reset' : 'zmiana ćwiczenia (profil, kategoria albo obszar)');
-  session.start(
+  exercises.start(
     sessionStartOptions({
       profileId,
       flightCategory: category,
@@ -131,7 +141,32 @@ function startSession(przyczyna = 'reset') {
       controller: CONTROLLER_OF_SOURCE[sourceName],
     }),
     { savedAt: nowIso(), przyczyna },
+    currentExercise(),
   );
+  renderExercise();
+}
+
+// ---------- UI: zakładki i panel ćwiczenia ----------
+let activeTab = 'exercise'; // pokazywana tylko przy wybranym ćwiczeniu
+function renderTabs() {
+  const has = currentExercise().exerciseId !== null;
+  const tab = has ? activeTab : 'settings';
+  $('tabs').hidden = !has;
+  $('tab-settings').hidden = tab !== 'settings';
+  $('tab-exercise').hidden = tab !== 'exercise';
+  for (const t of ['settings', 'exercise']) {
+    $(`tab-btn-${t}`).classList.toggle('on', t === tab);
+    $(`tab-btn-${t}`).setAttribute('aria-selected', String(t === tab));
+  }
+}
+/** Stan listy, panelu i pola uwag po nowej sesji. */
+function renderExercise() {
+  const e = currentExercise();
+  $('exercise-select-wrap').hidden = areaId !== TRAINING_AREA_ID;
+  $('exercise').value = e.exerciseId ?? '';
+  renderExercisePanel($, e);
+  $('exercise-notes').value = exercises.notes;
+  renderTabs();
 }
 /**
  * Świat kolizji (P5 etap 4A, P17 etap 1): obszar testowy – domyślny w rdzeniu (null); obszar z danych – teren, wyrównanie
@@ -308,6 +343,34 @@ function renderInput() {
 const padPanel = new WizardPanel({ root: $('pad-controls'), gamepad: sources.gamepad, now: nowIso, onChange: renderInput });
 
 // ---------- UI: obszar, kategoria i profil ----------
+for (const e of exerciseOptions()) {
+  const o = new Option(e.text, e.value);
+  o.disabled = e.disabled;
+  $('exercise').append(o);
+}
+$('exercise').value = currentExercise().exerciseId ?? '';
+$('exercise').addEventListener('change', (e) => applyTraining(() => {
+  settings.exercise = e.target.value || null;
+  activeTab = 'exercise';
+}));
+$('variant').addEventListener('change', (e) => applyTraining(() => {
+  settings.warianty[currentExercise().exerciseId] = e.target.value;
+}));
+for (const t of ['settings', 'exercise']) {
+  $(`tab-btn-${t}`).addEventListener('click', () => {
+    activeTab = t;
+    $('exercise-notes').blur();
+    renderTabs();
+  });
+}
+// Uwagi instruktora: w polu klawisze nie sterują dronem ani nie wywołują skrótów (isTyping – tu i w KeyboardSource);
+// Esc i kliknięcie w scenę oddają klawisze scenie (kamera obserwatora blokuje domyślne zdjęcie fokusu – stąd blur()).
+$('exercise-notes').addEventListener('input', (e) => exercises.setNotes(e.target.value));
+$('exercise-notes').addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') e.target.blur();
+});
+$('view').addEventListener('pointerdown', () => document.activeElement?.blur?.(), { capture: true });
+
 for (const a of areaOptions()) {
   const o = document.createElement('option');
   o.value = a.id;
@@ -375,7 +438,13 @@ function renderLocks() {
   $('category').disabled = locked;
   $('profile').disabled = locked;
   $('area').disabled = locked || areaLoading;
+  $('exercise').disabled = locked || areaLoading;
+  $('variant').disabled = locked || areaLoading;
   $('exercise-lock').hidden = !locked;
+  // tłumaczenie robocze (komunikaty.md): w obszarze szkoleniowym także „ćwiczenie”
+  $('exercise-lock').textContent = areaId === TRAINING_AREA_ID
+    ? 'Kategorię, obszar, ćwiczenie i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).'
+    : 'Kategorię, obszar i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).';
 }
 $('accessories').addEventListener('change', (e) => {
   session.loop.setAccessories(e.target.checked); // od następnego kroku
@@ -398,6 +467,8 @@ async function applyArea(requestedId) {
   $('area').disabled = true;
   $('category').disabled = true;
   $('profile').disabled = true;
+  $('exercise').disabled = true;
+  $('variant').disabled = true;
   const r = buildWorld(await chooseArea(requestedId, areaId));
   const old = world;
   world = r.world;
@@ -405,6 +476,7 @@ async function applyArea(requestedId) {
   areaId = r.sel.id;
   areaData = r.sel.data;
   terrainCache = null;
+  activeTab = 'settings'; // zmiana obszaru – zostajemy przy liście, także z zapamiętanym ćwiczeniem
   settings.area = areaId;
   save();
   if (new URLSearchParams(location.search).has('obszar')) {
@@ -418,6 +490,21 @@ async function applyArea(requestedId) {
   startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
   applyAreaMessages(r.sel);
+  renderModeButtons();
+  renderLocks();
+}
+
+/** Zmiana ćwiczenia lub wariantu – tylko na ziemi; nowa sesja (poprzednia zamknięta ze swoim ćwiczeniem). */
+function applyTraining(change) {
+  if (areaLoading || !session.canChangeExercise()) {
+    renderExercise(); // w locie – bez zmiany
+    renderLocks();
+    return;
+  }
+  change(); // tylko ustawienia – stara sesja ma już swoje exerciseId i funkcję oceny
+  save();
+  startSession('zmiana-ustawien');
+  rig.snap();
   renderModeButtons();
   renderLocks();
 }

@@ -1,1 +1,2 @@
 src/areas/*.json text eol=lf
+src/training/*.json text eol=lf

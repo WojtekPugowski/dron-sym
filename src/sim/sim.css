@@ -132,6 +132,21 @@ select option { background: #1a1f26; }
   .hud-right { display: none; }
   .hud-left { left: 12px; bottom: 46px; min-width: 160px; }
 }
+/* zakładka „Ćwiczenie” (P17 etap 3) – w tym samym panelu bocznym */
+.tabs { margin-bottom: 8px; }
+.exercise-title { margin: 0 0 8px; font-weight: 600; }
+.exercise-list { margin: 6px 0 0; padding-left: 18px; }
+.exercise-list li { margin: 3px 0; }
+summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+#exercise-description { margin: 0; }
+textarea { width: 100%; resize: vertical; font: inherit; color: var(--panel-text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+#exercise-schema svg { display: block; width: 100%; height: auto; }
+#exercise-schema .route { fill: none; stroke: var(--accent); stroke-width: 0.25; }
+#exercise-schema .arrow { fill: var(--accent); }
+#exercise-schema .cone { fill: #ff6a13; }
+#exercise-schema .home { fill: var(--panel-text); }
+#exercise-schema text { fill: var(--panel-text); font-size: 1.8px; }
+
 /* kreator mapowania pada (P4 etap 2) */
 .wizard-box { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .wizard-prompt { margin: 6px 0; font-size: 13px; font-weight: 600; }

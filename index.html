@@ -26,6 +26,12 @@
       <div class="panel-body">
         <h1>dron-sym <span class="muted">v1</span></h1>
 
+        <!-- zakładki (P17 etap 3): tylko przy wybranym ćwiczeniu w obszarze szkoleniowym -->
+        <div class="seg tabs" id="tabs" role="tablist" hidden>
+          <button id="tab-btn-settings" role="tab" class="on">Ustawienia</button><button id="tab-btn-exercise" role="tab">Ćwiczenie</button>
+        </div>
+
+        <div id="tab-settings">
         <section>
           <h2>Wejście</h2>
           <select id="source">
@@ -47,6 +53,11 @@
         <section>
           <h2>Obszar</h2>
           <select id="area" aria-label="Obszar"></select>
+        </section>
+
+        <section id="exercise-select-wrap" hidden>
+          <h2>Ćwiczenie</h2>
+          <select id="exercise" aria-label="Ćwiczenie"></select>
         </section>
 
         <section>
@@ -103,6 +114,50 @@
           <div class="params" id="params"></div>
           <button id="btn-params-reset" class="small-btn">Przywróć domyślne</button>
         </section>
+
+        </div>
+
+        <div id="tab-exercise" hidden>
+          <section>
+            <h2>Panel ćwiczenia</h2>
+            <p class="exercise-title" id="exercise-title"></p>
+            <div id="variant-wrap" hidden>
+              <h2>Wariant</h2>
+              <select id="variant" aria-label="Wariant"></select>
+            </div>
+            <ul class="exercise-list" id="exercise-passes" hidden></ul>
+          </section>
+          <section>
+            <details open>
+              <summary>Instrukcja</summary>
+              <ul class="exercise-list" id="exercise-instruction"></ul>
+            </details>
+          </section>
+          <section id="exercise-schema-wrap" hidden>
+            <h2>Schemat trasy (widok z góry)</h2>
+            <div id="exercise-schema"></div>
+          </section>
+          <section>
+            <h2><label for="exercise-notes">Uwagi/spostrzeżenia instruktora</label></h2>
+            <textarea id="exercise-notes" rows="4" autocomplete="off"></textarea>
+          </section>
+          <section id="exercise-description-wrap">
+            <h2>Opis</h2>
+            <p id="exercise-description"></p>
+          </section>
+          <section>
+            <h2>Ćwiczenie pozwala na opanowanie przez kursanta:</h2>
+            <ul class="exercise-list" id="exercise-skills"></ul>
+          </section>
+          <section>
+            <h2>Kryteria oceny</h2>
+            <ol class="exercise-list" id="exercise-criteria"></ol>
+          </section>
+          <section>
+            <label class="check"><input type="checkbox" id="exercise-overlay" disabled /> Nakładka prowadząca</label>
+            <button id="btn-demo" class="wide" disabled>Pokaż przelot wzorcowy</button>
+          </section>
+        </div>
 
         <section>
           <button id="btn-reset" class="wide">Reset na punkt startu</button>

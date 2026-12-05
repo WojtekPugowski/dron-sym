@@ -13,12 +13,14 @@ const forbidden = /DJI|Matrice|Mavic|Mini ?4 ?Pro|Pilot ?2|RC ?Plus|RC-N1|Enterp
 const literals = (code) => [...code.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
 const files = { 'index.html': stripHtml(read('index.html')), 'src/sim/app.js': stripJs(read('src/sim/app.js')), 'src/sim/hud.js': stripJs(read('src/sim/hud.js')) };
+for (const f of ['src/sim/exercisePanel.js', 'src/training/cwiczenia.js', 'src/training/sesja.js', 'src/training/schemat.js']) files[f] = stripJs(read(f));
+files['src/training/cwiczenia.json'] = read('src/training/cwiczenia.json');
 
 describe('teksty interfejsu symulatora (P3 etap 3)', () => {
   it('brak nazw producenta w index.html, app.js i hud.js (kod i teksty bez komentarzy)', () => {
     for (const [f, code] of Object.entries(files)) {
       // identyfikatory: nazwa profilu „mini4pro” to identyfikator, nie tekst interfejsu
-      const text = f === 'index.html' ? code : literals(code).filter((l) => l !== 'mini4pro').join('\n');
+      const text = f === 'index.html' || f.endsWith('.json') ? code : literals(code).filter((l) => l !== 'mini4pro').join('\n');
       expect(text, f).not.toMatch(forbidden);
     }
   });

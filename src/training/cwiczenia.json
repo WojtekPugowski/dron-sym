@@ -1,0 +1,429 @@
+{
+  "schemat": 1,
+  "stanNa": "05.12.2026",
+  "opis": "Dane ćwiczeń P17 (docs/plan-szkolenie.md §e). Teksty: docs/wiedza/cwiczenia-sts01.md (z zasadami zamiany terminów) i komunikaty.md. Progi ILUSTRACYJNE; wysokości – wartości Wojtka z 05.12.2026. Dokładna geometria toru – etap 4. Suma SHA-256 tego pliku trafia do meta.exercise.ocena.cwiczeniaSha256.",
+  "kryteria": [
+    "Utrzymanie lub prawidłowa zmiana wysokości",
+    "Precyzja toru lotu, wykonywanych manewrów",
+    "Stabilność i płynność lotu",
+    "Prawidłowe utrzymywanie kursu (heading) BSP",
+    "Świadomość przestrzenna",
+    "Przestrzeganie zasad bezpieczeństwa"
+  ],
+  "cwiczenia": [
+    {
+      "id": "cw1",
+      "numer": 1,
+      "nazwa": "Kwadrat",
+      "tytul": "Lot w kwadracie między pachołkami.",
+      "opis": "Kursant wykonuje lot między pachołkami w kwadracie na jednej ustalonej wysokości. Dron skierowany cały czas w jednym kierunku (kierunek ustalany na początku manewru).",
+      "pozwalaOpanowac": [
+        "Utrzymanie stabilnej wysokości lotu.",
+        "Precyzyjna kontrola nad drążkami sterującymi.",
+        "Zdolność do utrzymania orientacji przestrzennej przy niezmiennym kierunku drona.",
+        "Dokładne wykonywanie prostoliniowych przelotów i zatrzymań."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.",
+        "Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry); krótkie zatrzymanie w każdym narożniku.",
+        "Wysokość: stała, 2 m nad ziemią.",
+        "Dziób: stale w jednym kierunku, ustalonym na początku manewru.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [],
+      "przebiegi": [],
+      "wysokosc": {
+        "stalaM": 2
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K1",
+        "K4",
+        "K3",
+        "K2",
+        "K1"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw2",
+      "numer": 2,
+      "nazwa": "Kwadrat ze zmianą kursu",
+      "tytul": "Lot w kwadracie między pachołkami ze zmianą kursu (heading).",
+      "opis": "Kursant wykonuje lot między pachołkami w kwadracie na jednej ustalonej wysokości, zmieniając kurs (heading) drona zgodnie z kierunkiem lotu.",
+      "pozwalaOpanowac": [
+        "Koordynacja ruchów przy jednoczesnej zmianie kierunku i pozycji drona.",
+        "Zrozumienie relacji między obrotem (yaw) a ruchem postępowym.",
+        "Utrzymanie płynności lotu podczas skrętów.",
+        "Świadoma kontrola orientacji drona w przestrzeni."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.",
+        "Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).",
+        "Wysokość: stała, 2 m nad ziemią.",
+        "Dziób: zgodnie z kierunkiem lotu; obrót w narożniku na zawisie.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [],
+      "przebiegi": [],
+      "wysokosc": {
+        "stalaM": 2
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K1",
+        "K4",
+        "K3",
+        "K2",
+        "K1"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw3",
+      "numer": 3,
+      "nazwa": "Kwadrat: kurs i wysokość",
+      "tytul": "Lot w kwadracie między pachołkami ze zmianą kursu (heading) oraz zmianą wysokości.",
+      "opis": "Kursant wykonuje lot między pachołkami w kwadracie ze zmianą wysokości, zmieniając kurs (heading) drona zgodnie z kierunkiem lotu.",
+      "pozwalaOpanowac": [
+        "Jednoczesna kontrola osi pochylenia (pitch), przechylenia (roll), odchylenia (yaw) i ciągu (throttle).",
+        "Precyzyjne planowanie trajektorii w trzech wymiarach.",
+        "Umiejętność utrzymania stabilności przy zmianach wysokości.",
+        "Świadome zarządzanie prędkością w pionie i poziomie."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.",
+        "Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).",
+        "Wysokość: K1 – 2 m, K4 – 4 m, K3 – 2 m, K2 – 4 m; w narożniku najpierw obrót, potem wznoszenie albo zniżanie; nową wysokość osiągnij w następnym narożniku.",
+        "Dziób: zgodnie z kierunkiem lotu; obrót w narożniku na zawisie.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [],
+      "przebiegi": [],
+      "wysokosc": {
+        "naPacholkachM": {
+          "K1": 2,
+          "K2": 4,
+          "K3": 2,
+          "K4": 4
+        }
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K1",
+        "K4",
+        "K3",
+        "K2",
+        "K1"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw4",
+      "numer": 4,
+      "nazwa": "Kwadrat po łukach",
+      "tytul": "Lot w kwadracie między pachołkami ze zmianą kursu (heading) po łukach",
+      "opis": "Kursant wykonuje lot między pachołkami w kwadracie na jednej ustalonej wysokości lub ze zmianą wysokości nad pachołkami,  zmieniając kurs (heading) drona zgodnie z kierunkiem lotu. Zakręty wykonywane są po łukach.",
+      "pozwalaOpanowac": [
+        "Płynne sterowanie dronem w zakrętach i manewrach po łuku.",
+        "Utrzymywanie stabilnej prędkości w zakrętach.",
+        "Zwiększenie precyzji lotu i wyczucia dynamiki drona.",
+        "Przygotowanie do zadań filmowych."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: K1 (środek łuku).",
+        "Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry); narożniki łukiem wewnętrznym o promieniu 5 m.",
+        "Wysokość: 2 m albo (wariant) K1 – 2 m, K4 – 4 m, K3 – 2 m, K2 – 4 m, liczone w środku łuku.",
+        "Dziób: zgodnie z kierunkiem lotu.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [
+        {
+          "id": "stala",
+          "etykieta": "stała wysokość",
+          "wysokosc": {
+            "stalaM": 2
+          }
+        },
+        {
+          "id": "zmiana",
+          "etykieta": "zmiana wysokości 2 m / 4 m",
+          "wysokosc": {
+            "naPacholkachM": {
+              "K1": 2,
+              "K2": 4,
+              "K3": 2,
+              "K4": 4
+            }
+          }
+        }
+      ],
+      "przebiegi": [],
+      "wysokosc": null,
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K1",
+        "K4",
+        "K3",
+        "K2",
+        "K1"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw5",
+      "numer": 5,
+      "nazwa": "Kreślenie kształtu",
+      "tytul": "Lot - kreślenie kształtu",
+      "opis": "Kursant wykonuje lot kreśląc na niebie określony kształt. I wariant - dron ustawiony tyłem do kursanta. II wariant - dron ustawiony przodem do kursanta",
+      "pozwalaOpanowac": [
+        "Rozwijanie orientacji przestrzennej przy zmianie kierunku drona względem operatora.",
+        "Zdolność do kontrolowania lotu przy „odwróconych” sterowaniach (dron przodem do kursanta).",
+        "Precyzyjne planowanie i odwzorowanie trajektorii lotu.",
+        "Zwiększenie dokładności i płynności ruchów."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: środek ósemki.",
+        "Tor: ósemka wokół K5 i K6, promień 5 m; najpierw bliższa pętla zgodnie z ruchem wskazówek zegara, potem dalsza przeciwnie.",
+        "Wysokość: 2 m nad ziemią.",
+        "Dziób: wariant I – dron tyłem, wariant II – przodem do pilota; bez obracania.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [
+        {
+          "id": "I",
+          "etykieta": "I – dron tyłem do pilota"
+        },
+        {
+          "id": "II",
+          "etykieta": "II – dron przodem do pilota"
+        }
+      ],
+      "przebiegi": [],
+      "wysokosc": {
+        "stalaM": 2
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K5",
+        "K6"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw6",
+      "numer": 6,
+      "nazwa": "Okrąg wokół pachołka",
+      "tytul": "Lot po okręgu wokół pachołka.",
+      "opis": "Kursant wykonuje lot po okręgu wokół pachołka na ustalonej wysokości. Dron ustawiony tyłem do kursanta",
+      "pozwalaOpanowac": [
+        "Płynne sterowanie dronem w ruchu po krzywej.",
+        "Utrzymanie stałej odległości od obiektu.",
+        "Kontrola nad promieniem skrętu i prędkością.",
+        "Rozwijanie wyczucia proporcji ruchów na drążkach."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: punkt okręgu najbliższy pilotowi.",
+        "Tor: okrąg wokół K5, promień 4 m; najpierw przeciwnie do ruchu wskazówek zegara, po zatrzymaniu – zgodnie.",
+        "Wysokość: 2 m nad ziemią.",
+        "Dziób: stale od pilota, bez obrotu (yaw); okrąg pochyleniem (pitch) i przechyleniem (roll).",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny. Bezpieczeństwo: bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [],
+      "przebiegi": [
+        "Kierunek: przeciwnie do ruchu wskazówek zegara (patrząc z góry)",
+        "Kierunek: zgodnie z ruchem wskazówek zegara (patrząc z góry)"
+      ],
+      "wysokosc": {
+        "stalaM": 2
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K5"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw7",
+      "numer": 7,
+      "nazwa": "Orbitowanie",
+      "tytul": "Lot po okręgu wokół pachołka - orbitowanie.",
+      "opis": "Kursant wykonuje lot po okręgu wokół pachołka na ustalonej wysokości. Dron ustawiony przodem w kierunku pachołka",
+      "pozwalaOpanowac": [
+        "Precyzyjne orbitowanie wokół obiektu przy odwrotnych kierunkach sterowania.",
+        "Utrzymanie stałego kąta kamery względem celu.",
+        "Koordynacja ruchów w osi odchylenia (yaw) i przechylenia (roll).",
+        "Przygotowanie do wykonywania ujęć filmowych i inspekcyjnych."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: punkt okręgu najbliższy pilotowi.",
+        "Tor: okrąg wokół K5, promień 4 m; najpierw przeciwnie do ruchu wskazówek zegara, po zatrzymaniu – zgodnie.",
+        "Wysokość: 2 m nad ziemią.",
+        "Dziób: stale na pachołek K5.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny. Bezpieczeństwo: bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [],
+      "przebiegi": [
+        "Kierunek: przeciwnie do ruchu wskazówek zegara (patrząc z góry)",
+        "Kierunek: zgodnie z ruchem wskazówek zegara (patrząc z góry)"
+      ],
+      "wysokosc": {
+        "stalaM": 2
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K5"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw8",
+      "numer": 8,
+      "nazwa": "Orbity wokół dwóch pachołków",
+      "tytul": "Lot po okręgu wokół dwóch pachołków - orbitowanie.",
+      "opis": "Kursant wykonuje lot po okręgu wokół pachołka na ustalonej wysokości. Dron ustawiony przodem w kierunku pachołka nr 1 i przejście na pachołek nr 2",
+      "pozwalaOpanowac": [
+        "Płynne przejścia między orbitami.",
+        "Utrzymanie orientacji i kierunku przy zmianie punktu odniesienia.",
+        "Umiejętność płynnego zarządzania trajektorią w ruchu ciągłym.",
+        "Planowanie manewrów z wyprzedzeniem."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: punkt styczności okręgów (środek kwadratu).",
+        "Tor: okrąg wokół K5, bez zatrzymania okrąg wokół K6 (promień 5 m); najpierw K5 przeciwnie do ruchu wskazówek zegara, K6 zgodnie; po zatrzymaniu – kierunki odwrotne.",
+        "Wysokość: 2 m nad ziemią.",
+        "Dziób: na pachołek, wokół którego lecisz; obrót w locie w punkcie styczności.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Bez oceny: kurs 3 m przed i za punktem styczności, nawrót. Bezpieczeństwo: bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [],
+      "przebiegi": [
+        "Kierunek: przeciwnie do ruchu wskazówek zegara (patrząc z góry)",
+        "Kierunek: zgodnie z ruchem wskazówek zegara (patrząc z góry)"
+      ],
+      "wysokosc": {
+        "stalaM": 2
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne",
+        "kursBezOcenyM": 3
+      },
+      "kolejnoscPacholkow": [
+        "K5",
+        "K6"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw9",
+      "numer": 9,
+      "nazwa": "Trasa i odwzorowanie",
+      "tytul": "Lot po trasie oraz późniejsze odwzorowanie trasy według wykreślonej linii",
+      "opis": null,
+      "pozwalaOpanowac": [
+        "Zdolność odtwarzania trajektorii lotu.",
+        "Utrzymywanie stałej wysokości i kierunku w dłuższym odcinku lotu.",
+        "Precyzyjna nawigacja wg mapy.",
+        "Umiejętność oceny odległości i proporcji w przestrzeni."
+      ],
+      "instrukcja": [
+        "Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.",
+        "Tor: K1→K5→K2→K3→K6→K4; przelot 1 z linią na ziemi, przelot 2 bez linii, według schematu (użycie nakładki w przelocie 2 zapisuje się w ocenie).",
+        "Wysokość: 2 m nad ziemią.",
+        "Dziób: zgodnie z kierunkiem lotu.",
+        "Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s."
+      ],
+      "warianty": [],
+      "przebiegi": [
+        "Przelot 1 – z linią na ziemi",
+        "Przelot 2 – bez linii, według schematu"
+      ],
+      "wysokosc": {
+        "stalaM": 2
+      },
+      "progi": {
+        "wysokoscM": 1,
+        "torM": 1,
+        "kursDeg": 10,
+        "marginesObrysuM": 1,
+        "status": "ilustracyjne"
+      },
+      "kolejnoscPacholkow": [
+        "K1",
+        "K5",
+        "K2",
+        "K3",
+        "K6",
+        "K4"
+      ],
+      "wymaga": null
+    },
+    {
+      "id": "cw10",
+      "numer": 10,
+      "nazwa": "ATTI",
+      "tytul": "Loty w trybie ATTI - w zależności od umiejętności kursanta wybieramy któryś z powyższych manewrów w locie między pachołkami.",
+      "opis": null,
+      "pozwalaOpanowac": [
+        "Manualna kontrola drona bez systemów stabilizacji GPS.",
+        "Utrzymywanie pozycji względem wiatru i dryfu.",
+        "Rozwijanie refleksu i wyczucia dynamiki lotu.",
+        "Przygotowanie do pracy w warunkach awaryjnych."
+      ],
+      "instrukcja": [
+        "Wymaga P8."
+      ],
+      "warianty": [],
+      "przebiegi": [],
+      "wysokosc": null,
+      "progi": null,
+      "kolejnoscPacholkow": [],
+      "wymaga": "P8"
+    }
+  ]
+}

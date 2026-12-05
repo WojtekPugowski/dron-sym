@@ -503,6 +503,22 @@ Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne.
 | 05.12.2026 | **Etap 2 zamknięty:** P17-1, P17-2, P17-3 i Z-7 – OK ([../test-reczny.md](../test-reczny.md), „P17 etap 2”). Następny: etap 3. | Wojtek (test ręczny, Chrome) |
 | 05.12.2026 | **Kamery obszaru szkoleniowego („Pilot” – kadr K1 / K4, „Obserwator”) i wygląd pachołków przyjęte** bez uwag; wartości zostają ILUSTRACYJNE. | Wojtek |
 
+## 05.12.2026 – P17 etap 3 (decyzje Wojtka)
+
+Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne.
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **1. Lista „Ćwiczenie”** (pod listą „Obszar”): „Lot swobodny”, „1. Kwadrat”, „2. Kwadrat ze zmianą kursu”, „3. Kwadrat: kurs i wysokość”, „4. Kwadrat po łukach”, „5. Kreślenie kształtu”, „6. Okrąg wokół pachołka”, „7. Orbitowanie”, „8. Orbity wokół dwóch pachołków”, „9. Trasa i odwzorowanie”, „10. ATTI – wymaga P8” (nieaktywna). Pełny tytuł z docx (z zasadami zamiany terminów) w panelu. Zastępuje zapis „{numer}. {tytuł}” na liście. | Wojtek |
+| 05.12.2026 | **2. Panel ćwiczenia** po prawej, w istniejącym panelu bocznym: zakładki „Ustawienia” i „Ćwiczenie”, zwijanie istniejącym przyciskiem; bez drugiego panelu. | Wojtek |
+| 05.12.2026 | **3. Uwagi:** po rozbiciu (dziennik zamknięty) dalsze wpisywanie aktualizuje uwagi w tym dzienniku aż do nowej sesji; po zwykłym locie zapisują się przy końcu sesji. Nowa sesja czyści pole; wyjątek: poprzednia sesja bez startu (brak dziennika) – tekst zostaje. Znane ograniczenie do P13: odświeżenie strony kasuje dzienniki razem z uwagami. | Wojtek |
+| 05.12.2026 | **4. Ocena przy ćwiczeniu:** `meta.exercise.ocena` = { `wersja`: 0, `cwiczeniaSha256`, `uwagiInstruktora` }; wersja 0 = bez miar. Lot swobodny: `ocena` = null. Pola oceny instruktora – etap 4. | Wojtek |
+| 05.12.2026 | **5. „Nakładka prowadząca” i „Pokaż przelot wzorcowy”:** widoczne, nieaktywne, bez dodatkowego podpisu (etapy 6 i 5). | Wojtek |
+| 05.12.2026 | **6. Wariant** tylko w ćw. 4 (domyślnie stała wysokość) i ćw. 5 (domyślnie I); kierunki ćw. 6–8 i przeloty ćw. 9 – tylko informacja. `exerciseId`: „cw1”…„cw9”; `wariant`: „stala” / „zmiana” (ćw. 4), „I” / „II” (ćw. 5), w pozostałych null. | Wojtek |
+| 05.12.2026 | **7. Ćwiczenie i wariant zapamiętywane** po odświeżeniu (jak obszar). Zmiana tylko na ziemi, nowa sesja (`end.przyczyna` „zmiana-ustawien”). Poza obszarem szkoleniowym lista i zakładka „Ćwiczenie” ukryte, `exerciseId` = null. | Wojtek |
+| 05.12.2026 | **8. Teraz w danych:** nazwy, teksty, warianty, przebiegi, wysokości, progi (ILUSTRACYJNE), kolejność pachołków, „wymaga”. Dokładna geometria toru – etap 4. Schemat trasy ćw. 9 – już teraz, z położeń pachołków. | Wojtek |
+| 05.12.2026 | **Realizacja etapu 3 (Claude Code):** pasek zakładek widoczny tylko przy wybranym ćwiczeniu; po wyborze ćwiczenia i po otwarciu strony z zapamiętanym ćwiczeniem aktywna zakładka „Ćwiczenie”; wariant zapamiętywany osobno dla ćw. 4 i 5; zwinięcie instrukcji nie jest zapamiętywane po odświeżeniu; kryteria – jedna lista w `src/training/cwiczenia.json`; nowe teksty „Instrukcja” i zdanie o blokadzie z „ćwiczenie” – robocze ([komunikaty.md](komunikaty.md)). | Claude Code (do akceptacji) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

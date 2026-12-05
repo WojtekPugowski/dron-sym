@@ -159,8 +159,21 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | napis źródła w obszarze szkoleniowym | „Obszar szkoleniowy – bez danych GUGiK” |
 | etykieta listy ćwiczeń | „Ćwiczenie” |
 | pierwsza pozycja listy | „Lot swobodny” |
-| pozycje listy | „{numer}. {tytuł z cwiczenia-sts01.md, wg zasad zamiany terminów}” |
-| ćw. 10 – zablokowane | „{tytuł} – wymaga P8” |
+| pozycja listy – ćw. 1 | „1. Kwadrat” |
+| pozycja listy – ćw. 2 | „2. Kwadrat ze zmianą kursu” |
+| pozycja listy – ćw. 3 | „3. Kwadrat: kurs i wysokość” |
+| pozycja listy – ćw. 4 | „4. Kwadrat po łukach” |
+| pozycja listy – ćw. 5 | „5. Kreślenie kształtu” |
+| pozycja listy – ćw. 6 | „6. Okrąg wokół pachołka” |
+| pozycja listy – ćw. 7 | „7. Orbitowanie” |
+| pozycja listy – ćw. 8 | „8. Orbity wokół dwóch pachołków” |
+| pozycja listy – ćw. 9 | „9. Trasa i odwzorowanie” |
+| pozycja listy – ćw. 10 (nieaktywna) | „10. ATTI – wymaga P8” |
+| tytuł w panelu | „{numer}. {tytuł z cwiczenia-sts01.md, wg zasad zamiany terminów}” |
+| zakładka panelu bocznego | „Ustawienia” |
+| zakładka panelu bocznego | „Ćwiczenie” |
+| zwijana instrukcja w panelu | „Instrukcja” |
+| w locie, obszar szkoleniowy | „Kategorię, obszar, ćwiczenie i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).” |
 | nagłówek panelu | „Panel ćwiczenia” |
 | nagłówek opisu | „Opis” |
 | nagłówek listy (z docx) | „Ćwiczenie pozwala na opanowanie przez kursanta:” |
@@ -180,6 +193,22 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | przycisk | „Pokaż przelot wzorcowy” |
 | import dziennika formatu 3 | „Dziennik w formacie 3 nie jest obsługiwany: od formatu 4 dziennik zapisuje ćwiczenie, ocenę i sumę kontrolną pliku obiektów. Nagraj lot ponownie.” |
 | odtworzenie – suma pliku obiektów niezgodna | „Niezgodna suma SHA-256 pliku obiektów obszaru: dziennik podaje {suma}, plik ma {suma}. Dziennika nie można odtworzyć na tych danych.” – gdy sumy brak (dziennik bez sumy dla obszaru z plikiem obiektów), w miejscu {suma} słowo „brak” (05.12.2026, P17 etap 1; `src/sim/areaSelect.js` – `msgObjectShaMismatch`) |
+
+Wiersze dodane w etapie 3 (pozycje listy, zakładki, „Instrukcja”, zdanie o blokadzie z „ćwiczenie”): tłumaczenie robocze (Claude Code); nazwy na liście i zakładek – z decyzji Wojtka z 05.12.2026.
+
+### Zamiana terminów w tekstach z docx – odmiana (05.12.2026, etap 3; tłumaczenie robocze)
+
+Zasady – [cwiczenia-sts01.md](cwiczenia-sts01.md); dane: `src/training/cwiczenia.json` (zgodność sprawdza `test/szkolenie-etap3.test.js`).
+
+| Tekst dosłowny | W interfejsie |
+|---|---|
+| relacji między yaw (obrotem) a | relacji między obrotem (yaw) a |
+| osi pitch, roll, yaw i throttle | osi pochylenia (pitch), przechylenia (roll), odchylenia (yaw) i ciągu (throttle) |
+| w osi yaw i roll | w osi odchylenia (yaw) i przechylenia (roll) |
+| zmianą headingu | zmianą kursu (heading) |
+| zmieniając heading drona | zmieniając kurs (heading) drona |
+| utrzymywanie headingu BSP | utrzymywanie kursu (heading) BSP |
+| wg. mapy | wg mapy |
 
 ## P17 – instrukcje ekranowe ćwiczeń
 
