@@ -2,7 +2,7 @@
 
 **Cel pliku:** instrukcja ręcznego sprawdzenia symulatora w przeglądarce. Aktualizowana po każdym kroku P (zasada w `CLAUDE.md`).
 
-**Stan na 05.12.2026: P17 etap 3 zamknięty – P17-4 OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 3” niżej); model bez zmian (rewizja `6b8c16b`). Następny: etap 4.** Poprzednio – P17 etap 3 zrealizowany, przed testem P17-4. Poprzednio – P17 etap 2 zamknięty – P17-1, P17-2, P17-3 i Z-7 OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 2” niżej); model bez zmian (rewizja `6b8c16b`). Następny: etap 3.** Poprzednio – 05.12.2026: P17 etap 1 zamknięty – dziennik format 4, rewizja modelu `6b8c16b`; Z-6 w formacie 4 – OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 1 – dziennik format 4” niżej).** Poprzednio – 05.12.2026: P5 zamknięte – test ręczny P5-12 i P5-13 OK (Wojtek), etap 5 zaakceptowany ([plan-szkolenie.md](plan-szkolenie.md)). W etapie 5: komunikat przy braku plików danych poprawiony, warstwa `nmt-5m.f32` usunięta; model bez zmian (rewizja `2d33b0d`, format 3). Poprzednio – **28.11.2026: scenariusze lotu P5-7…P5-10 z konsoli (`__sim.scenariusz`, podsekcja „Scenariusze lotu” w sekcji „Lot w obszarze 1 – P5 etap 4B”) – podstawowy sposób wykonania tych kroków; model bez zmian (rewizja `2d33b0d`).** Poprzednio – 27.11.2026 (P5 etap 4B: obszar 1 odblokowany, komunikat o rozbiciu, dziennik format 3 – sekcja „Lot w obszarze 1 – P5 etap 4B” niżej, kroki P5-7…P5-11 i nowy wzorzec Z-6).** Wcześniej tego dnia – P5 etap 4A (model kolizji – sekcja „Kolizje – P5 etap 4A”; P5-4…P5-6 zaliczone 27.11.2026). Poprzednio – 26.11.2026 (P5 etap 3B: lista „Obszar”, napis źródła, obszar 1 „w przygotowaniu” – sekcja „Wybór obszaru – P5 etap 3B” niżej; P5-3 zaliczony po poprawce). Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
+**Stan na 05.12.2026: P17 etap 4 zrobiony w kodzie – tor zadany, miary oceny, wynik w zakładce „Ćwiczenie”, ocena instruktora; czeka na test P17-5 (sekcja „P17 etap 4” niżej); model bez zmian (rewizja `6b8c16b`).** Poprzednio – P17 etap 3 zamknięty – P17-4 OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 3” niżej); model bez zmian (rewizja `6b8c16b`). Następny był etap 4. Poprzednio – P17 etap 3 zrealizowany, przed testem P17-4. Poprzednio – P17 etap 2 zamknięty – P17-1, P17-2, P17-3 i Z-7 OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 2” niżej); model bez zmian (rewizja `6b8c16b`). Następny: etap 3.** Poprzednio – 05.12.2026: P17 etap 1 zamknięty – dziennik format 4, rewizja modelu `6b8c16b`; Z-6 w formacie 4 – OK (Wojtek, Chrome, 05.12.2026; sekcja „P17 etap 1 – dziennik format 4” niżej).** Poprzednio – 05.12.2026: P5 zamknięte – test ręczny P5-12 i P5-13 OK (Wojtek), etap 5 zaakceptowany ([plan-szkolenie.md](plan-szkolenie.md)). W etapie 5: komunikat przy braku plików danych poprawiony, warstwa `nmt-5m.f32` usunięta; model bez zmian (rewizja `2d33b0d`, format 3). Poprzednio – **28.11.2026: scenariusze lotu P5-7…P5-10 z konsoli (`__sim.scenariusz`, podsekcja „Scenariusze lotu” w sekcji „Lot w obszarze 1 – P5 etap 4B”) – podstawowy sposób wykonania tych kroków; model bez zmian (rewizja `2d33b0d`).** Poprzednio – 27.11.2026 (P5 etap 4B: obszar 1 odblokowany, komunikat o rozbiciu, dziennik format 3 – sekcja „Lot w obszarze 1 – P5 etap 4B” niżej, kroki P5-7…P5-11 i nowy wzorzec Z-6).** Wcześniej tego dnia – P5 etap 4A (model kolizji – sekcja „Kolizje – P5 etap 4A”; P5-4…P5-6 zaliczone 27.11.2026). Poprzednio – 26.11.2026 (P5 etap 3B: lista „Obszar”, napis źródła, obszar 1 „w przygotowaniu” – sekcja „Wybór obszaru – P5 etap 3B” niżej; P5-3 zaliczony po poprawce). Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
 
 ## Uruchomienie (MacBook)
 
@@ -488,11 +488,67 @@ Konsola Chrome – uwagi w dzienniku (po kroku 5, 6, 7 albo 8; dziennik powstaje
 ((l) => ({ cw: l.meta.exercise.exerciseId, wariant: l.meta.exercise.wariant, ocena: l.meta.exercise.ocena, koniec: l.end.przyczyna }))(JSON.parse(__sim.logJson(0)))
 ```
 
+## P17 etap 4 – tor zadany, miary oceny, wynik po locie (05.12.2026)
+
+**Stan na 05.12.2026: zrobiony w kodzie, czeka na P17-5.** Model bez zmian (rewizja `6b8c16b`, format dziennika 4). Miary liczone na żywo i z odtworzenia tym samym kodem (`src/training/ocena.js`); w Node sprawdzone testami (`test/szkolenie-etap4.test.js` – tor syntetyczny, przelot idealny po każdym torze, lot autopilotem ćw. 1 i ćw. 7 z rozbiciem: na żywo = z odtworzenia). **Nie sprawdzone w przeglądarce:** wygląd tabeli wyniku i pól oceny instruktora, odświeżanie wyniku, lot ręczny – to sprawdza P17-5. Liczby (zawis, zatrzymanie, progi, promienie) – ILUSTRACYJNE.
+
+Zasady oceny (decyzje Wojtka z 05.12.2026 – [wiedza/decyzje.md](wiedza/decyzje.md), „P17 etap 4”), w skrócie do testu:
+- ocena toru rusza po **zawisie w punkcie początkowym** (do 1 m w poziomie, wysokość zadana ±1 m, prędkość < 0,3 m/s przez co najmniej 1 s) i **wylocie** z niego; miary liczą się od wylotu;
+- przebieg kończy się, gdy dron **minie koniec toru** (np. w ćw. 1 – minie K1 na ostatnim boku);
+- ćw. 1–3: wymagane zatrzymania w K4, K3, K2 (do 1 m w poziomie od pachołka); K1 zalicza zawis na starcie;
+- wynik w zakładce „Ćwiczenie” po ukończeniu toru, po przyziemieniu albo po rozbiciu; jedna próba na sesję (kolejny start po przyziemieniu – bez oceny; nowa próba = **Reset**).
+
+[MacBook-terminal] uruchomienie:
+```bash
+cd ~/dev/sym_temp/dron-sym
+git status -sb
+git log --oneline -1
+npm run dev
+```
+
+Chrome: <http://localhost:5173/> (port jak poda Vite). Lista „Obszar” → „Obszar szkoleniowy (pachołki)”, profil „4T”, źródło „klawiatura”, kamera „Pilot” albo „Obserwator (mysz)”. Wysokość odczytuj z telemetrii (H). Po pisaniu w konsoli kliknij w obraz.
+
+Konsola Chrome (**Cmd+Opt+J**) – ocena w dzienniku (po resecie albo rozbiciu; dziennik powstaje tylko z sesji ze startem):
+```js
+((o) => o && ({ wersja: o.wersja, tor: o.miary?.tor, koniec: o.miary?.koniec, zatrzymania: o.miary?.calosc.zatrzymania, ocenaInstruktora: o.ocenaInstruktora, uwagi: o.uwagiInstruktora }))(JSON.parse(__sim.logJson(0)).meta.exercise.ocena)
+```
+
+**P17-5**
+
+| Krok | Co zrobić | Oczekiwany wynik |
+|---|---|---|
+| 1. Ćw. 1 – lot ręczny | Kategoria „otwarta”, ćwiczenie 1. Start z H, wznieś się na ok. 2 m, dolot nad K1 (bliski lewy), zawis ok. 2 s. Kurs zostaw stały (np. 0°). Lot do K4, zatrzymanie ok. 2 s, K3, zatrzymanie, K2, zatrzymanie, powrót do K1 i lekko za K1 (na południe). | W locie, przed końcem toru – brak sekcji „Wynik”. Po minięciu K1 – „Wynik”, „Tor ukończony.”, jedna kolumna „Całość”; wiersze wysokości, toru i kursu w postaci „największa / średnia / w progu %”, drążki, przyspieszenie, „Zatrzymania w narożnikach” (K4, K3, K2 z odległością w m), „Kurs odniesienia [°]” ≈ kurs przy wylocie z K1; „Bezpieczeństwo”: rozbicie „nie”, obrys, odległość od ziemi ok. 2 m; **bez** wiersza prędkości (kategoria otwarta). Wynik odświeża się co ok. 0,5 s. |
+| 2. Ćw. 1 – przyziemienie, ocena instruktora, dziennik | Wróć nad H i wyląduj. W „Ocena instruktora” ustaw kryterium 2 na „zaliczone”, 5 na „do poprawy”; wpisz uwagę „P17-5 ćw1”. **Reset na punkt startu**. Blok konsoli wyżej, potem zapis dziennika (blok niżej). | Po przyziemieniu dopisek „Koniec oceny: przyziemienie.” Po Reset wynik znika, pola oceny wracają do „nie oceniono”, uwagi puste. Blok konsoli: `wersja` 1, `tor` „ukonczony”, `koniec` „przyziemienie”, `zatrzymania` { wymagane: 3, brak: 0 } (albo `brak` > 0, jeśli zatrzymanie było dalej niż 1 m albo krótsze niż 1 s), `ocenaInstruktora` „2”: „zaliczone”, „5”: „do-poprawy”, reszta „nie-oceniono”. |
+| 3. Ćw. 1 – porównanie z Node | Polecenia z bloku „odtworzenie w Node” dla `~/lot-p17-5-cw1.json`. | Test zaliczony; w wypisie „Ocena z odtworzenia…”, `"tor": "ukonczony"`, „Miary z odtworzenia zgodne z zapisanymi.”, skrót końcowy oczekiwany = otrzymany. |
+| 4. Ćw. 7 – lot ręczny, kategoria szczególna | Kategoria „szczególna”, profil „4T”, ćwiczenie 7. Start, dolot do punktu okręgu najbliższego pilotowi (4 m przed K5, czyli 6 m na północ od H) na ok. 2 m, dziób na K5, zawis ok. 2 s. Okrąg wokół K5 (promień 4 m) przeciwnie do ruchu wskazówek zegara, dziób stale na K5, do punktu startu i lekko za niego. Zatrzymanie w punkcie startu ok. 2 s, potem okrąg zgodnie z ruchem wskazówek zegara i lekko za punkt startu. Lądowanie przy H. | Po drugim okrążeniu – „Tor ukończony.”; kolumny „Całość”, „Przebieg 1”, „Przebieg 2”; **jest** wiersz „Prędkość względem ziemi…” (kategoria szczególna). Po lądowaniu – „Koniec oceny: przyziemienie.” |
+| 5. Ćw. 7 – dziennik i Node | **Reset**, zapis dziennika jako `~/lot-p17-5-cw7.json`, odtworzenie w Node. | Jak w kroku 3 („Miary z odtworzenia zgodne z zapisanymi.”). |
+| 6. Tor niepełny | Ćw. 1, start, zawis nad K1, lot w stronę K4 i lądowanie w połowie boku. Potem drugi start i lot dalej. | Po lądowaniu – „Tor niepełny. Koniec oceny: przyziemienie.”; drugi start nie zmienia wyniku (jedna próba na sesję). |
+| 7. Rozbicie | Ćw. 7, start, uderz w pachołek K5. Po rozbiciu zmień ocenę kryterium 6 na „do poprawy”. Blok konsoli. Opcjonalnie: zapis i odtworzenie w Node jak w kroku 3. | Komunikat o rozbiciu jak dotąd; wynik „Tor niepełny. Koniec oceny: rozbicie.”, „Rozbicie: tak (K5)”. Blok: `koniec` „rozbicie”, `ocenaInstruktora` „6”: „do-poprawy” (edycja po rozbiciu zapisuje się do dziennika aż do nowej sesji). Node: zgodne miary. |
+| 8. Lot swobodny | „Lot swobodny”, start, lądowanie, Reset. | Brak zakładek i wyniku; w dzienniku `ocena` null (blok zwraca `null`). |
+
+[MacBook-terminal] zapis dziennika (po bloku konsoli `copy(__sim.logJson(0))` w Chrome):
+```bash
+pbpaste > ~/lot-p17-5-cw1.json   # w kroku 5: ~/lot-p17-5-cw7.json
+```
+
+Konsola Chrome – skopiowanie dziennika do schowka:
+```js
+copy(__sim.logJson(0))
+```
+
+[MacBook-terminal] odtworzenie w Node (ocena przeliczona z odtworzenia i porównana z zapisaną):
+```bash
+cd ~/dev/sym_temp/dron-sym
+DZIENNIK=~/lot-p17-5-cw1.json npx vitest run test/replay-file.test.js --reporter=verbose
+```
+
+Przy innej wersji miar albo innej sumie `cwiczenia.json` niż w dzienniku test wypisze ostrzeżenie zamiast błędu; przy tej samej – różnica miar to błąd.
+
 ## Znane ograniczenia
 
 - **Uwagi instruktora (P17 etap 3):** są tylko w dzienniku w pamięci karty – odświeżenie strony kasuje dzienniki razem z uwagami (do P13). Zamknięcie karty zapisuje je do dziennika, który ginie razem ze stroną.
 - **„Nakładka prowadząca” i „Pokaż przelot wzorcowy” (P17 etap 3):** widoczne, nieaktywne – nakładka w etapie 6, przelot wzorcowy w etapie 5.
-- **Ocena ćwiczenia (P17 etap 3):** bez miar (`meta.exercise.ocena.wersja` 0 – tylko suma pliku ćwiczeń i uwagi instruktora); miary – etap 4.
+- **Ocena ćwiczenia (P17 etap 4):** miary to wskazówka (decyduje instruktor); wszystkie liczby oceny – ILUSTRACYJNE (`src/training/cwiczenia.json`). Jedna próba na sesję – po przyziemieniu albo rozbiciu ocena stoi do resetu. Prędkość względem ziemi = prędkość pozioma; zatrzymanie = prędkość całkowita (z pionową) < 0,3 m/s. Ocena instruktora i uwagi – tylko w dzienniku w pamięci karty (jak uwagi). Bez omówienia po locie (P14) i bez nakładki (etap 6; w ćw. 9 pole `nakladkaPrzelot2` = null). Tabela wyniku nie zaokrągla w dzienniku – zaokrągla tylko widok.
 
 - **Obszar szkoleniowy (P17 etap 2):** układ, wymiary pachołków, ich wygląd i kamery – ILUSTRACYJNE; bez podpisów K1–K6 (etap 6). Kolizja liczona z prostopadłościanem opisanym na pachołku – rozbicie może nastąpić tuż obok widocznego stożka.
 - **Czarna, postrzępiona krawędź lądowiska w obszarze testowym** – odłożona do P12 (decyzja Wojtka, 05.12.2026).
@@ -541,3 +597,4 @@ Konsola Chrome – uwagi w dzienniku (po kroku 5, 6, 7 albo 8; dziennik powstaje
 | **P17 (etap 1)** | sekcja „P17 etap 1 – dziennik format 4” – **Z-6** (nowy wzorzec w formacie 4 w obszarze testowym; suma pliku przeszkód w nagłówku), opcjonalnie P17-0 (nieaktualny od etapu 2) i kontrola odrzucenia przy złej sumie pliku obiektów; **Z-6 – sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 1 zamknięty** |
 | **P17 (etap 3)** | sekcja „P17 etap 3 – lista „Ćwiczenie” i panel ćwiczenia” – **P17-4** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 3 zamknięty** |
 | **P17 (etap 2)** | sekcja „P17 etap 2 – obszar szkoleniowy w scenie” – **P17-1**, **P17-2**, **P17-3**, **Z-7** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 2 zamknięty** |
+| **P17 (etap 4)** | sekcja „P17 etap 4 – tor zadany, miary oceny, wynik po locie” – **P17-5** (ćw. 1 i ćw. 7 ręcznie, wynik na ekranie, ocena instruktora, porównanie z odtworzeniem w Node; tor niepełny, rozbicie, lot swobodny) – **do sprawdzenia** |

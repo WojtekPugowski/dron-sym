@@ -213,7 +213,7 @@ Położenia H i K1…K6 – plan, §d: K5 (bliższy) i K6 (dalszy) na osi kwadra
 | Ćwiczenie | Tor | Dziób | Kierunek i początek toru |
 |---|---|---|---|
 | 1–4 | obrys K1→K4→K3→K2→K1; w 4 łuki wewnętrzne r = 5 m (**ILUSTRACYJNE**), „narożnik” = środek łuku | 1: stały; 2–4: zgodnie z kierunkiem lotu | przeciwnie do ruchu wskazówek zegara; początek: K1 |
-| 5 | ósemka wokół K5 i K6, r = 5 m, długość 20 m (**ILUSTRACYJNE**) | wariant I: tyłem, II: przodem do pilota; bez obracania | początek: środek; dalsza pętla przeciwnie, bliższa zgodnie; najpierw bliższa (**do potwierdzenia**) |
+| 5 | ósemka wokół K5 i K6, r = 5 m, długość 20 m (**ILUSTRACYJNE**) | wariant I: tyłem, II: przodem do pilota; bez obracania | początek: środek; dalsza pętla przeciwnie, bliższa zgodnie; najpierw bliższa (decyzja A1, 05.12.2026) |
 | 6 | okrąg wokół K5, r = 4 m (**ILUSTRACYJNE**) | stale 0°, dron tyłem do pilota, bez odchylenia (yaw); okrąg pochyleniem i przechyleniem | początek: punkt najbliższy pilotowi; najpierw przeciwnie, potem zgodnie |
 | 7 | jak 6 | na pachołek | jak 6 |
 | 8 | dwa styczne okręgi r = 5 m (**ILUSTRACYJNE**): okrążenie K5, przejście bez zatrzymania, okrążenie K6 | na pachołek; obrót w locie przez punkt styczności; kurs bez oceny 3 m przed i za (**ILUSTRACYJNE**) | początek: punkt styczności; K5 najpierw przeciwnie, potem zgodnie, K6 odwrotnie; przed drugim kierunkiem zatrzymanie w punkcie styczności |

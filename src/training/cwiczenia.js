@@ -10,8 +10,8 @@ export const CWICZENIA = JSON.parse(text);
 export const TRAINING_AREA_ID = 'szkoleniowy';
 export const LABEL_FREE_FLIGHT = 'Lot swobodny'; // komunikaty.md, „P17 – teksty interfejsu” (tłumaczenie robocze)
 
-/** Wersja oceny: 0 = bez miar (miary – etap 4). */
-export const OCENA_WERSJA = 0;
+/** Wersja miar w meta.exercise.ocena: 0 = bez miar (etap 3), 1 = miary etapu 4 (src/training/ocena.js). */
+export const OCENA_WERSJA = 1;
 
 let shaPromise = null;
 /** SHA-256 tekstu cwiczenia.json – liczona raz; wywołujący czeka na nią przed pierwszą sesją. */

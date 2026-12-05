@@ -8,6 +8,9 @@
 // Formaty 1, 2 i 3 – odrzucane przez importLog z komunikatem.
 // P17 etap 1 (format 4): suma SHA-256 pliku obiektów obszaru (meta.przeszkodySha256) wobec pliku (objectShaMismatch – obszar
 // testowy i szkoleniowy; brak sumy w dzienniku = odrzucenie), świat kolizji – areaCollisionWorld (jak w aplikacji).
+// P17 etap 4: dziennik ćwiczenia – ocena przeliczana z odtworzenia (replay + onStep, ten sam kod co na żywo:
+// src/training/ocena.js) i wypisywana; miary porównywane z zapisanymi: ta sama wersja miar i suma cwiczenia.json →
+// różnica = błąd; inna wersja albo suma (albo brak miar w dzienniku) – ostrzeżenie.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -16,9 +19,11 @@ import { importLog } from '../src/sim/core/flightLog.js';
 import { replay, TEST_AREA_ID } from '../src/sim/core/loop.js';
 import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
 import { gimbalFromLog, zoomFromLog } from '../src/sim/session.js';
-import { AREAS, objectFileSha256 } from '../src/areas/loader.js';
+import { AREAS, OBJECT_FILES, objectFileSha256 } from '../src/areas/loader.js';
 import { areaCollisionWorld, areaShaMismatch, objectShaMismatch, areaLabel } from '../src/sim/areaSelect.js';
 import { missingAreaFiles, loadAreaFromPublic, msgNoAreaFiles } from './helpers/area-files.js';
+import { OCENA_WERSJA, cwiczeniaSha256 } from '../src/training/cwiczenia.js';
+import { utworzOcene } from '../src/training/ocena.js';
 
 const path = process.env.DZIENNIK?.replace(/^~(?=\/|$)/, homedir());
 const text = path ? readFileSync(path, 'utf8') : null;
@@ -51,7 +56,19 @@ describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
     if (badObjects) throw new Error(badObjects);
     console.log(`Plik obiektów obszaru: ${meta.przeszkodySha256 ? `suma SHA-256 zgodna z dziennikiem (${meta.przeszkodySha256})` : 'brak (obszar bez pliku obiektów)'}.`);
     const world = areaCollisionWorld(areaId, data);
-    const r = replay(log, { profiles: PROFILES, world });
+    const { exerciseId, wariant, flightCategory } = meta.exercise;
+    const ocena = exerciseId ? utworzOcene({ exerciseId, wariant, coneData: OBJECT_FILES[areaId].data, flightCategory }) : null;
+    const r = replay(log, {
+      profiles: PROFILES,
+      world,
+      ...(ocena ? {
+        onStep: (loop) => ocena.observe(loop),
+        ocenaFn: (loop) => {
+          ocena.observe(loop); // krok rozbicia – finish() przed onStep
+          return { wersja: OCENA_WERSJA, miary: ocena.wynik() };
+        },
+      } : {}),
+    });
     console.log(
       `Dziennik: profil ${meta.exercise.profileId}, kategoria ${meta.exercise.flightCategory}, obszar ${meta.exercise.areaId}, ` +
         `ćwiczenie ${meta.exercise.exerciseId ?? '—'}, wariant ${meta.exercise.wariant ?? '—'}, ocena ${meta.exercise.ocena ? `wersja ${meta.exercise.ocena.wersja}` : '—'}, ziarno ${meta.seed}, ` +
@@ -71,6 +88,21 @@ describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
     const compared = r.loop.log.samples.filter((s) => log.samples.some((x) => x.t === s.t)).length;
     const zoom = zoomFromLog(log);
     console.log(`Porównane próbki: ${compared} z ${log.samples.length}; kąt gimbala po odtworzeniu: ${gimbalFromLog(log)}°; powiększenie po odtworzeniu: ${zoom}×`);
+    if (ocena) {
+      const zapis = meta.exercise.ocena;
+      const teraz = ocena.wynik();
+      const sha = await cwiczeniaSha256();
+      console.log(`Ocena z odtworzenia (wersja miar ${OCENA_WERSJA}, cwiczenia.json ${sha}):\n${JSON.stringify(teraz, null, 2)}`);
+      console.log(`Ocena w dzienniku: wersja ${zapis?.wersja ?? '—'}, cwiczenia.json ${zapis?.cwiczeniaSha256 ?? '—'}; ocena instruktora ${JSON.stringify(zapis?.ocenaInstruktora ?? null)}; uwagi: ${JSON.stringify(zapis?.uwagiInstruktora ?? null)}`);
+      const zgodne = JSON.stringify(zapis?.miary ?? null) === JSON.stringify(teraz);
+      if (!zapis?.miary) console.log(`OSTRZEŻENIE: dziennik bez miar (wersja ${zapis?.wersja ?? '—'}) – porównanie pominięte.`);
+      else if (zapis.wersja !== OCENA_WERSJA || zapis.cwiczeniaSha256 !== sha) {
+        console.log(`OSTRZEŻENIE: inna wersja miar (${zapis.wersja} / ${OCENA_WERSJA}) albo suma cwiczenia.json – miary ${zgodne ? 'zgodne' : 'RÓŻNE'} (bez błędu).`);
+      } else {
+        console.log(`Miary z odtworzenia ${zgodne ? 'zgodne' : 'RÓŻNE'} z zapisanymi.`);
+        expect(teraz).toEqual(zapis.miary);
+      }
+    }
     expect(r.mismatches).toEqual([]);
     if (end) {
       expect(r.finalHash).toBe(end.hash);

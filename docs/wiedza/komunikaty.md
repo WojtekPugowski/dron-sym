@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 05.12.2026** (P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 05.12.2026** (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -293,6 +293,43 @@ W panelu ćwiczenia, widoczne przed lotem i w locie, zwijane (etap 3). Status ws
 ### Instrukcja – ćwiczenie 10
 
 - Wymaga P8.
+
+## P17 – wynik oceny (etap 4)
+
+Zakładka „Ćwiczenie”: wynik po ukończeniu toru, po przyziemieniu albo po rozbiciu; ocena instruktora (decyzje Wojtka z 05.12.2026 – [decyzje.md](decyzje.md), „P17 etap 4”). Status wszystkich: **tłumaczenie robocze (Claude Code), do oceny Wojtka** (05.12.2026); wartości ocen instruktora – brzmienie z decyzji 9. Kod: `src/sim/exercisePanel.js` (`WYNIK_TEKSTY`), `index.html`.
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| nagłówek sekcji wyniku | „Wynik” |
+| pod nagłówkiem (plan §f) | „Ocena automatyczna to wskazówka – decyduje instruktor.” |
+| stan toru | „Tor ukończony.” |
+| stan toru – próba przerwana (decyzja 7) | „Tor niepełny.” |
+| koniec oceny | „Koniec oceny: przyziemienie.” |
+| koniec oceny | „Koniec oceny: rozbicie.” |
+| nagłówek kolumny | „Miara” |
+| kolumna | „Całość” |
+| kolumna (z numerem) | „Przebieg” |
+| wiersz | „Czas oceny [s]” |
+| wiersz (ćw. 1) | „Kurs odniesienia [°]” |
+| wiersz | „Wysokość: odchyłka największa / średnia [m], w progu [%]” |
+| wiersz | „Tor: odchyłka największa / średnia [m], w progu [%]” |
+| wiersz | „Kurs: odchyłka największa / średnia [°], w progu [%]” |
+| wiersz (tylko wartość) | „Drążki: zmiana na sekundę, średnia kwadratowa [1/s]” |
+| wiersz (tylko wartość) | „Przyspieszenie poziome, średnia kwadratowa [m/s²]” |
+| wiersz (ćw. 1–3) | „Zatrzymania w narożnikach” |
+| brak wymaganego zatrzymania | „brak” |
+| nagłówek części | „Bezpieczeństwo” |
+| wiersz | „Rozbicie” |
+| wartość | „tak” |
+| wartość | „nie” |
+| wiersz | „Poza obrysem K1–K4 (ponad margines): czas [s], największa odległość [m]” |
+| wiersz (tylko kategoria szczególna) | „Prędkość względem ziemi: największa [m/s], czas od 5 m/s [s]” |
+| wiersz | „Odległość od ziemi: największa [m], czas ponad 120 m [s]” |
+| błąd danych toru | „Miary niedostępne:” + opis błędu |
+| nagłówek sekcji | „Ocena instruktora” |
+| wartość oceny instruktora (domyślna) | „nie oceniono” |
+| wartość oceny instruktora | „zaliczone” |
+| wartość oceny instruktora | „do poprawy” |
 
 ## Terminy i skróty do słownika (P17)
 

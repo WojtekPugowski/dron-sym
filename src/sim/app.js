@@ -1,5 +1,7 @@
 // P17 etap 3: lista „Ćwiczenie” i zakładka ćwiczenia (src/training/, src/sim/exercisePanel.js); exerciseId, wariant i ocenaFn
 // przez opcje sesji (ExerciseSession), uwagi instruktora w meta.exercise.ocena.
+// P17 etap 4: miary oceny na żywo (ExerciseSession – opakowanie stepTick pętli, src/training/ocena.js), wynik w zakładce
+// po ukończeniu toru, przyziemieniu albo rozbiciu; ocena instruktora (6 kryteriów) w meta.exercise.ocena.
 // P17 etap 1 (05.12.2026): dziennik format 4 – suma SHA-256 pliku obiektów obszaru (meta.przeszkodySha256; liczona przed
 // pierwszą sesją, także w obszarze testowym), świat kolizji ze wspólnej funkcji areaCollisionWorld (areaSelect.js).
 // P17 etap 2: scena z plikiem obiektów obszaru (OBJECT_FILES), obszar szkoleniowy na liście, kamery z opisu obszaru.
@@ -44,7 +46,7 @@ import { ScenarioRun } from '../scenarios/autopilot.js';
 import { findScenario, scenarioList } from '../scenarios/p5.js';
 import { TRAINING_AREA_ID, exerciseOptions, resolveExercise, cwiczeniaSha256 } from '../training/cwiczenia.js';
 import { ExerciseSession } from '../training/sesja.js';
-import { renderExercisePanel } from './exercisePanel.js';
+import { renderExercisePanel, renderExerciseResult, renderGrades } from './exercisePanel.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -166,7 +168,13 @@ function renderExercise() {
   $('exercise').value = e.exerciseId ?? '';
   renderExercisePanel($, e);
   $('exercise-notes').value = exercises.notes;
+  renderGrades($, exercises.grades);
+  renderResult();
   renderTabs();
+}
+/** Wynik oceny bieżącej sesji (odświeżany co 0,5 s – pętla klatek). */
+function renderResult() {
+  renderExerciseResult($, exercises.ocena, exercises.bladMiar);
 }
 /**
  * Świat kolizji (P5 etap 4A, P17 etap 1): obszar testowy – domyślny w rdzeniu (null); obszar z danych – teren, wyrównanie
@@ -366,6 +374,9 @@ for (const t of ['settings', 'exercise']) {
 // Uwagi instruktora: w polu klawisze nie sterują dronem ani nie wywołują skrótów (isTyping – tu i w KeyboardSource);
 // Esc i kliknięcie w scenę oddają klawisze scenie (kamera obserwatora blokuje domyślne zdjęcie fokusu – stąd blur()).
 $('exercise-notes').addEventListener('input', (e) => exercises.setNotes(e.target.value));
+$('exercise-grades').addEventListener('change', (e) => {
+  if (e.target.dataset.kryterium) exercises.setGrade(e.target.dataset.kryterium, e.target.value);
+});
 $('exercise-notes').addEventListener('keydown', (e) => {
   if (e.code === 'Escape') e.target.blur();
 });
@@ -861,6 +872,7 @@ function frame(t) {
   });
   if (t - lastUi > 500) {
     lastUi = t;
+    if (exercises.ocena) renderResult();
     if (sourceName === 'gamepad') {
       renderInput();
       padPanel.render();

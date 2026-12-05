@@ -1,7 +1,7 @@
 {
   "schemat": 1,
   "stanNa": "05.12.2026",
-  "opis": "Dane ćwiczeń P17 (docs/plan-szkolenie.md §e). Teksty: docs/wiedza/cwiczenia-sts01.md (z zasadami zamiany terminów) i komunikaty.md. Progi ILUSTRACYJNE; wysokości – wartości Wojtka z 05.12.2026. Dokładna geometria toru – etap 4. Suma SHA-256 tego pliku trafia do meta.exercise.ocena.cwiczeniaSha256.",
+  "opis": "Dane ćwiczeń P17 (docs/plan-szkolenie.md §e). Teksty: docs/wiedza/cwiczenia-sts01.md (z zasadami zamiany terminów) i komunikaty.md. Progi ILUSTRACYJNE; wysokości – wartości Wojtka z 05.12.2026. Tor zadany (pole „tor”) i parametry oceny („ocena”) – etap 4, liczby ILUSTRACYJNE (decyzje Wojtka z 05.12.2026, P17 etap 4); geometria: src/training/tor.js. Suma SHA-256 tego pliku trafia do meta.exercise.ocena.cwiczeniaSha256.",
   "kryteria": [
     "Utrzymanie lub prawidłowa zmiana wysokości",
     "Precyzja toru lotu, wykonywanych manewrów",
@@ -10,6 +10,23 @@
     "Świadomość przestrzenna",
     "Przestrzeganie zasad bezpieczeństwa"
   ],
+  "ocena": {
+    "zatrzymanie": {
+      "predkoscMs": 0.3,
+      "czasS": 1
+    },
+    "punkt": {
+      "promienM": 1,
+      "wysokoscM": 1
+    },
+    "status": "ilustracyjne",
+    "opis": "Decyzje Wojtka z 05.12.2026 (P17 etap 4): zatrzymanie = prędkość < predkoscMs przez co najmniej czasS; „w punkcie” = do promienM w poziomie i ±wysokoscM od wysokości zadanej (zawis na starcie przebiegu; zatrzymanie w narożniku – tylko w poziomie)."
+  },
+  "bezpieczenstwo": {
+    "predkoscMs": 5,
+    "odlegloscOdZiemiM": 120,
+    "opis": "STS-01 – docs/wiedza/przepisy.md: prędkość względem ziemi mniejsza niż 5 m/s (UAS.STS-01.020 pkt 1 lit. d; w ocenie tylko kategoria szczególna), 120 m od najbliższego punktu powierzchni Ziemi (UAS.STS-01.010 pkt 1); stan prawny 01.05.2025. Tylko pomiar."
+  },
   "cwiczenia": [
     {
       "id": "cw1",
@@ -49,6 +66,14 @@
         "K2",
         "K1"
       ],
+      "tor": {
+        "ksztalt": "lamana",
+        "kurs": {
+          "regula": "odniesienie"
+        },
+        "zatrzymaniaWNaroznikach": true,
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -80,7 +105,8 @@
         "torM": 1,
         "kursDeg": 10,
         "marginesObrysuM": 1,
-        "status": "ilustracyjne"
+        "status": "ilustracyjne",
+        "kursBezOcenyNaroznikM": 1
       },
       "kolejnoscPacholkow": [
         "K1",
@@ -89,6 +115,14 @@
         "K2",
         "K1"
       ],
+      "tor": {
+        "ksztalt": "lamana",
+        "kurs": {
+          "regula": "styczny"
+        },
+        "zatrzymaniaWNaroznikach": true,
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -125,7 +159,8 @@
         "torM": 1,
         "kursDeg": 10,
         "marginesObrysuM": 1,
-        "status": "ilustracyjne"
+        "status": "ilustracyjne",
+        "kursBezOcenyNaroznikM": 1
       },
       "kolejnoscPacholkow": [
         "K1",
@@ -134,6 +169,14 @@
         "K2",
         "K1"
       ],
+      "tor": {
+        "ksztalt": "lamana",
+        "kurs": {
+          "regula": "styczny"
+        },
+        "zatrzymaniaWNaroznikach": true,
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -192,6 +235,14 @@
         "K2",
         "K1"
       ],
+      "tor": {
+        "ksztalt": "lamana-luki",
+        "promienLukuM": 5,
+        "kurs": {
+          "regula": "styczny"
+        },
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -216,11 +267,13 @@
       "warianty": [
         {
           "id": "I",
-          "etykieta": "I – dron tyłem do pilota"
+          "etykieta": "I – dron tyłem do pilota",
+          "kursDeg": 0
         },
         {
           "id": "II",
-          "etykieta": "II – dron przodem do pilota"
+          "etykieta": "II – dron przodem do pilota",
+          "kursDeg": 180
         }
       ],
       "przebiegi": [],
@@ -238,6 +291,24 @@
         "K5",
         "K6"
       ],
+      "tor": {
+        "ksztalt": "dwa-okregi",
+        "pacholki": [
+          "K5",
+          "K6"
+        ],
+        "promienM": 5,
+        "kierunki": [
+          [
+            "zgodnie",
+            "przeciwnie"
+          ]
+        ],
+        "kurs": {
+          "regula": "staly"
+        },
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -277,6 +348,21 @@
       "kolejnoscPacholkow": [
         "K5"
       ],
+      "tor": {
+        "ksztalt": "okrag",
+        "pacholek": "K5",
+        "promienM": 4,
+        "start": "najblizszy-pilotowi",
+        "kierunki": [
+          "przeciwnie",
+          "zgodnie"
+        ],
+        "kurs": {
+          "regula": "staly",
+          "deg": 0
+        },
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -316,6 +402,20 @@
       "kolejnoscPacholkow": [
         "K5"
       ],
+      "tor": {
+        "ksztalt": "okrag",
+        "pacholek": "K5",
+        "promienM": 4,
+        "start": "najblizszy-pilotowi",
+        "kierunki": [
+          "przeciwnie",
+          "zgodnie"
+        ],
+        "kurs": {
+          "regula": "na-pacholek"
+        },
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -357,6 +457,28 @@
         "K5",
         "K6"
       ],
+      "tor": {
+        "ksztalt": "dwa-okregi",
+        "pacholki": [
+          "K5",
+          "K6"
+        ],
+        "promienM": 5,
+        "kierunki": [
+          [
+            "przeciwnie",
+            "zgodnie"
+          ],
+          [
+            "zgodnie",
+            "przeciwnie"
+          ]
+        ],
+        "kurs": {
+          "regula": "na-pacholek"
+        },
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -391,7 +513,8 @@
         "torM": 1,
         "kursDeg": 10,
         "marginesObrysuM": 1,
-        "status": "ilustracyjne"
+        "status": "ilustracyjne",
+        "kursBezOcenyNaroznikM": 1
       },
       "kolejnoscPacholkow": [
         "K1",
@@ -401,6 +524,14 @@
         "K6",
         "K4"
       ],
+      "tor": {
+        "ksztalt": "lamana",
+        "przebiegi": 2,
+        "kurs": {
+          "regula": "styczny"
+        },
+        "status": "ilustracyjne"
+      },
       "wymaga": null
     },
     {
@@ -423,6 +554,7 @@
       "wysokosc": null,
       "progi": null,
       "kolejnoscPacholkow": [],
+      "tor": null,
       "wymaga": "P8"
     }
   ]

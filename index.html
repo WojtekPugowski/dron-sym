@@ -141,6 +141,16 @@
             <h2><label for="exercise-notes">Uwagi/spostrzeżenia instruktora</label></h2>
             <textarea id="exercise-notes" rows="4" autocomplete="off"></textarea>
           </section>
+          <section id="exercise-result-wrap" hidden>
+            <h2>Wynik</h2>
+            <p class="muted small">Ocena automatyczna to wskazówka – decyduje instruktor.</p>
+            <p id="exercise-result-status"></p>
+            <div id="exercise-result"></div>
+          </section>
+          <section>
+            <h2>Ocena instruktora</h2>
+            <table class="result grades"><tbody id="exercise-grades"></tbody></table>
+          </section>
           <section id="exercise-description-wrap">
             <h2>Opis</h2>
             <p id="exercise-description"></p>

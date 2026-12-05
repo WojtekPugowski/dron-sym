@@ -137,6 +137,11 @@ select option { background: #1a1f26; }
 .exercise-title { margin: 0 0 8px; font-weight: 600; }
 .exercise-list { margin: 6px 0 0; padding-left: 18px; }
 .exercise-list li { margin: 3px 0; }
+/* P17 etap 4: tabela wyniku i ocena instruktora */
+table.result { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.result th, table.result td { padding: 3px 4px; border-bottom: 1px solid rgba(127, 127, 127, 0.25); text-align: left; vertical-align: top; }
+table.result th[scope="row"] { font-weight: 500; }
+table.grades select { width: 100%; }
 summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
 #exercise-description { margin: 0; }
 textarea { width: 100%; resize: vertical; font: inherit; color: var(--panel-text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }

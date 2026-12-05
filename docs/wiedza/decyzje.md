@@ -529,6 +529,24 @@ Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne.
 | 05.12.2026 | Instrukcje ekranowe ćwiczeń zachowują status „tłumaczenie robocze, do oceny Wojtka”. | Wojtek |
 | 05.12.2026 | **Etap 3 zamknięty:** P17-4 OK, bez uwag do układu panelu ([../test-reczny.md](../test-reczny.md), „P17 etap 3”). Następny: etap 4 (Opus). | Wojtek (test ręczny, Chrome) |
 
+## 05.12.2026 – P17 etap 4 (decyzje Wojtka)
+
+Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne. Nowe liczby – ILUSTRACYJNE, w `src/training/cwiczenia.json` (pola `ocena`, `tor`, `progi`), nie w kodzie.
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **1. Początek oceny:** ocena toru zaczyna się od pierwszego zawisu w punkcie początkowym (do 1 m w poziomie, wysokość ±1 m – ILUSTRACYJNE). W ćw. 1 kurs odniesienia = kurs w chwili wylotu z tego zawisu. | Wojtek |
+| 05.12.2026 | **2. Zatrzymanie** = prędkość < 0,3 m/s przez co najmniej 1 s (ILUSTRACYJNE). Brak wymaganego zatrzymania jest odnotowany, ale nie blokuje dalszej oceny. | Wojtek |
+| 05.12.2026 | **3. Kurs przy narożnikach:** ćw. 2, 3 i 9 – kursu nie ocenia się 1 m przed i 1 m za narożnikiem (ILUSTRACYJNE). W ćw. 9 zatrzymania w narożnikach nie są wymagane. | Wojtek |
+| 05.12.2026 | **4. Profil wysokości:** ćw. 3 i ćw. 4 (wariant ze zmianą wysokości) – wysokość wymagana zmienia się liniowo wzdłuż toru między punktami z zadaną wysokością. | Wojtek |
+| 05.12.2026 | **5. Przebiegi:** ćw. 6–9 – po końcu przebiegu ocena toru staje i rusza po zatrzymaniu w punkcie początkowym i wylocie z niego. W ćw. 9 powrót K4→K1 jest bez oceny. | Wojtek |
+| 05.12.2026 | **6. Bezpieczeństwo:** wyjście poza obrys K1–K4 liczone od wejścia w tor do jego końca, razem z nawrotem. Rozbicie, prędkość (tylko kategoria szczególna) i 120 m – przez cały lot, także w dolocie. | Wojtek |
+| 05.12.2026 | **7. Wynik** w zakładce „Ćwiczenie”: po ukończeniu toru, po przyziemieniu albo po rozbiciu. Jedna próba na sesję; przy przerwanej – „tor niepełny”. | Wojtek |
+| 05.12.2026 | **8. Miary z progiem:** największa odchyłka, średnia i procent czasu w progu. Bez ogólnego „zaliczone / niezaliczone”. Stabilność i płynność – tylko wartości. Miary także osobno dla przebiegu. | Wojtek |
+| 05.12.2026 | **9. Ocena instruktora:** dla każdego z 6 kryteriów „zaliczone” / „do poprawy” / „nie oceniono” (domyślnie „nie oceniono”). Edycja do resetu, a po rozbiciu do nowej sesji – jak uwagi. | Wojtek |
+| 05.12.2026 | **Odpowiedzi na pytania w trakcie etapu 4:** (a) wymagane zatrzymania ćw. 1–3 – w K4, K3, K2 (K1 zalicza zawis na starcie); zatrzymanie liczy się do 1 m w poziomie od narożnika (jak „w punkcie” z decyzji 1), zapisywana odległość w chwili zatrzymania; (b) przebieg ukończony, gdy na ostatnim elemencie toru rzut minie koniec toru (bez warunku odległości); (c) miary przebiegu liczone od wylotu z zawisu (zawis tylko uruchamia ocenę; obrys – od zawisu); (d) ćw. 8 – kurs bez oceny tylko przy przejściu K5→K6 (3 m przed i za), nie na starcie i końcu przebiegu. | Wojtek |
+| 05.12.2026 | **Realizacja etapu 4 (Claude Code, do akceptacji):** `src/training/tor.js` (geometria; pełny okrąg jako 4 ćwiartki; rzut na bieżący i następny element), `src/training/ocena.js` (miary, wersja miar 1); kursy: ćw. 1 – odniesienie, ćw. 2–4 i 9 – styczny, ćw. 5 – stały 0° (I) / 180° (II), ćw. 6 – stały 0°, ćw. 7–8 – na pachołek. **Założenia (nie wynikają wprost z decyzji):** „wylot” = pierwszy krok po zawisie z prędkością ≥ 0,3 m/s; zatrzymanie i zawis – prędkość całkowita (z pionową); prędkość względem ziemi (STS-01) – prędkość pozioma (próg: ≥ 5 m/s = poza limitem); 120 m – wysokość nad płaską ziemią obszaru (y); zatrzymanie potwierdzone po 1 s (odległość mierzona w tej chwili); po ukończeniu toru do przyziemienia liczy się tylko bezpieczeństwo (bez obrysu); koniec oceny – pierwsze przyziemienie po starcie albo rozbicie (drugi start w sesji bez oceny); stabilność – średnia kwadratowa zmiany wychyleń drążków (roll, pitch, yaw, throttle; norma wektora) na sekundę i przyspieszenia poziomego z różnicy prędkości kroków, liczona w czasie przebiegu; „procent czasu w progu” – odsetek kroków z odchyłką ≤ próg; odchyłka kursu – |różnica| sprowadzona do [−180°, 180°). Kryteria 5 i 6 (świadomość przestrzenna, bezpieczeństwo poza pomiarem) – tylko ocena instruktora. Teksty tabeli wyniku – robocze ([komunikaty.md](komunikaty.md), „P17 – wynik oceny (etap 4)”). | Claude Code (do akceptacji) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
