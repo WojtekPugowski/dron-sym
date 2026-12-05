@@ -15,7 +15,7 @@ import szkoleniowy from './szkoleniowy.json';
 import test1x1PrzeszkodyText from './test-1x1-przeszkody.json?raw';
 import szkoleniowyPacholkiText from './szkoleniowy-pacholki.json?raw';
 
-/** Opisy obszarów (id → opis). Obszar szkoleniowy – ukryty w interfejsie do P17 etapu 2 (HIDDEN_AREAS w areaSelect.js). */
+/** Opisy obszarów (id → opis). Obszar szkoleniowy – na liście „Obszar” od P17 etapu 2. */
 export const AREAS = { 'test-1x1': test1x1, przybyslawice, szkoleniowy };
 
 function objectFile(area, text, file) {

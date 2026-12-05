@@ -49,9 +49,9 @@ describe('napis źródła danych', () => {
 });
 
 describe('lista „Obszar”: pozycje; obszar 1 odblokowany (P5 etap 4B)', () => {
-  it('dwie pozycje: obszar testowy (pierwszy) i Przybysławice (obszar 1)', () => {
+  it('obszar testowy (pierwszy), Przybysławice (obszar 1), od P17 etapu 2 szkoleniowy', () => {
     const o = areaOptions();
-    expect(o.map((x) => x.id)).toEqual([TEST_AREA_ID, 'przybyslawice']);
+    expect(o.map((x) => x.id)).toEqual([TEST_AREA_ID, 'przybyslawice', 'szkoleniowy']);
     expect(areaLabel(TEST_AREA_ID)).toBe('Obszar testowy');
     expect(areaLabel('przybyslawice')).toBe('Przybysławice (obszar 1)');
   });

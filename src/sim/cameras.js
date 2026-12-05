@@ -7,8 +7,35 @@ const DEG = Math.PI / 180;
 export const CAMERA_MODES = ['chase', 'fpv', 'pilot'];
 export const CAMERA_LABELS = { fpv: 'Gimbal (z drona)', pilot: 'Pilot (z ziemi)', chase: 'Pościgowa', observer: 'Obserwator (mysz)' };
 
+/** Domyślna pozycja kamery „Pilot (z ziemi)” i domyślny widok kamery obserwatora (obszar z danych). */
+export const DEFAULT_PILOT_POS = Object.freeze({ x: 0, y: 1.7, z: 6 });
+export const DEFAULT_OBSERVER = Object.freeze({
+  target: Object.freeze({ x: 0, y: 1, z: 0 }),
+  position: Object.freeze({ x: 22, y: 10, z: 22 }),
+});
+
+/**
+ * Kamery wg obszaru – wywoływane przy starcie i po każdej zmianie obszaru; ustawia WSZYSTKO, co zależy od obszaru,
+ * więc nic nie zostaje z poprzedniego. Tylko obraz.
+ * @param {CameraRig} rig
+ * @param {object} o
+ * @param {object|null} o.view – world.area ze sceny (obszar z danych) albo null
+ * @param {object} [o.kamery] – `kamery` z opisu obszaru (src/areas/*.json): `pilot` {x, y, z}, `obserwator`
+ *   {pozycja, cel}; brak – wartości domyślne
+ * @param {HTMLElement} o.domElement
+ */
+export function configureCameras(rig, { view = null, kamery = undefined, domElement }) {
+  rig.setPilotPos(kamery?.pilot ?? DEFAULT_PILOT_POS);
+  const obs = kamery?.obserwator;
+  const far = view ? view.cameraFar : 3000;
+  rig.setFar(far); // obszar z danych: 4000 m (ILUSTRACYJNE, decyzja z 25.11.2026)
+  rig.setClearance(view ? view.clearanceAt : null); // kamery nigdy pod powierzchnią terenu i przeszkód (tylko obraz)
+  if (view || obs) rig.enableObserver(domElement, { target: obs?.cel, position: obs?.pozycja, far }); // mysz; klawisz C / przycisk
+  else rig.disableObserver();
+}
+
 export class CameraRig {
-  constructor({ aspect = 16 / 9, pilotPos = new THREE.Vector3(0, 1.7, 6) } = {}) {
+  constructor({ aspect = 16 / 9, pilotPos = new THREE.Vector3().copy(DEFAULT_PILOT_POS) } = {}) {
     this.aspect = aspect;
     this.mode = 'chase';
     this.modes = [...CAMERA_MODES]; // „observer” dochodzi po enableObserver (podgląd obszaru z danych)
@@ -36,6 +63,12 @@ export class CameraRig {
     return this.mode;
   }
 
+  /** Pozycja kamery „Pilot (z ziemi)” – wg obszaru; kąt widzenia bez zmian. */
+  setPilotPos({ x, y, z }) {
+    this._pilotY = y;
+    this.pilot.position.set(x, y, z);
+  }
+
   /**
    * Minimalna wysokość kamery nad powierzchnią (teren i przeszkody) – funkcja (x, z) → y albo null (brak ograniczenia).
    * Tylko obraz: żadna kamera nie schodzi pod powierzchnię (decyzja z 26.11.2026).
@@ -48,20 +81,25 @@ export class CameraRig {
    * Kamera obserwatora (mysz): obrót (lewy przycisk), przybliżenie (kółko), przesuwanie (prawy przycisk) wokół punktu
    * `target`. OrbitControls z pakietu three („three/addons”) – bez nowej zależności. Tylko obraz; do ponownego użycia
    * jako widok instruktora. Włączana w kolejności klawisza C / przycisku „następna” po pozostałych kamerach.
+   * Ponowne wywołanie ustawia pozycję, cel i zasięg od nowa (bez zmiany trybu kamery).
    */
-  enableObserver(domElement, { target = new THREE.Vector3(0, 1, 0), position = new THREE.Vector3(22, 10, 22), far = 3000 } = {}) {
-    if (this.observer) return;
-    this.observer = new THREE.PerspectiveCamera(60, this.aspect, 0.1, far);
+  enableObserver(domElement, { target = DEFAULT_OBSERVER.target, position = DEFAULT_OBSERVER.position, far = 3000 } = {}) {
+    if (!this.observer) {
+      this.observer = new THREE.PerspectiveCamera(60, this.aspect, 0.1, far);
+      this.controls = new OrbitControls(this.observer, domElement);
+      this.controls.minDistance = 1.5;
+      this.controls.maxDistance = 3000;
+      this.controls.maxPolarAngle = Math.PI * 0.495; // nie pod horyzont punktu obserwacji
+      this.controls.screenSpacePanning = true;
+      this.controls.enabled = false;
+      this.modes.push('observer');
+    }
+    // także dla istniejącego obserwatora: pozycja, cel i zasięg nowego obszaru
+    this.observer.far = far;
+    this.observer.updateProjectionMatrix();
     this.observer.position.copy(position);
-    this.controls = new OrbitControls(this.observer, domElement);
     this.controls.target.copy(target);
-    this.controls.minDistance = 1.5;
-    this.controls.maxDistance = 3000;
-    this.controls.maxPolarAngle = Math.PI * 0.495; // nie pod horyzont punktu obserwacji
-    this.controls.screenSpacePanning = true;
-    this.controls.enabled = false;
     this.controls.update();
-    this.modes.push('observer');
   }
 
   /** Wyłącza kamerę obserwatora (zmiana obszaru na obszar bez podglądu); aktywna kamera obserwatora → pościgowa. */

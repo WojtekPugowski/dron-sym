@@ -3,7 +3,8 @@
 **Stan na 05.12.2026 (P17 etap 1 – dziennik format 4).** `dziennik-chrome.json` – aktualny wzorzec Z-6 (format 4, nagrany przez Wojtka w Chrome 05.12.2026);
 `dziennik-format3.json` – dawny wzorzec Z-6 (format 3), stały plik do testu odrzucenia formatu 3;
 `dziennik-p3-bez-zoomu.json` – format 2, stały plik do testu odrzucenia formatu 2;
-`dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy) – **brak do Z-7 po P17 etapie 2**.
+`dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy) – **brak do kroku Z-7**;
+`scena-testowa-bryly.json` – bryły sceny obszaru testowego sprzed P17 etapu 2 (zrzut z commita `0d660d6`).
 
 ## `dziennik-chrome.json` – dziennik wzorcowy z Chrome (Z-6)
 
@@ -43,10 +44,15 @@
 
 ## `dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy)
 
-- **Brak do kroku Z-7** (po P17 etapie 2 – obszar ukryty do tego czasu). Test `test/chrome-log-szkolenie.test.js` – pomijany z ostrzeżeniem,
+- **Brak do kroku Z-7** (docs/test-reczny.md, sekcja „P17 etap 2”): jeden lot w obszarze szkoleniowym – start, przelot nad pachołkami, na końcu celowe uderzenie w pachołek (decyzja z 05.12.2026); zapis `pbpaste > test/fixtures/dziennik-chrome-szkolenie.json`. Test `test/chrome-log-szkolenie.test.js` – pomijany z ostrzeżeniem,
   dopóki brak pliku; potem: suma SHA-256 pliku pachołków (`meta.przeszkodySha256` wobec `src/areas/szkoleniowy-pacholki.json`), świat
   kolizji z `areaCollisionWorld`, skróty wszystkich próbek i skrót końcowy jak w Chrome.
 - Zmiana rozstawu pachołków (plik poza `SIM_PATHS`) → niezgodna suma → nagraj Z-7 ponownie (Z-6 bez zmian).
+
+## `scena-testowa-bryly.json` – bryły sceny obszaru testowego
+
+- Wiersz na bryłę: rodzaj, x, y, z, skala, typ geometrii, wymiary, kolor. Zrzut ze sceny z commita `0d660d6` (przed P17 etapem 2).
+- **Stały plik** – `test/scene-szkolenie.test.js` pilnuje, że obraz obszaru testowego się nie zmienił; podmieniać tylko przy świadomej zmianie sceny.
 
 ## `dziennik-p3-bez-zoomu.json` – stały dziennik z P3 (format 2)
 

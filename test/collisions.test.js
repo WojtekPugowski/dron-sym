@@ -14,6 +14,7 @@ import {
 } from '../src/sim/terrain.js';
 import { buildTerrainMesh } from '../src/sim/terrainMesh.js';
 import TEST_OBSTACLES from '../src/areas/test-1x1-przeszkody.json';
+import { OBJECT_FILES } from '../src/areas/loader.js';
 import { crashMessage, MSG_CRASH_OBJECT, msgCrashTerrain, fmtSpeed } from '../src/sim/crashNotice.js';
 import * as X from '../tools/exact-math.mjs';
 
@@ -345,9 +346,14 @@ describe('przeszkody obszaru testowego – scena i model z jednego pliku', () =>
     expect(w.boxes).toHaveLength(57);
   });
 
-  it('scena czyta ten sam plik (bez położeń wpisanych w kod), pętla buduje z niego świat kolizji', () => {
+  it('scena i kolizje – jedno źródło: app.js podaje scenie plik obiektów z loader.js, pętla czyta ten sam plik', () => {
     const scene = readFileSync('src/sim/scene.js', 'utf8');
-    expect(scene).toContain("import TEST_OBSTACLES from '../areas/test-1x1-przeszkody.json'");
+    // scena nie ma własnej kopii danych ani importu na stałe – dane dostaje z zewnątrz
+    expect(scene).not.toMatch(/from '\.\.\/areas\//);
+    expect(readFileSync('src/sim/app.js', 'utf8')).toContain('createWorld(renderer, null, OBJECT_FILES[sel.id].data)');
+    expect(readFileSync('src/areas/loader.js', 'utf8')).toContain("from './test-1x1-przeszkody.json?raw'");
+    expect(OBJECT_FILES[TEST_AREA_ID].data).toEqual(TEST_OBSTACLES);
+    expect(collisionWorldFor(TEST_AREA_ID).boxes).toEqual(testAreaBoxes(OBJECT_FILES[TEST_AREA_ID].data));
     expect(scene).not.toMatch(/rng\(42\)|position\.set\(-40|position\.set\(60, 9/);
     expect(readFileSync('src/sim/core/loop.js', 'utf8')).toContain("import TEST_OBSTACLES from '../../areas/test-1x1-przeszkody.json'");
   });

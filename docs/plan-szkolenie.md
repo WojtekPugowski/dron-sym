@@ -8,7 +8,7 @@
 
 **Decyzje:** 01.12.2026 (pytania 1, 8, 10, 14) i 05.12.2026 (pozostałe, w tym 17–24 po schematach docx; decyzje A1–A7, B1–B4 i założenia C do etapu 1) – [wiedza/decyzje.md](wiedza/decyzje.md). „Do potwierdzenia” z §k – rozstrzygnięte 05.12.2026.
 
-**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Następny: etap 2 (Sonnet).** Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
+**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Etap 2 wykonany 05.12.2026** (scena, lista, kamery); P17-1…P17-3 i Z-7 – do wykonania przez Wojtka, etap 3 po ich zaliczeniu. Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy był ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
 
 ---
 
@@ -132,7 +132,7 @@ Układ symulacji: początek w punkcie startu H, x – wschód, z – południe (
 
 - `src/areas/szkoleniowy.json` – opis obszaru (`schemat` 1, `id`, `namePl` „Obszar szkoleniowy (pachołki)”, `anchor: null`, `sizeM` 1000 × 1000 m, H = (0, 0), płaski teren bez drzew, budynku i masztu (05.12.2026), `napisZrodla` – np. „Obszar szkoleniowy – bez danych GUGiK” (tłumaczenie robocze → komunikaty.md), `takeoffPoints` z H, `layers: []`, `przeszkodyPlik`).
 - `src/areas/szkoleniowy-pacholki.json` – pachołki (id K1…K6, y0, opcjonalnie x, z z pomiaru; parametry układu `uklad`, kształt `pacholek`, opis, stan pomiaru, „stan na”).
-- Rejestracja w `AREAS` (`loader.js`) i `AREA_LABELS` (`areaSelect.js`); do etapu 2 obszar ukryty (`HIDDEN_AREAS`, decyzja B2).
+- Rejestracja w `AREAS` (`loader.js`) i `AREA_LABELS` (`areaSelect.js`); obszar był ukryty do etapu 2 (`HIDDEN_AREAS`, decyzja B2); od etapu 2 – na liście.
 
 ## e) Ćwiczenia 1–10
 
@@ -233,14 +233,15 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 - `app.js`: przekazanie `world` i `przeszkodySha256` (suma gotowa przed pierwszą sesją, także w obszarze testowym); obszar szkoleniowy **całkiem ukryty do etapu 2** (decyzja B2 z 05.12.2026): brak na liście „Obszar”, `?obszar=szkoleniowy` i zapis w localStorage ignorowane – osobny mechanizm `HIDDEN_AREAS`, nie `IN_PREPARATION`.
 - Testy: format 4 i odrzucenie formatu 3; suma pliku obiektów w nagłówku w obszarze testowym i szkoleniowym, niezgodność → odrzucenie; `ocena` – `null` w nagłówku na starcie, obiekt po `finish()`, bez wpływu na skróty; kolizja z pachołkiem (rozbicie, `lot.rozbicie` z id pachołka); przelot nad pachołkiem bez kontaktu; zapis → odtworzenie bit w bit w obszarze szkoleniowym; niezgodna suma pachołków → odrzucenie; dispatch świata – ta sama funkcja w aplikacji i w `replay-file`; obszar testowy – loty bez rozbicia jak przed zmianą (porównanie stanu, nie skrótu dziennika – nowy format); `onStep` nie zmienia skrótów.
 - Po commicie: **Z-6** (nowy wzorzec formatu 4, obszar testowy – jak 28.11.2026). **Z-7** (wzorzec z obszaru szkoleniowego: Chrome = Node dla świata z zewnątrz; plik `test/fixtures/dziennik-chrome-szkolenie.json`, test `test/chrome-log-szkolenie.test.js` – pomijany, dopóki brak pliku) – **po etapie 2** (obszar ukryty do tego czasu; decyzja B2). Zmiana rozstawu pachołków później → tylko ponowne Z-7.
-- Test ręczny w etapie 1: tylko **Z-6**. P17-1 (wybór obszaru), P17-2 (uderzenie w pachołek – rozbicie, komunikat) i Z-7 – po etapie 2.
-- **Stan 05.12.2026: zamknięty** (commit `6b8c16b` + commit zamykający; Z-6 – Wojtek, Chrome: OK). Następny – etap 2 (Sonnet).
+- Test ręczny w etapie 1: tylko **Z-6**. P17-1, P17-2, P17-3 i Z-7 – po etapie 2 (numeracja – decyzja z 05.12.2026, etap 2).
+- **Stan 05.12.2026: zamknięty** (commit `6b8c16b` + commit zamykający; Z-6 – Wojtek, Chrome: OK). Następny był etap 2 (Sonnet).
 
 ### Etap 2 – scena i lista „Obszar” (Sonnet)
-- `scene.js`: `buildObstacles(scene, przeszkody)` – plik przeszkód danego obszaru zamiast importu na stałe; pachołek (stożek, pasy, podstawa); obszar testowy – obraz bit w bit jak dziś (test liczby i położeń brył).
-- Lista „Obszar” – „Obszar szkoleniowy (pachołki)”; napis źródła z opisu; widok z pozycji kursanta przy H twarzą na północ – sprawdzić kamery (`cameras.js`), czy potrzebna zmiana.
-- Odkrycie obszaru: usunięcie `szkoleniowy` z `HIDDEN_AREAS` (bez zmian w `SIM_PATHS`).
-- Test ręczny P17-3: obszar na liście, pachołki w miejscach z §d (konsola `__sim.model.pos` przy przelocie nad K1…K6), H poza kwadratem; **P17-2** (uderzenie w pachołek – rozbicie, komunikat, `obiekt` w `lot.rozbicie`) i **Z-7** (przeniesione z etapu 1, decyzja B2).
+- `scene.js`: `buildObstacles(scene, dane)` – plik obiektów danego obszaru (`OBJECT_FILES`, przekazany z `app.js`) zamiast importu na stałe; pachołek (stożek ścięty, pasy, kwadratowa podstawa; położenia z `conePositions`, obraz w obrębie bryły kolizji); obszar testowy – bryły, położenia i kolory jak przed zmianą (test z wzorcem brył). Siatka co 10 m i litery N / E / S / W; bez podpisów K1–K6 (nakładka – etap 6).
+- Lista „Obszar” – „Obszar szkoleniowy (pachołki)”; napis źródła z opisu; `szkoleniowy` usunięty z `HIDDEN_AREAS` (mechanizm zostaje); bez zmian w `SIM_PATHS`.
+- Kamery: „Pilot” – pozycja z `kamery.pilot` opisu obszaru (start (0; 1,7; 6), ILUSTRACYJNE), kąt widzenia bez zmian; „Obserwator (mysz)” także w obszarze szkoleniowym, `kamery.obserwator` (ILUSTRACYJNE).
+- Testy ręczne (decyzje z 05.12.2026): **P17-1** (lista „Obszar”, napis źródła, kamery), **P17-2** (uderzenie w pachołek – rozbicie, komunikat bez zmian, `obiekt` w `lot.rozbicie`), **P17-3** (położenia K1–K6, H poza kwadratem), **Z-7** – jeden lot: start, przelot nad pachołkami, na końcu celowe uderzenie w pachołek (zalicza też P17-2).
+- **Stan 05.12.2026: kod wykonany**; testy ręczne i Z-7 – Wojtek.
 
 ### Etap 3 – lista „Ćwiczenie” (Sonnet)
 - `src/training/cwiczenia.json` – 10 ćwiczeń z §e; `index.html` + `app.js` – lista „Ćwiczenie” (tylko w obszarze szkoleniowym; „Lot swobodny”), **panel ćwiczenia na ekranie symulatora**: opis, „pozwala na opanowanie”, kryteria, wybór wariantu, pole uwag, przełącznik nakładki, przycisk przelotu wzorcowego (działanie – etapy 5 i 6), schemat trasy ćw. 9; zmiana tylko na ziemi, nowa sesja. Przeniesienie do panelu instruktora – P13.

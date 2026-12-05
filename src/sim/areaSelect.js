@@ -1,7 +1,7 @@
 // Wybór obszaru ćwiczeń (P5 etap 3B): lista „Obszar”, pierwszeństwo źródeł wyboru, napis źródła danych, komunikaty,
 // ładowanie z powrotem do obszaru testowego. Bez DOM i bez three – logika testowana w Node (test/area-select.test.js);
 // app.js tylko podłącza ją do interfejsu. Poza SIM_PATHS (nie wpływa na model lotu): do sesji trafia wyłącznie `areaId`.
-// P17 etap 1: obszar szkoleniowy ukryty do etapu 2 (HIDDEN_AREAS); świat kolizji obszaru – areaCollisionWorld (jedna
+// P17 etap 2: obszar szkoleniowy odkryty (HIDDEN_AREAS pusty). P17 etap 1: świat kolizji obszaru – areaCollisionWorld (jedna
 // funkcja dla aplikacji i Node, tylko wybór funkcji z terrain.js – bez geometrii tutaj); zgodność sumy pliku obiektów
 // przy odtwarzaniu – objectShaMismatch (format dziennika 4).
 import { AREAS, OBJECT_FILES, hasObjectFile, loadAreaData } from '../areas/loader.js';
@@ -19,9 +19,9 @@ export const IN_PREPARATION = new Set();
 /**
  * Obszary całkiem ukryte w interfejsie (P17 etap 1, decyzja z 05.12.2026): brak na liście „Obszar”, parametr adresu
  * ?obszar=… i zapis w localStorage – ignorowane (jak nieznany obszar), wybór – bez zmiany. Osobny mechanizm, nie
- * IN_PREPARATION. Obszar szkoleniowy – do P17 etapu 2 (scena z pachołkami); kolizje i odtworzenie działają w Node.
+ * IN_PREPARATION. Od P17 etapu 2 pusty (obszar szkoleniowy odkryty).
  */
-export const HIDDEN_AREAS = new Set(['szkoleniowy']);
+export const HIDDEN_AREAS = new Set();
 export const isHidden = (id) => HIDDEN_AREAS.has(id);
 
 /** Teksty interfejsu – tłumaczenia robocze, katalog: docs/wiedza/komunikaty.md. */

@@ -1,9 +1,11 @@
 // Scena three.js: teren 1×1 km z siatką co 10 m, przeszkody, punkt startu H,
 // płaszczyzna 120 m nad startem, prosty model drona (przód w kolorze).
+// Przeszkody sceny bez danych rastrowych – z pliku obiektów danego obszaru (OBJECT_FILES, przekazuje app.js):
+// obszar testowy i szkoleniowy (pachołki – P17 etap 2).
 // Układ: x = wschód, y = góra, z = południe (północ = −z). Jednostki: metry.
 import * as THREE from 'three';
 import { buildTerrainMesh } from './terrainMesh.js';
-import TEST_OBSTACLES from '../areas/test-1x1-przeszkody.json';
+import { trainingAreaObjects } from './terrain.js';
 
 export const TERRAIN_SIZE = 1000;
 export const ALT_LIMIT = 120;
@@ -33,7 +35,20 @@ const COLORS = {
   arm: 0x3a3f47,
   front: 0xff7a1a, // przód drona
   rear: 0x9aa3ad,
+  cone: 0xff6a13, // pachołek – pomarańczowy (ILUSTRACYJNE)
+  coneStripe: 0xd9dcdf, // pasy odblaskowe – jasnoszare (ILUSTRACYJNE)
 };
+
+/**
+ * Wygląd pachołka, którego nie ma w pliku danych (wysokość, podstawa i promień góry są w szkoleniowy-pacholki.json) –
+ * wszystko ILUSTRACYJNE, tylko obraz. Pasy: [od, do] jako ułamek wysokości stożka nad podstawą.
+ */
+export const CONE_LOOK = Object.freeze({
+  baseThicknessM: 0.04, // grubość kwadratowej podstawy – ILUSTRACYJNE
+  bottomRadiusM: 0.11, // promień stożka przy podstawie – ILUSTRACYJNE
+  stripes: Object.freeze([Object.freeze([0.38, 0.52]), Object.freeze([0.64, 0.76])]), // położenie pasów – ILUSTRACYJNE
+  segments: 20,
+});
 
 function padTexture() {
   const c = document.createElement('canvas');
@@ -107,10 +122,50 @@ function buildTerrain(scene) {
 }
 
 /**
- * Przeszkody obszaru testowego z pliku danych src/areas/test-1x1-przeszkody.json – ten sam plik czyta model kolizji
- * (src/sim/terrain.js, testAreaBoxes; P5 etap 4A, decyzja z 27.11.2026). Bryły i położenia jak w 1.0.0.
+ * Pachołek (plan P17 §d.2): kwadratowa podstawa i stożek ścięty z dwoma jasnoszarymi pasami, bez tekstur. Grupa
+ * w układzie lokalnym: y = 0 to spód podstawy. Całość mieści się w bryle kolizji (podstawa × wysokość).
+ * @param {object} k – kształt `pacholek` z pliku obiektów
+ * @returns {(name: string) => THREE.Group} – kolejne pachołki ze wspólnymi geometriami i materiałami
  */
-function buildObstacles(scene) {
+function coneFactory(k) {
+  const L = CONE_LOOK;
+  const base = Math.min(L.baseThicknessM, k.wysokosc);
+  const h = k.wysokosc - base;
+  const rTop = k.promienGora;
+  const rBottom = Math.max(rTop, Math.min(L.bottomRadiusM, k.podstawa.x / 2, k.podstawa.z / 2));
+  const radiusAt = (f) => rBottom + (rTop - rBottom) * f;
+  const orange = new THREE.MeshLambertMaterial({ color: COLORS.cone });
+  const stripe = new THREE.MeshLambertMaterial({ color: COLORS.coneStripe });
+  const parts = [[new THREE.BoxGeometry(k.podstawa.x, base, k.podstawa.z), orange, base / 2]];
+  const cuts = [0, ...L.stripes.flat(), 1];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const a = cuts[i], b = cuts[i + 1];
+    const geo = new THREE.CylinderGeometry(radiusAt(b), radiusAt(a), (b - a) * h, L.segments);
+    parts.push([geo, i % 2 === 1 ? stripe : orange, base + ((a + b) / 2) * h]);
+  }
+  return (name) => {
+    const g = new THREE.Group();
+    g.name = name;
+    for (const [geo, mat, y] of parts) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.y = y;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      g.add(m);
+    }
+    return g;
+  };
+}
+
+/**
+ * Przeszkody z pliku obiektów obszaru – ten sam plik czyta model kolizji (src/sim/terrain.js: testAreaBoxes; P5 etap 4A,
+ * decyzja z 27.11.2026). Obszar testowy: bryły i położenia jak w 1.0.0. Obszar szkoleniowy: obiekty z
+ * trainingAreaObjects (położenia wyłącznie z conePositions – jak w świecie kolizji).
+ * @param {THREE.Scene} scene
+ * @param {object} data – OBJECT_FILES[areaId].data (loader.js)
+ */
+export function buildObstacles(scene, data) {
+  const list = data.pacholki ? trainingAreaObjects(data) : data;
   const obstacles = [];
   const add = (mesh, kind) => {
     mesh.castShadow = true;
@@ -121,29 +176,37 @@ function buildObstacles(scene) {
   const KIND = { slup: 'pole', budynek: 'building', maszt: 'mast' };
   const poleMat = new THREE.MeshLambertMaterial({ color: COLORS.pole });
   const geoCache = new Map();
-  for (const o of TEST_OBSTACLES.obiekty) {
+  let cone = null;
+  for (const o of list.obiekty) {
     const k = o.ksztalt;
     let mesh;
-    if (k.typ === 'walec') {
+    if (k.typ === 'pacholek') {
+      cone ??= coneFactory(k); // jeden kształt dla wszystkich pachołków pliku
+      mesh = cone(o.id);
+      mesh.position.set(o.x, o.y0, o.z);
+    } else if (k.typ === 'walec') {
       const key = `${k.promienGora}|${k.promienDol}|${k.wysokosc}`;
       if (!geoCache.has(key)) geoCache.set(key, new THREE.CylinderGeometry(k.promienGora, k.promienDol, k.wysokosc, o.rodzaj === 'maszt' ? 8 : 10));
       mesh = new THREE.Mesh(geoCache.get(key), poleMat);
       mesh.position.set(o.x, o.y0 + k.wysokosc / 2, o.z);
-    } else {
+    } else if (k.typ === 'prostopadloscian') {
       const color = o.id === 'budynek-dach' ? COLORS.roof : COLORS.building;
       mesh = new THREE.Mesh(new THREE.BoxGeometry(k.x, k.y, k.z), new THREE.MeshLambertMaterial({ color }));
       mesh.position.set(o.x, o.y0 + k.y / 2, o.z);
+    } else {
+      throw new Error(`Przeszkoda ${o.id}: nieznany kształt ${k.typ}`);
     }
     add(mesh, KIND[o.rodzaj] ?? o.rodzaj);
   }
 
-  // drzewa (pień + korona, proste bryły) – położenia i skale z pliku danych
-  const T = TEST_OBSTACLES.drzewo;
+  // drzewa (pień + korona, proste bryły) – położenia i skale z pliku danych; plik bez drzew (szkoleniowy) – koniec
+  if (!list.drzewa?.length) return obstacles;
+  const T = list.drzewo;
   const trunkGeo = new THREE.CylinderGeometry(T.pien.promienGora, T.pien.promienDol, T.pien.wysokosc, 8);
   const crownGeo = new THREE.ConeGeometry(T.korona.promien, T.korona.wysokosc, 10);
   const trunkMat = new THREE.MeshLambertMaterial({ color: COLORS.trunk });
   const crownMat = new THREE.MeshLambertMaterial({ color: COLORS.crown });
-  for (const d of TEST_OBSTACLES.drzewa) {
+  for (const d of list.drzewa) {
     const s = d.skala;
     const t = new THREE.Mesh(trunkGeo, trunkMat);
     t.position.set(d.x, (T.pien.wysokosc / 2) * s, d.z);
@@ -338,9 +401,11 @@ function buildAreaHome(scene, mesh) {
 
 /**
  * @param {THREE.WebGLRenderer} renderer
- * @param {object|null} [areaData] – wynik loadAreaData dla obszaru z danymi; null = obszar testowy (scena 1.0.0)
+ * @param {object|null} [areaData] – wynik loadAreaData dla obszaru z danymi; null = płaska scena 1×1 km z przeszkodami
+ *   z pliku obiektów (obszar testowy, obszar szkoleniowy)
+ * @param {object|null} [objects] – OBJECT_FILES[areaId].data (loader.js) – wymagane bez areaData
  */
-export function createWorld(renderer, areaData = null) {
+export function createWorld(renderer, areaData = null, objects = null) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.sky);
   const real = !!areaData;
@@ -379,8 +444,9 @@ export function createWorld(renderer, areaData = null) {
       clearanceAt: (x, z) => t.mesh.surfaceMaxAround(x, z, AREA_VIEW.cameraMarginM) + AREA_VIEW.cameraClearanceM,
     };
   } else {
+    if (!objects) throw new Error('Scena bez danych rastrowych wymaga pliku obiektów obszaru');
     buildTerrain(scene);
-    obstacles = buildObstacles(scene);
+    obstacles = buildObstacles(scene, objects);
     home = buildHome(scene);
   }
   const drone = buildDrone();

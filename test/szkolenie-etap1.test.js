@@ -1,7 +1,7 @@
 // P17 etap 1 (05.12.2026; docs/plan-szkolenie.md §c, §d, §g, §i): dziennik formatu 4 (ćwiczenie, wariant, ocena, suma
 // pliku obiektów, 'scenariusz'), ocena w finish(), onStep w replay(), położenia pachołków K1–K6 (conePositions),
 // kształt `pacholek`, świat kolizji obszaru szkoleniowego z zewnątrz (areaCollisionWorld), sumy SHA-256 plików obiektów
-// (import ?raw), ukrycie obszaru szkoleniowego do etapu 2, identyfikator obiektu w zdarzeniu `lot.rozbicie`.
+// (import ?raw), mechanizm ukrywania obszaru (od etapu 2 pusty), identyfikator obiektu w zdarzeniu `lot.rozbicie`.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -412,27 +412,38 @@ describe('obszar szkoleniowy: zapis → sprawdzenie sumy → odtworzenie bit w b
   });
 });
 
-// ---------- ukrycie obszaru szkoleniowego do etapu 2 ----------
-describe('obszar szkoleniowy ukryty do P17 etapu 2 (osobny mechanizm, nie IN_PREPARATION)', () => {
-  it('brak na liście „Obszar”; HIDDEN_AREAS ≠ IN_PREPARATION', () => {
-    expect(HIDDEN_AREAS.has(TRAINING)).toBe(true);
-    expect(IN_PREPARATION.has(TRAINING)).toBe(false);
-    expect(areaOptions().map((o) => o.id)).toEqual([TEST_AREA_ID, 'przybyslawice']);
-    expect(AREAS[TRAINING]).toBeTruthy(); // opis jest – dla kolizji i odtworzenia w Node
+// ---------- obszar szkoleniowy odkryty (etap 2); mechanizm ukrywania zostaje ----------
+describe('obszar szkoleniowy na liście od P17 etapu 2', () => {
+  it('na liście „Obszar”, bez dopisku; HIDDEN_AREAS i IN_PREPARATION puste', () => {
+    expect([...HIDDEN_AREAS]).toEqual([]);
+    expect([...IN_PREPARATION]).toEqual([]);
+    expect(areaOptions().map((o) => o.id)).toEqual([TEST_AREA_ID, 'przybyslawice', TRAINING]);
+    expect(areaOptions().at(-1)).toEqual({ id: TRAINING, inPreparation: false, text: 'Obszar szkoleniowy (pachołki)' });
+    expect(sourceNotice(AREAS[TRAINING])).toBe('Obszar szkoleniowy – bez danych GUGiK');
   });
 
-  it('?obszar=szkoleniowy i zapis w localStorage – ignorowane (obszar testowy albo zapisany inny obszar)', () => {
-    const fromUrl = resolveInitialArea({ search: '?obszar=szkoleniowy' });
-    expect(fromUrl.id).toBe(TEST_AREA_ID);
-    expect(fromUrl.warnings).toHaveLength(1);
-    expect(fromUrl.warnings[0]).not.toContain(TRAINING + ',');
-    expect(resolveInitialArea({ search: '?obszar=szkoleniowy', stored: 'przybyslawice' })).toMatchObject({ id: 'przybyslawice', from: 'zapis' });
-    expect(resolveInitialArea({ stored: TRAINING })).toMatchObject({ id: TEST_AREA_ID, from: 'domyślny' });
+  it('?obszar=szkoleniowy i zapis w localStorage – przyjmowane', () => {
+    expect(resolveInitialArea({ search: '?obszar=szkoleniowy', stored: 'przybyslawice' })).toEqual({ id: TRAINING, from: 'adres', warnings: [] });
+    expect(resolveInitialArea({ stored: TRAINING })).toMatchObject({ id: TRAINING, from: 'zapis' });
   });
 
-  it('wybór z listy – bez zmiany (powód „ukryty”)', async () => {
-    const r = await selectArea({ requestedId: TRAINING, currentId: TEST_AREA_ID, canChange: true });
-    expect(r).toMatchObject({ changed: false, id: TEST_AREA_ID, reason: 'ukryty' });
+  it('wybór z listy – zmiana bez ładowania danych; w locie – bez zmiany', async () => {
+    expect(await selectArea({ requestedId: TRAINING, currentId: TEST_AREA_ID, canChange: true })).toMatchObject({ changed: true, id: TRAINING, data: null, message: null });
+    expect(await selectArea({ requestedId: TRAINING, currentId: TEST_AREA_ID, canChange: false })).toMatchObject({ changed: false, reason: 'w-locie' });
+  });
+
+  it('mechanizm HIDDEN_AREAS nadal działa (obszar chwilowo ukryty w teście)', async () => {
+    HIDDEN_AREAS.add(TRAINING);
+    try {
+      expect(areaOptions().map((o) => o.id)).toEqual([TEST_AREA_ID, 'przybyslawice']);
+      const fromUrl = resolveInitialArea({ search: '?obszar=szkoleniowy' });
+      expect(fromUrl.id).toBe(TEST_AREA_ID);
+      expect(fromUrl.warnings).toHaveLength(1);
+      expect(resolveInitialArea({ stored: TRAINING })).toMatchObject({ id: TEST_AREA_ID, from: 'domyślny' });
+      expect(await selectArea({ requestedId: TRAINING, currentId: TEST_AREA_ID, canChange: true })).toMatchObject({ changed: false, reason: 'ukryty' });
+    } finally {
+      HIDDEN_AREAS.delete(TRAINING);
+    }
   });
 });
 

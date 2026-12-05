@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 05.12.2026** (P17 etap 1).
+**Stan na 05.12.2026** (P17 etap 2).
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -479,6 +479,22 @@ Odpowiedzi Wojtka z 05.12.2026 na pytania z raportu etapu 1.
 | 05.12.2026 | **Pole `obiekt` w `lot.rozbicie` także w obszarze 1** (`komorka-i-j`) – zostaje. | Wojtek |
 | 05.12.2026 | **Słowo „brak”** w komunikacie o niezgodnej sumie pliku obiektów, gdy dziennik jej nie ma – przyjęte jako tłumaczenie robocze. | Wojtek |
 | 05.12.2026 | **Wymóg Web Crypto** (localhost albo HTTPS) także w obszarze testowym – zostaje, jako znane ograniczenie. | Wojtek |
+
+## 05.12.2026 – P17 etap 2 (decyzje Wojtka)
+
+Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne.
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **a) Numeracja testów:** P17-1 = lista „Obszar”, napis źródła, kamery; P17-2 = uderzenie w pachołek; P17-3 = położenia K1–K6 i H poza kwadratem. | Wojtek |
+| 05.12.2026 | **b) Z-7:** jeden lot – start, przelot nad pachołkami, na końcu celowe uderzenie w pachołek; zalicza też P17-2 (lot bez kontaktu nie sprawdza świata kolizji pachołków). | Wojtek |
+| 05.12.2026 | **c) Kamera „Pilot”:** pozycja jako osobne ustawienie w `src/areas/szkoleniowy.json`; wartość startowa jak dotąd (0; 1,7; 6), ILUSTRACYJNE. Inne obszary bez zmian, także po przełączaniu między obszarami. | Wojtek |
+| 05.12.2026 | **d) Kąt widzenia kamery „Pilot”** bez zmian; kadr (K1 i K4 przy patrzeniu na północ) Wojtek oceni w P17-1. | Wojtek |
+| 05.12.2026 | **e) Kamera „Obserwator (mysz)”** także w obszarze szkoleniowym; pozycja i punkt celu dobrane do układu pachołków, ILUSTRACYJNE. | Wojtek |
+| 05.12.2026 | **f) Bez podpisów K1–K6 w scenie;** podpisy w nakładce prowadzącej (etap 6). | Wojtek |
+| 05.12.2026 | **g) Siatka co 10 m i litery N / E / S / W** jak w obszarze testowym; bez drzew, budynku i masztu. | Wojtek |
+| 05.12.2026 | **h) Komunikat o rozbiciu o pachołek** – bez zmian („Rozbicie – zderzenie z przeszkodą…”). | Wojtek |
+| 05.12.2026 | **Realizacja etapu 2 (Claude Code), wartości ILUSTRACYJNE – tylko obraz:** podstawa pachołka grubości 0,04 m, promień stożka przy podstawie 0,11 m, pasy na 0,38–0,52 i 0,64–0,76 wysokości stożka nad podstawą, kolory #ff6a13 i #d9dcdf (`CONE_LOOK`, `src/sim/scene.js`); kamera obserwatora: pozycja (22; 16; 8), cel (0; 0; −13) (`kamery` w `szkoleniowy.json`). | Claude Code (do akceptacji) |
 
 ## Otwarte kwestie
 

@@ -1,7 +1,7 @@
 // Wzorzec Z-7 (P17, docs/plan-szkolenie.md §i): dziennik z Chrome nagrany w obszarze szkoleniowym (świat kolizji z zewnątrz –
 // pachołki z pliku obiektów). Odtworzenie w Node: suma SHA-256 pliku pachołków (meta.przeszkodySha256) wobec pliku, świat
 // z areaCollisionWorld (ta sama funkcja co w aplikacji), skróty wszystkich próbek i skrót końcowy jak w Chrome.
-// Do nagrania wzorca (po P17 etapie 2 – obszar ukryty do tego czasu) – test pominięty z ostrzeżeniem. Inny format albo
+// Do nagrania wzorca (docs/test-reczny.md, krok Z-7) – test pominięty z ostrzeżeniem. Inny format albo
 // inna rewizja modelu – pominięty z ostrzeżeniem (jak test/chrome-log.test.js). Zmiana rozstawu pachołków → niezgodna suma
 // → błąd z komunikatem: nagraj Z-7 ponownie.
 import { describe, it, expect } from 'vitest';
@@ -24,7 +24,7 @@ const raw = existsSync(FIXTURE_Z7) ? JSON.parse(readFileSync(FIXTURE_Z7, 'utf8')
 const formatWarning = raw ? fixtureFormatWarning(raw.format) : null;
 const log = raw && !formatWarning ? importLog(readFileSync(FIXTURE_Z7, 'utf8')) : null;
 const warning = !raw
-  ? `brak wzorca ${FIXTURE_Z7} – czeka na krok Z-7 (po P17 etapie 2, docs/test-reczny.md)`
+  ? `brak wzorca ${FIXTURE_Z7} – czeka na krok Z-7 (docs/test-reczny.md, „P17 etap 2”)`
   : formatWarning ?? fixtureRevisionWarning(log.meta.modelRevision);
 if (warning) console.warn(`OSTRZEŻENIE: [Z-7] ${warning}`);
 

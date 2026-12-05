@@ -1,6 +1,6 @@
 // P17 etap 1 (05.12.2026): dziennik format 4 – suma SHA-256 pliku obiektów obszaru (meta.przeszkodySha256; liczona przed
 // pierwszą sesją, także w obszarze testowym), świat kolizji ze wspólnej funkcji areaCollisionWorld (areaSelect.js).
-// Obszar szkoleniowy – ukryty do P17 etapu 2 (HIDDEN_AREAS).
+// P17 etap 2: scena z plikiem obiektów obszaru (OBJECT_FILES), obszar szkoleniowy na liście, kamery z opisu obszaru.
 // P5 (28.11.2026): scenariusze lotu z konsoli (__sim.scenariusz – src/scenarios/, poza SIM_PATHS): w trakcie scenariusza
 // drążki i przełącznik z urządzeń pomijane (wejście z autopilotu scenariusza), gimbal, zoom i kamery – działają.
 // P5 etap 4B: obszar 1 odblokowany (kolizje), komunikat o rozbiciu (src/sim/crashNotice.js), dziennik format 3 – rodzaj
@@ -28,13 +28,13 @@ import {
 import { FlightSession, sessionStartOptions, CONTROLLER_OF_SOURCE } from './session.js';
 import { handleSimKey, fPositionButtons, createSimActions } from './keys.js';
 import { createWorld } from './scene.js';
-import { AREAS, objectFilesSha256 } from '../areas/loader.js';
+import { AREAS, OBJECT_FILES, objectFilesSha256 } from '../areas/loader.js';
 import {
   TEST_AREA_ID, areaOptions, areaLabel, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing, areaCollisionWorld,
 } from './areaSelect.js';
 import { createTerrainConsole } from './terrainConsole.js';
 import { crashMessage } from './crashNotice.js';
-import { CameraRig, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
+import { CameraRig, configureCameras, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 import { FixedStepClock } from './core/clock.js';
 import { PHYS_HZ, MAX_FRAME_DT } from './flightModel.js';
@@ -193,7 +193,7 @@ function buildWorld(sel) {
       return buildWorld({ changed: true, id: TEST_AREA_ID, data: null, error: e, message: msgDataMissing(areaLabel(sel.id), e) });
     }
   }
-  return { sel, world: createWorld(renderer, null) };
+  return { sel, world: createWorld(renderer, null, OBJECT_FILES[sel.id].data) };
 }
 
 // ---------- scena ----------
@@ -221,17 +221,9 @@ let world;
   applyAreaMessages(first.sel);
 }
 const rig = new CameraRig();
-/** Kamery wg obszaru: z danych – zasięg 4000 m, odstęp od powierzchni, kamera obserwatora; testowy – jak w 1.0.0. */
+/** Kamery wg obszaru (cameras.js): z danych – zasięg 4000 m, odstęp od powierzchni, obserwator; z opisu – `kamery`. */
 function configureRig() {
-  if (world.area) {
-    rig.setFar(world.area.cameraFar);
-    rig.setClearance(world.area.clearanceAt); // kamery nigdy pod powierzchnią terenu i przeszkód (tylko obraz)
-    rig.enableObserver(canvas, { far: world.area.cameraFar }); // kamera obserwatora: mysz; przełączana klawiszem C / przyciskiem
-  } else {
-    rig.disableObserver();
-    rig.setFar(3000);
-    rig.setClearance(null);
-  }
+  configureCameras(rig, { view: world.area, kamery: AREAS[areaId].kamery, domElement: canvas });
 }
 configureRig();
 if (CAMERA_MODES.includes(settings.camera)) rig.mode = settings.camera;
@@ -422,7 +414,7 @@ async function applyArea(requestedId) {
   }
   $('area').value = areaId;
   configureRig();
-  renderCamera(); // kamera obserwatora znika z obszaru testowego
+  renderCamera(); // kamera obserwatora znika z obszaru testowego (jeśli była aktywna → pościgowa)
   startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
   applyAreaMessages(r.sel);
