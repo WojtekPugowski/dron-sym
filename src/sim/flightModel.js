@@ -157,6 +157,11 @@ export class FlightModel {
     this.landed = true;
     /** Rozbicie: null albo { przyczyna, predkosc: { calkowita, normalna }, miejsce: { x, y, z } } – model zamrożony. */
     this.crash = null;
+    /**
+     * Identyfikator uderzonego obiektu (świat kolizji podaje go w out.id) albo null – P17 etap 1 (format dziennika 4):
+     * tylko do danych zdarzenia `lot.rozbicie`, poza `crash` i skrótem stanu.
+     */
+    this.crashObiekt = null;
     this.time = 0;
     this._acc = 0;
   }
@@ -286,7 +291,9 @@ export class FlightModel {
     const pos = this.pos;
     const q = this._q;
     const cy = pos.y + r;
+    q.id = null; // świat bez identyfikatorów obiektów (np. obszar z NMPT − NMT) nie zostawia starego id
     if (w.objectHit(pos.x, cy, pos.z, r, q)) {
+      this.crashObiekt = typeof q.id === 'string' ? q.id : null;
       const dx = pos.x - q.x, dy = cy - q.y, dz = pos.z - q.z;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       const v = this.vel;

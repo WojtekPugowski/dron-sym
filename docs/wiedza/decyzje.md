@@ -2,7 +2,7 @@
 
 **Cel pliku:** decyzje projektowe – data, decyzja, uzasadnienie. Nowe decyzje dopisuj na końcu.
 
-**Stan na 05.12.2026.**
+**Stan na 05.12.2026** (P17 etap 1).
 
 | Data | Decyzja | Uzasadnienie | Źródło |
 |---|---|---|---|
@@ -446,6 +446,30 @@ Zastępują wcześniejsze wpisy, jeśli są sprzeczne.
 | 05.12.2026 | **Ćw. 2 w interfejsie:** „relacji między obrotem (yaw) a ruchem postępowym” (w tekście dosłownym oryginał). | Wojtek |
 | 05.12.2026 | **Teksty interfejsu P17 i lista terminów:** zatwierdzone do commita jako robocze. **Etap 0 zatwierdzony** wraz z powyższym; commit i push. | Wojtek |
 
+## 05.12.2026 – P17 etap 1 (decyzje Wojtka i założenia)
+
+Decyzje Wojtka z 05.12.2026 do etapu 1 – zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne.
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **A1. Ćw. 5:** najpierw bliższa pętla (zamyka „do potwierdzenia” z pyt. 20). | Wojtek |
+| 05.12.2026 | **A2. Ćw. 1:** krótkie zatrzymanie w każdym narożniku. | Wojtek |
+| 05.12.2026 | **A3. Ćw. 2 i 3:** obrót w narożniku na zawisie; w ćw. 3 wznoszenie / zniżanie po obrocie. | Wojtek |
+| 05.12.2026 | **A4. Instrukcje ekranowe:** ostatni punkt z jawnym „bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s”. | Wojtek |
+| 05.12.2026 | **A5. Instrukcje ekranowe:** pierwszy punkt zaczyna się od „Start z H i dolot do punktu początkowego bez oceny; …”. | Wojtek |
+| 05.12.2026 | **A6. Instrukcja ćw. 6:** „bez obrotu (yaw)” zamiast „bez odchylenia (yaw)”. | Wojtek |
+| 05.12.2026 | **A7. Ćw. 9:** trasa bez zmian (ostry skręt ok. 153° przy K3, odcinek K2→K3 po boku obrysu). Instrukcje ćw. 1–9 poprawione w [komunikaty.md](komunikaty.md) (najwyżej 5 punktów, ćw. 10 bez zmian, status – tłumaczenie robocze); teksty dosłowne z docx w [cwiczenia-sts01.md](cwiczenia-sts01.md) – bez zmian. | Wojtek |
+| 05.12.2026 | **B1. Położenia K1–K6** liczy jedna funkcja w `src/sim/terrain.js` (`conePositions`), wspólna dla kolizji i (w etapie 2) sceny. Plik pachołków zawiera parametry; po pomiarze w terenie może podać `x`, `z` wprost – wtedy one obowiązują. | Wojtek |
+| 05.12.2026 | **B2. Obszar szkoleniowy do etapu 2 całkiem ukryty:** brak na liście „Obszar”, `?obszar=szkoleniowy` i zapis w localStorage ignorowane – osobny mechanizm (`HIDDEN_AREAS` w `src/sim/areaSelect.js`), nie `IN_PREPARATION`. Z-7 i test ręczny P17-2 – po etapie 2; w etapie 1 tylko Z-6. | Wojtek |
+| 05.12.2026 | **B3. Identyfikator uderzonego obiektu:** pole `obiekt` wyłącznie w danych zdarzenia `lot.rozbicie` (gdy obiekt ma identyfikator), poza `model.crash` i skrótem stanu; porównania w testach dostosowane. | Wojtek |
+| 05.12.2026 | **B4. przepisy.md:** wyjątek z UAS.STS-01.010 pkt 2 dopisany jako informacja „nieużywane w kodzie”. | Wojtek |
+| 05.12.2026 | **C. Założenie – ocena:** dostarcza ją funkcja podana jako opcja `SimLoop` (`ocenaFn`), wywoływana wewnątrz `finish()` – przy każdej drodze końca sesji, także po rozbiciu. W nagłówku na starcie `ocena = null`; wynik to obiekt z liczbą `wersja`. Błąd tej funkcji nie blokuje zakończenia sesji (ocena zostaje `null`). Ocena nie wpływa na skróty ani odtworzenie. | Wojtek (przyjęte założenie) |
+| 05.12.2026 | **C. Założenie – suma pliku obiektów:** SHA-256 liczy i sprawdza kod wywołujący (jak sumy obszaru 1); `replay()` zostaje synchroniczne. | Wojtek (przyjęte założenie) |
+| 05.12.2026 | **C. Założenie – wzorzec formatu 3:** dawny `test/fixtures/dziennik-chrome.json` zachowany jako stały plik `test/fixtures/dziennik-format3.json` do testu odrzucenia formatu 3. | Wojtek (przyjęte założenie) |
+| 05.12.2026 | **C. Założenie – nazwy:** obszar `szkoleniowy`, pliki `src/areas/szkoleniowy.json` i `src/areas/szkoleniowy-pacholki.json`. | Wojtek (przyjęte założenie) |
+| 05.12.2026 | **STS-01 sprawdzone w tekście przepisu:** rozp. wyk. (UE) 2019/947, wersja skonsolidowana 01.05.2025, polska (EUR-Lex) – UAS.STS-01.010 pkt 1 i 2, UAS.STS-01.020 pkt 1 lit. d; odczyt w czacie projektu 05.12.2026 (we wbudowanej przeglądarce) – [przepisy.md](przepisy.md). Zamyka ryzyko R6 planu P17. | Wojtek |
+| 05.12.2026 | **Realizacja etapu 1 (Claude Code):** `LOG_FORMAT = 4` (`MSG_FORMAT_3` z [komunikaty.md](komunikaty.md)); w komunikacie o niezgodnej sumie pliku obiektów brak sumy = słowo „brak”; obszar z plikiem obiektów i dziennik bez sumy – odrzucenie; obszar bez pliku obiektów (obszar 1) – w dzienniku `null`. Identyfikator obiektu trafia też do rozbić w obszarze 1 (komórki NMPT − NMT mają identyfikator `komorka-i-j`). Kontrola zgodności modelu: skróty P5 (ziarno 1) bez zmian, wejścia wzorca formatu 3 w nowym kodzie – skrót końcowy `c9ad1f77`, 177 z 177 próbek. | Claude Code (do akceptacji) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -479,8 +503,8 @@ Zastępują wcześniejsze wpisy, jeśli są sprzeczne.
 | 24.11.2026 | Termowizja (kamera termowizyjna „4T”: DFOV 45°, zoom cyfrowy 28× – [bsp-4t.md](bsp-4t.md)) – poza P4; bez numeru kroku P. | [../architektura-fizyki.md](../architektura-fizyki.md) §5 | otwarte |
 | 24.11.2026 | Kreator mapowania i pad zgodny z Nintendo Switch 2 – test na sprzęcie (rozpoznanie w Chrome na macOS, spusty analogowe czy cyfrowe); brak pada – kroki testu ręcznego z padem odłożone do pkt 9 planu działania (testy na sprzęcie). | [../test-reczny.md](../test-reczny.md) | otwarte |
 | 23.11.2026 | Komunikat dla pilota przy odrzuconej zmianie pozycji F w locie – brak w źródłach. | [komunikaty.md](komunikaty.md) | nieaktualne – zmiana pozycji F w locie przy F jest przyjmowana, w N/S zmiana ignorowana bez komunikatu (decyzje z 23.11.2026) |
-| 05.12.2026 | P17 do potwierdzenia: (a) ćw. 5 – kolejność pętli (najpierw bliższa); (b) ćw. 1 – zatrzymania w narożnikach; (c) ćw. 2 – obrót w narożniku na zawisie czy w ruchu. | [../plan-szkolenie.md](../plan-szkolenie.md) §k | otwarte (pytania 17–24 rozstrzygnięte 05.12.2026) |
-| 05.12.2026 | STS-01: dosłowne brzmienie UAS.STS-01.010(1) i UAS.STS-01.020(1) – do potwierdzenia w EUR-Lex. | [przepisy.md](przepisy.md) | otwarte |
+| 05.12.2026 | P17 do potwierdzenia: (a) ćw. 5 – kolejność pętli (najpierw bliższa); (b) ćw. 1 – zatrzymania w narożnikach; (c) ćw. 2 – obrót w narożniku na zawisie czy w ruchu. | [../plan-szkolenie.md](../plan-szkolenie.md) §k | **zamknięte 05.12.2026** – sekcja „05.12.2026 – P17 etap 1”, A1–A3 |
+| 05.12.2026 | STS-01: dosłowne brzmienie UAS.STS-01.010(1) i UAS.STS-01.020(1) – do potwierdzenia w EUR-Lex. | [przepisy.md](przepisy.md) | **zamknięte 05.12.2026** – sprawdzone w tekście przepisu (EUR-Lex, wersja skonsolidowana 01.05.2025, polska; odczyt w czacie projektu) |
 
 ## Źródła
 

@@ -13,6 +13,11 @@
 //   w `end.przyczyna` i w zdarzeniu `sesja.koniec` (END_REASONS).
 // - P3: pozycja przełącznika (F / N / S; „Mini4”: A / N / S) i pozycja F (T / A, także w locie)
 //   wyznaczają tryb regulatora; tryb gimbala (poza stanem symulacji) w strumieniu `settings`.
+// - P17 etap 1 (format dziennika 4): w nagłówku ćwiczenie (`exercise.exerciseId`, `exercise.wariant`), ocena
+//   (`exercise.ocena` – null na starcie, wynik funkcji `ocenaFn` dopisywany w finish(); bez wpływu na skróty) i suma
+//   SHA-256 pliku obiektów obszaru (`przeszkodySha256`, podaje wywołujący). W danych zdarzenia `lot.rozbicie` – pole
+//   `obiekt` (identyfikator uderzonego obiektu, gdy go ma; poza model.crash i skrótem). replay(): `onStep` po każdym
+//   kroku (tylko odczyt).
 
 import { FlightModel, PHYS_HZ, DT, MAX_FRAME_DT } from '../flightModel.js';
 import { createRng, normalizeSeed } from './rng.js';
@@ -20,7 +25,7 @@ import { EventBus } from './events.js';
 import { CommandQueue, validateCommand } from './commands.js';
 import { FixedStepClock } from './clock.js';
 import { stateHash } from './hash.js';
-import { createLog, CONTROLLERS, END_REASONS } from './flightLog.js';
+import { createLog, CONTROLLERS, END_REASONS, isValidOcena } from './flightLog.js';
 import { effectiveMode, profileAvailability, F_POSITIONS, DEFAULT_F_POSITION, DEFAULT_SWITCH } from '../../profiles.js';
 import { APP_VERSION } from './appVersion.js';
 import { MODEL_REVISION } from './modelRevision.js';
@@ -89,12 +94,19 @@ export class SimLoop {
    * @param {object} [o.world] – świat kolizji (obszar z danych); obszar testowy – domyślny (collisionWorldFor)
    * @param {{ nmt: string, obstacles: string }|null} [o.areaSha256] – sumy SHA-256 siatek obszaru (obszar testowy – null)
    * @param {string} [o.controller] – rodzaj kontrolera (CONTROLLERS), domyślnie 'klawiatura'
+   * @param {string|null} [o.exerciseId] – identyfikator ćwiczenia (format 4); null – lot swobodny
+   * @param {string|null} [o.wariant] – wariant ćwiczenia (format 4)
+   * @param {string|null} [o.przeszkodySha256] – SHA-256 pliku obiektów obszaru (format 4; liczy wywołujący)
+   * @param {(loop: SimLoop) => object|null} [o.ocenaFn] – funkcja oceny wywoływana w finish() przy każdej drodze końca
+   *   sesji (także po rozbiciu); wynik (obiekt z liczbą `wersja`) → meta.exercise.ocena. Tylko odczyt stanu; błąd lub
+   *   zły wynik nie blokuje końca sesji (ocena zostaje null, opis w `ocenaBlad`).
    */
   constructor({
     profiles, profileId, seed, flightCategory, areaId = 'test-1x1',
     switchPos = DEFAULT_SWITCH, fPosition = DEFAULT_F_POSITION, gimbalMode = 'rate',
     withAccessories = false, params, handlers = {}, sampleEvery = SAMPLE_EVERY, world = null,
     areaSha256 = null, controller = 'klawiatura',
+    exerciseId = null, wariant = null, przeszkodySha256 = null, ocenaFn = null,
   }) {
     const profile = profiles?.[profileId];
     if (!profile) throw new Error(`Nieznany profil drona: ${profileId}`);
@@ -104,6 +116,10 @@ export class SimLoop {
     if (!F_POSITIONS.includes(fPosition)) throw new Error(`Pozycja F musi być „T” albo „A”, otrzymano: ${fPosition}`);
     if (!GIMBAL_MODES.includes(gimbalMode)) throw new Error(`Nieznany tryb gimbala: ${gimbalMode}`);
     if (!CONTROLLERS.includes(controller)) throw new Error(`Nieznany rodzaj kontrolera: ${controller} (dozwolone: ${CONTROLLERS.join(', ')})`);
+    if (exerciseId !== null && typeof exerciseId !== 'string') throw new Error('Identyfikator ćwiczenia musi być tekstem albo null');
+    if (wariant !== null && typeof wariant !== 'string') throw new Error('Wariant ćwiczenia musi być tekstem albo null');
+    if (przeszkodySha256 !== null && !/^[0-9a-f]{64}$/.test(przeszkodySha256)) throw new Error('Suma SHA-256 pliku obiektów musi być null albo 64 znakami szesnastkowymi');
+    if (ocenaFn !== null && typeof ocenaFn !== 'function') throw new Error('Ocena (ocenaFn) musi być funkcją albo null');
     const mode = effectiveMode(profile, switchPos, fPosition); // błąd po polsku, gdy pozycji nie ma w profilu
     this.profiles = profiles;
     this.hz = PHYS_HZ;
@@ -123,6 +139,9 @@ export class SimLoop {
     this._lastFrame = normalizeFrame();
     this._lastRecordedFrame = null;
     this.finished = false;
+    this.ocenaFn = ocenaFn;
+    /** Opis błędu funkcji oceny przy finish() (null – brak błędu); ocena w dzienniku zostaje wtedy null. */
+    this.ocenaBlad = null;
 
     this.log = createLog({
       appVersion: APP_VERSION,
@@ -130,11 +149,12 @@ export class SimLoop {
       seed: this.rng.seed,
       hz: PHYS_HZ,
       sampleEvery,
-      exercise: { profileId, flightCategory, areaId },
+      exercise: { profileId, flightCategory, areaId, exerciseId, wariant, ocena: null },
       init: { switchPos, fPosition, mode, gimbalMode, withAccessories, params: structuredClone(this.model.params) },
       collision: { promienKuliM: profile.collision.promienKuliM, progTerenuMs: profile.collision.progTerenuMs },
       areaSha256: areaSha256 ? { nmt: areaSha256.nmt, obstacles: areaSha256.obstacles } : null,
       controller,
+      przeszkodySha256,
       savedAt: null,
     });
 
@@ -298,7 +318,11 @@ export class SimLoop {
     if (wasLanded && !this.model.landed) this.bus.emit('lot.start', {});
     if (!wasLanded && this.model.landed) this.bus.emit('lot.przyziemienie', {});
     const crash = this.model.crash;
-    if (crash) this.bus.emit('lot.rozbicie', crash);
+    if (crash) {
+      // format 4: identyfikator uderzonego obiektu tylko w danych zdarzenia (poza model.crash i skrótem stanu)
+      const obiekt = this.model.crashObiekt;
+      this.bus.emit('lot.rozbicie', typeof obiekt === 'string' ? { ...crash, obiekt } : crash);
+    }
 
     this._flush();
     if (this.tick % this.sampleEvery === 0) this._sample();
@@ -315,6 +339,7 @@ export class SimLoop {
   /**
    * Kończy sesję: zdarzenie `sesja.koniec` { tick, przyczyna }, skrót końcowy, `end.przyczyna` (END_REASONS).
    * Domyślnie 'reset' (koniec na polecenie pilota); rozbicie – 'rozbicie' (stepTick). Sesja już zakończona – bez zmian.
+   * Format 4: po skrócie końcowym – ocena (`ocenaFn`) do meta.exercise.ocena; bez wpływu na skróty i zdarzenia.
    */
   finish(przyczyna = 'reset') {
     if (this.finished) return this.log.end;
@@ -323,7 +348,20 @@ export class SimLoop {
     this._flush();
     this.finished = true;
     this.log.end = { tick: this.tick, hash: this.hash(), przyczyna };
+    this._ocena();
     return this.log.end;
+  }
+
+  /** Ocena przy końcu sesji: wynik funkcji `ocenaFn` (obiekt z liczbą `wersja`) → meta.exercise.ocena; błąd nie blokuje końca. */
+  _ocena() {
+    if (!this.ocenaFn) return;
+    try {
+      const o = this.ocenaFn(this);
+      if (isValidOcena(o)) this.log.meta.exercise.ocena = o === null ? null : structuredClone(o);
+      else this.ocenaBlad = 'wynik oceny musi być null albo obiektem z liczbą „wersja”';
+    } catch (err) {
+      this.ocenaBlad = String((err && err.message) || err);
+    }
   }
 
   _flush() {
@@ -362,8 +400,10 @@ export class SimLoop {
  * Odtwarza lot z dziennika: ziarno + stan początkowy + wejścia, ustawienia i polecenia.
  * Zwraca pętlę po odtworzeniu, skrót końcowy, listę rozbieżności skrótów próbek i ostrzeżenia o rewizji
  * modelu (`warnings`; `revision` – bieżąca rewizja, domyślnie MODEL_REVISION).
+ * Format 4: ćwiczenie, wariant i suma pliku obiektów przenoszone z nagłówka (sumę sprawdza wywołujący – przed replay);
+ * `onStep(loop, tick)` – po każdym kroku, tylko odczyt stanu (miary oceny z odtworzenia); `ocenaFn` – jak w SimLoop.
  */
-export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION, world = null } = {}) {
+export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION, world = null, onStep = null, ocenaFn = null } = {}) {
   const { meta } = log;
   const loop = new SimLoop({
     profiles, handlers, world,
@@ -379,6 +419,10 @@ export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION
     sampleEvery: meta.sampleEvery ?? SAMPLE_EVERY,
     areaSha256: meta.areaSha256 ?? null,
     controller: meta.controller ?? 'klawiatura',
+    exerciseId: meta.exercise.exerciseId ?? null,
+    wariant: meta.exercise.wariant ?? null,
+    przeszkodySha256: meta.przeszkodySha256 ?? null,
+    ocenaFn,
   });
   const endTick = log.end?.tick ?? Math.max(0, ...log.inputs.map((e) => e.t), ...log.settings.map((e) => e.t), ...log.commands.map((e) => e.t));
   const byTick = (arr) => {
@@ -398,6 +442,7 @@ export function replay(log, { profiles, handlers = {}, revision = MODEL_REVISION
     if (fi) frame = fi[fi.length - 1].frame;
     if (loop.finished) break; // rozbicie zakończyło sesję wcześniej niż w nagraniu – rozbieżność widać w skrótach
     loop.stepTick(frame);
+    if (onStep) onStep(loop, k);
   }
   if (log.end) loop.finish(log.end.przyczyna ?? 'reset'); // po rozbiciu sesja już zakończona (end.przyczyna 'rozbicie')
   const expected = new Map(log.samples.map((s) => [s.t, s.hash]));

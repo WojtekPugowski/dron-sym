@@ -1,5 +1,5 @@
 // P5 etap 4B – lot w obszarze 1 na prawdziwych danych (pomijany z ostrzeżeniem bez plików w public/obszary/przybyslawice/):
-// dane jak w aplikacji (loadAreaData: rozmiar + SHA-256), świat kolizji collisionWorldOf, dziennik formatu 3 z sumami
+// dane jak w aplikacji (loadAreaData: rozmiar + SHA-256), świat kolizji collisionWorldOf, dziennik formatu 4 (pola formatu 3) z sumami
 // SHA-256, zapis → odtworzenie z rozbiciem; lądowanie na lądowisku bez zwalniania – bez rozbicia; niezgodne sumy – odrzucenie.
 import { describe, it, expect, beforeAll } from 'vitest';
 import { PROFILES } from '../src/profiles.js';
@@ -69,7 +69,10 @@ describe.skipIf(missing.length > 0)('obszar 1 – lot z kolizjami na danych GUGi
     expect(r.mismatches).toEqual([]);
     expect(r.finalHash).toBe(log.end.hash);
     expect(r.loop.log.end).toEqual(log.end);
-    expect(r.loop.model.crash).toEqual(crash.data);
+    const { obiekt, ...bez } = crash.data; // format 4: identyfikator obiektu (komórka NMPT − NMT) tylko w zdarzeniu
+    expect(obiekt).toMatch(/^komorka-\d+-\d+$/);
+    expect(r.loop.model.crash).toEqual(bez);
+    expect(r.loop.log.events.find((e) => e.type === 'lot.rozbicie').data.obiekt).toBe(obiekt);
     console.log(`[area1-flight] rozbicie: krok ${crash.t}, miejsce x ${crash.data.miejsce.x.toFixed(3)}, z ${crash.data.miejsce.z.toFixed(3)}, próbek ${log.samples.length}`);
   });
 

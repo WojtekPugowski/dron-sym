@@ -1,17 +1,22 @@
 # Dane wzorcowe testów
 
-**Stan na 28.11.2026 (P5 etap 4 zamknięty).** `dziennik-chrome.json` – wzorzec w formacie 3 (Z-6 po zmianie modelu, Chrome);
-`dziennik-p3-bez-zoomu.json` – format 2, stały plik, służy do testu odrzucenia formatu 2 (`importLog`: „Dziennik w formacie 2 nie jest obsługiwany…”).
+**Stan na 05.12.2026 (P17 etap 1 – dziennik format 4).** `dziennik-chrome.json` – **brak do nowego wzorca Z-6** (format 4, nagrywa Wojtek w Chrome);
+`dziennik-format3.json` – dawny wzorzec Z-6 (format 3), stały plik do testu odrzucenia formatu 3;
+`dziennik-p3-bez-zoomu.json` – format 2, stały plik do testu odrzucenia formatu 2;
+`dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy) – **brak do Z-7 po P17 etapie 2**.
 
-## `dziennik-chrome.json` – dziennik wzorcowy z Chrome
+## `dziennik-chrome.json` – dziennik wzorcowy z Chrome (Z-6)
 
-- **Aktualny wzorzec (Z-6, Wojtek, Chrome, 28.11.2026):** format 3, obszar testowy (`test-1x1`), profil „4T”, kontroler klawiatura, ziarno 1,
-  rewizja modelu `2d33b0d`, zapisano 2026-11-28T21:29:56.545Z, 21 183 kroki, 177 próbek, skrót końcowy `c9ad1f77`, przyczyna końca `reset`,
-  gimbal −3,3333333333333726°, powiększenie 9,624200288656894× (Chrome = Node). `test/chrome-log.test.js` – nie pominięty.
-- Poprzedni wzorzec (24.11.2026, format 2, rewizja `fd3e0c7`, 94 próbki, skrót `13eba456`) zastąpiony.
-- **Wzorzec Z-6 nagrywany w obszarze testowym** (scena 1×1 km, `areaId` `test-1x1`, `meta.areaSha256` = `null`): odtwarza się
-  bez danych GUGiK, więc `npm test` porównuje go także na świeżym klonie (dane obszaru 1 są poza gitem). Odtworzenie lotu
-  z obszaru 1 sprawdza osobno `test/replay-file.test.js` (`DZIENNIK=…`, krok P5-11) i `test/area1-flight.test.js` (pomijane bez plików).
+- **Stan 05.12.2026:** pliku nie ma – czeka na nowy wzorzec Z-6 w formacie 4 (obszar testowy, docs/test-reczny.md, sekcja „P17 etap 1”).
+  Do tego czasu `test/chrome-log.test.js` i test wzorca w `test/area-select.test.js` są pomijane z ostrzeżeniem
+  („brak wzorca … – czeka na nowy wzorzec Z-6 (dziennik formatu 4 …)”); po nagraniu – `area-select` sprawdza format 4, bieżącą rewizję
+  (bez `-dirty`), obszar `test-1x1` i koniec `reset`, a `chrome-log` – sumę SHA-256 pliku przeszkód obszaru testowego
+  (`meta.przeszkodySha256`) i skróty wszystkich próbek.
+- Poprzednie wzorce: 28.11.2026 (format 3, rewizja `2d33b0d`, skrót `c9ad1f77`) – przeniesiony do `dziennik-format3.json`;
+  24.11.2026 (format 2, rewizja `fd3e0c7`, skrót `13eba456`) – zastąpiony.
+- **Wzorzec Z-6 nagrywany w obszarze testowym** (scena 1×1 km, `areaId` `test-1x1`, `meta.areaSha256` = `null`, `meta.przeszkodySha256` =
+  suma `src/areas/test-1x1-przeszkody.json`): odtwarza się bez danych GUGiK, więc `npm test` porównuje go także na świeżym klonie.
+  Odtworzenie lotu z obszaru 1 sprawdza osobno `test/replay-file.test.js` (`DZIENNIK=…`) i `test/area1-flight.test.js` (pomijane bez plików).
 - **Zasada:** po każdej zmianie plików symulacji (lista niżej) nagraj nowy wzorzec (krok Z-6) i podmień ten plik; nowy wzorzec
   może zawierać zoom i ruch gimbala.
 - Test: `test/chrome-log.test.js` w każdym `npm test` – odtworzenie w Node, skróty wszystkich próbek i skrót
@@ -20,13 +25,29 @@
   (`tools/model-revision.mjs`: `src/sim/core`, `src/sim/flightModel.js`, `src/sim/session.js`, `src/sim/zoom.js`, `src/profiles.js`,
   `src/input/gimbal.js`, `src/config.js`, od P5 etapu 4A także `src/sim/terrain.js` i `src/areas/test-1x1-przeszkody.json`),
   z dopiskiem `-dirty` przy niezatwierdzonych zmianach w tych plikach. Commity z samą dokumentacją albo testami nie zmieniają rewizji.
-- **Stary format** (inny niż `LOG_FORMAT`): test pomijany z ostrzeżeniem „format N – czeka na nowy wzorzec Z-6…”.
+  Plik pachołków obszaru szkoleniowego jest **poza** tą listą – chroni go suma SHA-256 w nagłówku.
+- **Brak pliku albo stary format** (inny niż `LOG_FORMAT`): test pomijany z ostrzeżeniem.
 - **Inna rewizja modelu niż w pliku (wariant a, decyzja z 23.11.2026):** test pomijany z ostrzeżeniem
   „Dziennik wzorcowy z rewizji X, model w rewizji Y – nagraj nowy wzorzec (docs/test-reczny.md, krok Z-6)”.
   Zgodna rewizja – pełne porównanie. Niezależnie od wzorca zgodność Chrome = Node pilnuje
   `test/browser-math.test.js` (ten sam lot przy różnych wariantach `Math.*`).
 - **Nowy wzorzec po zmianie fizyki:** po commicie zmieniającym pliki symulacji nagraj lot jak w kroku Z-6 (docs/test-reczny.md), w konsoli
   `copy(__sim.logJson(0))`, potem `pbpaste > test/fixtures/dziennik-chrome.json` i commit pliku.
+
+## `dziennik-format3.json` – stały dziennik formatu 3 (dawny wzorzec Z-6)
+
+- Wzorzec Z-6 z 28.11.2026 (Wojtek, Chrome): obszar testowy, „4T”, ziarno 1, kontroler klawiatura, rewizja `2d33b0d`,
+  21 183 kroki, 177 próbek, skrót końcowy `c9ad1f77`, przyczyna końca `reset`.
+- **Stały plik – nie podmieniać.** Używany w `test/log-format.test.js` – **test odrzucenia formatu 3** (`importLog`: `MSG_FORMAT_3`).
+- Kontrola zgodności modelu P17 etapu 1 (05.12.2026, jednorazowo, bez zapisu w repo): wejścia tego dziennika odtworzone w kodzie
+  formatu 4 (z pominięciem odrzucenia formatu) – skrót końcowy `c9ad1f77`, 177 z 177 próbek zgodnych.
+
+## `dziennik-chrome-szkolenie.json` – wzorzec Z-7 (obszar szkoleniowy)
+
+- **Brak do kroku Z-7** (po P17 etapie 2 – obszar ukryty do tego czasu). Test `test/chrome-log-szkolenie.test.js` – pomijany z ostrzeżeniem,
+  dopóki brak pliku; potem: suma SHA-256 pliku pachołków (`meta.przeszkodySha256` wobec `src/areas/szkoleniowy-pacholki.json`), świat
+  kolizji z `areaCollisionWorld`, skróty wszystkich próbek i skrót końcowy jak w Chrome.
+- Zmiana rozstawu pachołków (plik poza `SIM_PATHS`) → niezgodna suma → nagraj Z-7 ponownie (Z-6 bez zmian).
 
 ## `dziennik-p3-bez-zoomu.json` – stały dziennik z P3 (format 2)
 

@@ -1,0 +1,30 @@
+{
+  "schemat": 1,
+  "obszar": "szkoleniowy",
+  "stanNa": "05.12.2026",
+  "opis": "Pachołki obszaru szkoleniowego P17 (docs/plan-szkolenie.md §d) – JEDEN plik dla kolizji (src/sim/terrain.js: conePositions, trainingAreaWorld) i sceny (P17 etap 2). Poza SIM_PATHS – chroniony sumą SHA-256 w nagłówku dziennika (meta.przeszkodySha256). Układ symulacji: początek w H (punkt startu), x – wschód, z – południe (północ = −z), y – w górę, metry. Położenia K1–K6 liczone z parametrów `uklad`; pachołek z liczbami x i z (pomiar w terenie) – te wartości obowiązują.",
+  "stanPomiaru": "ILUSTRACYJNE – układ i wymiary do czasu pomiaru w terenie (wymiary poda Wojtek; decyzje z 01.12.2026 i 05.12.2026).",
+  "uklad": {
+    "bokM": 20,
+    "odlegloscOdHM": 5,
+    "odsuniecieSrodkowychM": 5,
+    "opis": "Kwadrat K1–K4 o boku bokM; H poza kwadratem, na jego osi, w odległości odlegloscOdHM od bliższej krawędzi; K5 (bliżej pilota) i K6 (dalej) na osi kwadratu, odsunięte o odsuniecieSrodkowychM od środka. Wszystko ILUSTRACYJNE.",
+    "status": "ilustracyjne"
+  },
+  "pacholek": {
+    "typ": "pacholek",
+    "wysokosc": 0.5,
+    "podstawa": { "x": 0.3, "z": 0.3 },
+    "promienGora": 0.03,
+    "opis": "Stożek ścięty na kwadratowej podstawie; kolizje – prostopadłościan opisany (podstawa × wysokość). Wysokość 0,5 m („ok. 0,5 m, typowo”), podstawa 0,30 × 0,30 m, promień góry 0,03 m – ILUSTRACYJNE, do zmierzenia.",
+    "status": "ilustracyjne"
+  },
+  "pacholki": [
+    { "id": "K1", "opis": "bliski lewy (zachód z punktu widzenia pilota przy H)", "y0": 0 },
+    { "id": "K2", "opis": "daleki lewy", "y0": 0 },
+    { "id": "K3", "opis": "daleki prawy", "y0": 0 },
+    { "id": "K4", "opis": "bliski prawy", "y0": 0 },
+    { "id": "K5", "opis": "środkowy bliższy (na osi kwadratu, w stronę pilota)", "y0": 0 },
+    { "id": "K6", "opis": "środkowy dalszy (na osi kwadratu, od pilota)", "y0": 0 }
+  ]
+}

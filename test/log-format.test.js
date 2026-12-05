@@ -1,10 +1,11 @@
-// Dziennik formatu 3 (P5 etap 4B, 27.11.2026): rewizja modelu w nagłówku (od formatu 2), sumy SHA-256 siatek obszaru,
-// pole collision profilu, rodzaj kontrolera, przyczyna końca sesji, InputFrame.buttons bez record / shutter;
-// odrzucenie formatów 1 i 2; ostrzeżenie (nie błąd) przy odtwarzaniu z inną rewizją modelu.
+// Dziennik formatu 4 (P17 etap 1, 05.12.2026; pola formatu 3 z P5 etapu 4B bez zmian): rewizja modelu w nagłówku (od
+// formatu 2), sumy SHA-256 siatek obszaru, pole collision profilu, rodzaj kontrolera, przyczyna końca sesji,
+// InputFrame.buttons bez record / shutter; odrzucenie formatów 1, 2 i 3; ostrzeżenie (nie błąd) przy odtwarzaniu z inną
+// rewizją modelu. Nowe pola formatu 4 (ćwiczenie, ocena, suma pliku obiektów) – test/szkolenie-etap1.test.js.
 import { describe, it, expect } from 'vitest';
 import { PROFILES } from '../src/profiles.js';
 import { readFileSync } from 'node:fs';
-import { exportLog, importLog, LOG_FORMAT, MSG_FORMAT_1, MSG_FORMAT_2, CONTROLLERS, END_REASONS } from '../src/sim/core/flightLog.js';
+import { exportLog, importLog, LOG_FORMAT, MSG_FORMAT_1, MSG_FORMAT_2, MSG_FORMAT_3, CONTROLLERS, END_REASONS } from '../src/sim/core/flightLog.js';
 import { normalizeFrame } from '../src/sim/core/loop.js';
 import { SimLoop, replay, revisionWarnings } from '../src/sim/core/loop.js';
 import { MODEL_REVISION, UNKNOWN_REVISION } from '../src/sim/core/modelRevision.js';
@@ -17,11 +18,11 @@ const flown = () => {
   return loop;
 };
 
-describe('dziennik – format 3', () => {
-  it('LOG_FORMAT = 3; nagłówek z rewizją modelu; zapis i odczyt bez zmian', () => {
-    expect(LOG_FORMAT).toBe(3);
+describe('dziennik – format 4 (pola formatu 3)', () => {
+  it('LOG_FORMAT = 4; nagłówek z rewizją modelu; zapis i odczyt bez zmian', () => {
+    expect(LOG_FORMAT).toBe(4);
     const loop = flown();
-    expect(loop.log.format).toBe(3);
+    expect(loop.log.format).toBe(4);
     expect(loop.log.meta.modelRevision).toBe(MODEL_REVISION);
     const back = importLog(exportLog(loop.log));
     expect(back.meta.modelRevision).toBe(MODEL_REVISION);
@@ -47,14 +48,25 @@ describe('dziennik – format 3', () => {
     expect(MSG_FORMAT_2).toMatch(/^Dziennik w formacie 2 nie jest obsługiwany: od formatu 3 \(27\.11\.2026\).*Nagraj lot ponownie\.$/);
   });
 
-  it('nagłówek formatu 3: collision, controller, areaSha256 (obszar testowy – null); end.przyczyna', () => {
+  it('import formatu 3 – odrzucony z komunikatem z komunikaty.md (stały dziennik: test/fixtures/dziennik-format3.json – dawny wzorzec Z-6)', () => {
+    const f3 = readFileSync('test/fixtures/dziennik-format3.json', 'utf8');
+    const raw = JSON.parse(f3);
+    expect(raw.format).toBe(3);
+    expect(raw.end.hash).toBe('c9ad1f77'); // stały plik – nie podmieniać
+    expect(() => importLog(f3)).toThrow(MSG_FORMAT_3);
+    expect(MSG_FORMAT_3).toBe('Dziennik w formacie 3 nie jest obsługiwany: od formatu 4 dziennik zapisuje ćwiczenie, ocenę i sumę kontrolną pliku obiektów. Nagraj lot ponownie.');
+    const katalog = readFileSync('docs/wiedza/komunikaty.md', 'utf8');
+    expect(katalog).toContain(`„${MSG_FORMAT_3}”`);
+  });
+
+  it('nagłówek: collision, controller, areaSha256 (obszar testowy – null); end.przyczyna', () => {
     const log = flown().log;
     expect(log.meta.collision).toEqual(PROFILES.m4t.collision);
     expect(log.meta.controller).toBe('klawiatura');
     expect(log.meta.areaSha256).toBeNull();
     expect(log.end.przyczyna).toBe('reset');
     expect(log.events.at(-1)).toMatchObject({ type: 'sesja.koniec', data: { przyczyna: 'reset' } });
-    expect(CONTROLLERS).toEqual(['klawiatura', 'pad', 'pilot-usb']);
+    expect(CONTROLLERS).toEqual(['klawiatura', 'pad', 'pilot-usb', 'scenariusz']);
     expect(END_REASONS).toEqual(['reset', 'rozbicie', 'zmiana-ustawien', 'zamkniecie-karty']);
     const pad = new SimLoop({ ...base, controller: 'pad' });
     pad.finish('zmiana-ustawien');
@@ -64,7 +76,7 @@ describe('dziennik – format 3', () => {
     expect(() => new SimLoop(base).finish('inna')).toThrow(/Nieznana przyczyna końca sesji/);
   });
 
-  it('import formatu 3: brak lub złe pola nagłówka i końca – błąd po polsku', () => {
+  it('import: brak lub złe pola nagłówka i końca (pola formatu 3) – błąd po polsku', () => {
     const ok = JSON.parse(exportLog(flown().log));
     const bad = (f) => { const x = structuredClone(ok); f(x); return () => importLog(JSON.stringify(x)); };
     expect(bad((x) => delete x.meta.collision)).toThrow(/parametrów kolizji/);
@@ -75,11 +87,11 @@ describe('dziennik – format 3', () => {
     expect(bad((x) => (x.end = null))).not.toThrow();
   });
 
-  it('InputFrame.buttons bez record i shutter (format 3)', () => {
+  it('InputFrame.buttons bez record i shutter (od formatu 3)', () => {
     expect(normalizeFrame({ buttons: { record: true, shutter: true, rth: true, modeS: true } }).buttons).toEqual({ rth: true, modeS: true });
   });
 
-  it('format 3 bez rewizji modelu – błąd po polsku', () => {
+  it('dziennik bez rewizji modelu – błąd po polsku', () => {
     const bad = JSON.parse(exportLog(flown().log));
     delete bad.meta.modelRevision;
     expect(() => importLog(JSON.stringify(bad))).toThrow(/rewizji modelu \(modelRevision\)/);

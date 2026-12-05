@@ -7,6 +7,8 @@
 // (test w test/core.test.js) – wynik bitowo ten sam w Chrome i Node. Od P5 etapu 4A (decyzje z 27.11.2026) plik
 // należy do SIM_PATHS: zawiera powierzchnię kolizji (teren z wyrównaniem pod lądowiskiem, płaszczyzna poza kwadratem,
 // obiekty z NMPT − NMT jako prostopadłościany 1 × 1 m, przeszkody obszaru testowego) – sekcja „Kolizje” niżej.
+// P17 etap 1 (05.12.2026): kształt `pacholek` (prostopadłościan opisany: podstawa × wysokość), położenia pachołków
+// K1–K6 obszaru szkoleniowego (conePositions – jedna funkcja dla kolizji i sceny) i jego świat kolizji (trainingAreaWorld).
 //
 // Układ obszaru: metry względem punktu odniesienia; x – wschód siatki EPSG:2180, y – w górę (AMSL, PL-EVRF2007-NH),
 // z – południe siatki (północ = −z). Układ symulacji: początek w punkcie startu, y = 0 na gruncie (NMT) w punkcie
@@ -104,7 +106,9 @@ function sphereBox(cx, cy, cz, x0, y0, z0, x1, y1, z1, out) {
 /**
  * Prostopadłościany kolizji przeszkód obszaru testowego z pliku danych (src/areas/test-1x1-przeszkody.json – ten sam
  * plik czyta scena): walec i stożek → prostopadłościan opisany na bryle (bok = 2 · większy promień; po stronie
- * bezpiecznej), prostopadłościan – wprost. Drzewa: pień i korona z wzorca drzewa i skali.
+ * bezpiecznej), prostopadłościan – wprost, pachołek (P17) – prostopadłościan opisany: podstawa `podstawa.x` × `podstawa.z`
+ * (środek w x, z) × wysokość `wysokosc` od y0 (ścięty stożek mieści się w nim – po stronie bezpiecznej). Drzewa: pień
+ * i korona z wzorca drzewa i skali; plik bez drzew (brak `drzewa` albo pusta lista) – tylko obiekty.
  * @returns {Array<{id:string, rodzaj:string, minX:number, minY:number, minZ:number, maxX:number, maxY:number, maxZ:number}>}
  */
 export function testAreaBoxes(data) {
@@ -116,12 +120,15 @@ export function testAreaBoxes(data) {
       box(o.id, o.rodzaj, o.x, o.z, Math.max(k.promienGora, k.promienDol), o.y0, o.y0 + k.wysokosc);
     } else if (k.typ === 'prostopadloscian') {
       out.push({ id: o.id, rodzaj: o.rodzaj, minX: o.x - k.x / 2, minY: o.y0, minZ: o.z - k.z / 2, maxX: o.x + k.x / 2, maxY: o.y0 + k.y, maxZ: o.z + k.z / 2 });
+    } else if (k.typ === 'pacholek') {
+      const p = k.podstawa;
+      out.push({ id: o.id, rodzaj: o.rodzaj, minX: o.x - p.x / 2, minY: o.y0, minZ: o.z - p.z / 2, maxX: o.x + p.x / 2, maxY: o.y0 + k.wysokosc, maxZ: o.z + p.z / 2 });
     } else {
       throw new Error(`Przeszkoda ${o.id}: nieznany kształt ${k.typ}`);
     }
   }
   const t = data.drzewo;
-  for (const d of data.drzewa) {
+  for (const d of data.drzewa || []) {
     const s = d.skala;
     box(`${d.id}-pien`, 'drzewo', d.x, d.z, Math.max(t.pien.promienGora, t.pien.promienDol) * s, 0, t.pien.wysokosc * s);
     box(`${d.id}-korona`, 'drzewo', d.x, d.z, t.korona.promien * s, t.pien.wysokosc * s, (t.pien.wysokosc + t.korona.wysokosc) * s);
@@ -157,6 +164,57 @@ export function createBoxWorld({ boxes = [], groundY = 0 } = {}) {
       return false;
     },
   };
+}
+
+// ---- Obszar szkoleniowy (P17 etap 1) – pachołki K1–K6 ----
+
+/** Identyfikatory pachołków liczonych z parametrów układu (plan P17 §d.1). */
+export const CONE_IDS = ['K1', 'K2', 'K3', 'K4', 'K5', 'K6'];
+
+/**
+ * Położenia pachołków obszaru szkoleniowego (układ symulacji: początek w H, x – wschód, z – południe, północ = −z) –
+ * JEDNA funkcja dla kolizji (trainingAreaWorld) i sceny (P17 etap 2). Z parametrów `data.uklad` (ILUSTRACYJNE do pomiaru
+ * w terenie): `bokM` – bok kwadratu a, `odlegloscOdHM` – odległość H od bliższej krawędzi d (H poza kwadratem, na osi),
+ * `odsuniecieSrodkowychM` – odsunięcie K5 / K6 od środka kwadratu wzdłuż osi s:
+ *   K1 (−a/2, −d), K2 (−a/2, −d − a), K3 (a/2, −d − a), K4 (a/2, −d), K5 (0, −d − a/2 + s), K6 (0, −d − a/2 − s).
+ * Pachołek z liczbami `x` i `z` w pliku (pomiar w terenie) – te wartości obowiązują zamiast wyliczonych. Pachołek spoza
+ * K1–K6 musi mieć `x` i `z`. Wysokość podstawy `y0` – z pliku, domyślnie 0.
+ * @returns {Array<{id: string, x: number, z: number, y0: number}>} – w kolejności z pliku
+ */
+export function conePositions(data) {
+  const u = data.uklad;
+  const a = u.bokM, d = u.odlegloscOdHM, s = u.odsuniecieSrodkowychM;
+  const near = 0 - d, far = 0 - d - a, mid = 0 - d - a / 2, half = a / 2;
+  const fromParams = {
+    K1: [0 - half, near], K2: [0 - half, far], K3: [half, far], K4: [half, near], K5: [0, mid + s], K6: [0, mid - s],
+  };
+  return data.pacholki.map((p) => {
+    let x, z;
+    if (isNum(p.x) && isNum(p.z)) {
+      x = p.x; z = p.z;
+    } else if (fromParams[p.id]) {
+      if (!isNum(a) || !isNum(d) || !isNum(s)) throw new Error(`Pachołek ${p.id}: brak parametrów układu (uklad.bokM, odlegloscOdHM, odsuniecieSrodkowychM)`);
+      x = fromParams[p.id][0]; z = fromParams[p.id][1];
+    } else {
+      throw new Error(`Pachołek ${p.id}: brak położenia (x, z) – liczone z parametrów są tylko ${CONE_IDS.join(', ')}`);
+    }
+    return { id: p.id, x, z, y0: isNum(p.y0) ? p.y0 : 0 };
+  });
+}
+
+/** Obiekty obszaru szkoleniowego w postaci pliku przeszkód (`obiekty`, bez drzew): pachołki z położeń i kształtu `pacholek`. */
+export function trainingAreaObjects(data) {
+  const k = data.pacholek;
+  if (!k || k.typ !== 'pacholek') throw new Error('Plik pachołków: brak kształtu pachołka (pacholek.typ = „pacholek”)');
+  return { obiekty: conePositions(data).map((p) => ({ id: p.id, rodzaj: 'pacholek', x: p.x, z: p.z, y0: p.y0, ksztalt: k })) };
+}
+
+/**
+ * Świat kolizji obszaru szkoleniowego: płaska ziemia y = 0 (H = (0, 0)) i pachołki jako prostopadłościany opisane.
+ * Przekazywany z zewnątrz (opcja `world` SimLoop / replay) – collisionWorldFor w rdzeniu go nie zna.
+ */
+export function trainingAreaWorld(data) {
+  return createBoxWorld({ boxes: testAreaBoxes(trainingAreaObjects(data)), groundY: 0 });
 }
 
 /** Czy platforma zapisuje liczby little-endian (pliki .f32 obszaru – Float32 little-endian). */

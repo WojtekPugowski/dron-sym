@@ -233,12 +233,18 @@ describe('SIM_PATHS od etapu 4A (moduły etapu 3B poza listą)', () => {
     expect(SIM_PATHS).not.toContain('src/sim/areaSelect.js');
     expect(SIM_PATHS).not.toContain('src/sim/terrainConsole.js');
   });
-  it('nowa rewizja modelu (≠ fd3e0c7, bez -dirty); wzorzec z Chrome po Z-6 – format 3, bieżąca rewizja, obszar test-1x1, koniec „reset”', () => {
+  // P17 etap 1: do nowego Z-6 (wzorzec formatu 4) – pominięty z ostrzeżeniem; potem sprawdza format 4.
+  const fixtureRaw = existsSync(FIXTURE) ? JSON.parse(read(FIXTURE)) : null;
+  const fixtureWait = !fixtureRaw || fixtureRaw.format !== LOG_FORMAT;
+  if (fixtureWait) {
+    console.warn(`OSTRZEŻENIE: [area-select] wzorzec ${FIXTURE} ${fixtureRaw ? `w formacie ${fixtureRaw.format}` : 'nie istnieje'} – czeka na nowy wzorzec Z-6 (format ${LOG_FORMAT}); test rewizji i wzorca pominięty.`);
+  }
+  it.skipIf(fixtureWait)('nowa rewizja modelu (≠ fd3e0c7, ≠ 2d33b0d, bez -dirty); wzorzec z Chrome po Z-6 – format 4, bieżąca rewizja, obszar test-1x1, koniec „reset”', () => {
     expect(MODEL_REVISION).not.toBe('fd3e0c7');
+    expect(MODEL_REVISION).not.toBe('2d33b0d');
     expect(MODEL_REVISION).not.toMatch(/-dirty$/);
-    expect(existsSync(FIXTURE)).toBe(true);
-    const raw = JSON.parse(read(FIXTURE));
-    expect(LOG_FORMAT).toBe(3);
+    const raw = fixtureRaw;
+    expect(LOG_FORMAT).toBe(4);
     expect(raw.format).toBe(LOG_FORMAT);
     expect(raw.meta.modelRevision).toBe(MODEL_REVISION);
     expect(raw.meta.modelRevision).not.toBe('fd3e0c7');

@@ -6,7 +6,9 @@
 
 **Zasada liczb:** każda wartość bez źródła w docs/wiedza/ jest oznaczona **ILUSTRACYJNE** (w danych i w kodzie – `ilustracyjne`), do czasu potwierdzenia przez Wojtka (pomiar w terenie, decyzja) albo źródło.
 
-**Decyzje:** 01.12.2026 (pytania 1, 8, 10, 14) i 05.12.2026 (pozostałe, w tym 17–24 po schematach docx) – [wiedza/decyzje.md](wiedza/decyzje.md). Do potwierdzenia – §k.
+**Decyzje:** 01.12.2026 (pytania 1, 8, 10, 14) i 05.12.2026 (pozostałe, w tym 17–24 po schematach docx; decyzje A1–A7, B1–B4 i założenia C do etapu 1) – [wiedza/decyzje.md](wiedza/decyzje.md). „Do potwierdzenia” z §k – rozstrzygnięte 05.12.2026.
+
+**Etap 1 zrealizowany 05.12.2026** (dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy ukryty do etapu 2). Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
 
 ---
 
@@ -49,7 +51,7 @@ Poza P17 (zależności):
 - **Odtwarzanie:** `replay()` (`loop.js:366`) krokuje pętlę wewnętrznie, **bez punktu zaczepienia na każdy krok** – miary oceny z odtworzenia wymagają go (§c, §f).
 - **Scenariusze:** `src/scenarios/autopilot.js` – sterowanie do punktu (`sticksTo`, `holdAt`, `yawTo`, `settledAt`), bez śledzenia toru ciągłego (łuk, okrąg); `ScenarioRun` – fazy z warunkiem końca. W `app.js:624` scenariusz wymaga `areaData` – dla obszaru bez rastrów do zmiany.
 - **Kurs:** 0° = północ, 90° = wschód (`flightModel.js:4`); układ: x – wschód, z – południe (północ = −z), y – w górę.
-- **Wartości STS-01** (< 5 m/s, 120 m) – [wiedza/przepisy.md](wiedza/przepisy.md), od 05.12.2026 (odczyt z czatu projektu, do potwierdzenia w EUR-Lex).
+- **Wartości STS-01** (< 5 m/s, 120 m) – [wiedza/przepisy.md](wiedza/przepisy.md), od 05.12.2026; sprawdzone w tekście przepisu 05.12.2026 (EUR-Lex, wersja skonsolidowana 01.05.2025).
 
 ## c) Determinizm: świat kolizji z zewnątrz, `SIM_PATHS`, rewizja, Z-6
 
@@ -115,7 +117,7 @@ Układ symulacji: początek w punkcie startu H, x – wschód, z – południe (
 | K5 – środkowy bliższy | (0, −10) | na osi kwadratu, 5 m od środka w stronę pilota; ćw. 5–9 |
 | K6 – środkowy dalszy | (0, −20) | na osi kwadratu, 5 m od środka w stronę przeciwną do pilota; ćw. 5, 8, 9 |
 
-- Parametry w pliku danych: bok `a` (20 m), odległość bliższej krawędzi od H (5 m), odsunięcie K5/K6 od środka kwadratu wzdłuż osi (5 m) – ILUSTRACYJNE. Położenia K1…K6 **liczone z parametrów**; po pomiarze w terenie – zapisane wprost, jeśli układ nieregularny (05.12.2026).
+- Parametry w pliku danych: bok `a` (20 m), odległość bliższej krawędzi od H (5 m), odsunięcie K5/K6 od środka kwadratu wzdłuż osi (5 m) – ILUSTRACYJNE. Położenia K1…K6 **liczone z parametrów** jedną funkcją `conePositions` w `src/sim/terrain.js` (kolizje i scena – decyzja B1 z 05.12.2026); po pomiarze w terenie plik może podać `x`, `z` wprost – wtedy one obowiązują.
 - Okrąg wokół K5, r = 4 m (ćw. 6, 7): x ∈ [−4, +4], z ∈ [−14, −6]; punkt najbliższy pilotowi (0, −6). Okręgi r = 5 m wokół K5 i K6 (ćw. 5, 8): styczne w środku kwadratu (0, −15), x ∈ [−5, +5], z ∈ [−25, −5] – **dotykają boku bliższego i dalszego** (margines wyjścia 1 m). Promień 5 m = odsunięcie K5/K6: zmiana odsunięcia po pomiarze zmienia styczność.
 - Trasa ćw. 9 przy tym położeniu: odcinki ok. 11,2 / 18,0 / 20,0 / 11,2 / 18,0 m; zmiany kierunku ok. 97° (K5), 124° (K2), 153° (K3), 97° (K6); odcinki się nie przecinają; K2→K3 biegnie po boku obrysu.
 
@@ -129,8 +131,8 @@ Układ symulacji: początek w punkcie startu H, x – wschód, z – południe (
 ### d.3. Pliki
 
 - `src/areas/szkoleniowy.json` – opis obszaru (`schemat` 1, `id`, `namePl` „Obszar szkoleniowy (pachołki)”, `anchor: null`, `sizeM` 1000 × 1000 m, H = (0, 0), płaski teren bez drzew, budynku i masztu (05.12.2026), `napisZrodla` – np. „Obszar szkoleniowy – bez danych GUGiK” (tłumaczenie robocze → komunikaty.md), `takeoffPoints` z H, `layers: []`, `przeszkodyPlik`).
-- `src/areas/szkoleniowy-pacholki.json` – pachołki (id K1…K6, x, z, y0, kształt, opis układu, stan pomiaru, „stan na”).
-- Rejestracja w `AREAS` (`loader.js`) i `AREA_LABELS` (`areaSelect.js`).
+- `src/areas/szkoleniowy-pacholki.json` – pachołki (id K1…K6, y0, opcjonalnie x, z z pomiaru; parametry układu `uklad`, kształt `pacholek`, opis, stan pomiaru, „stan na”).
+- Rejestracja w `AREAS` (`loader.js`) i `AREA_LABELS` (`areaSelect.js`); do etapu 2 obszar ukryty (`HIDDEN_AREAS`, decyzja B2).
 
 ## e) Ćwiczenia 1–10
 
@@ -142,20 +144,20 @@ Wysokości nad ziemią (wartości Wojtka) i tory (05.12.2026):
 
 | Nr | Tor zadany | Wysokość | Reguła kursu | Warianty / przebiegi | Początek toru |
 |---|---|---|---|---|---|
-| 1 | K1→K4→K3→K2→K1 (przeciwnie do zegara); zatrzymania w narożnikach (do potwierdzenia) | 2 m | stały (ustalany na początku) | – | K1 |
-| 2 | jak 1 | 2 m | styczny; obrót na zawisie czy w ruchu – do potwierdzenia | – | K1 |
-| 3 | jak 1 | K1 2 m, K2 4 m, K3 2 m, K4 4 m; zmiana od narożnika (z obrotem) do następnego | styczny | – | K1 |
+| 1 | K1→K4→K3→K2→K1 (przeciwnie do zegara); krótkie zatrzymanie w każdym narożniku (A2, 05.12.2026) | 2 m | stały (ustalany na początku) | – | K1 |
+| 2 | jak 1 | 2 m | styczny; obrót w narożniku na zawisie (A3, 05.12.2026) | – | K1 |
+| 3 | jak 1 | K1 2 m, K2 4 m, K3 2 m, K4 4 m; w narożniku obrót na zawisie, potem wznoszenie / zniżanie do następnego narożnika (A3) | styczny | – | K1 |
 | 4 | jak 1, łuki wewnętrzne r = 5 m (ILUSTRACYJNE); „narożnik” = środek łuku (2,07 m od pachołka) | 2 m (domyślny) albo 2 / 4 m jak w 3 | styczny | wariant: stała / zmiana wysokości | K1 (środek łuku) |
-| 5 | ósemka wokół K5 i K6, r = 5 m (ILUSTRACYJNE); dalsza pętla przeciwnie, bliższa zgodnie; najpierw bliższa (do potwierdzenia) | 2 m | stały: I – 0°, II – 180° | wariant: I / II | środek |
+| 5 | ósemka wokół K5 i K6, r = 5 m (ILUSTRACYJNE); dalsza pętla przeciwnie, bliższa zgodnie; najpierw bliższa (A1, 05.12.2026) | 2 m | stały: I – 0°, II – 180° | wariant: I / II | środek |
 | 6 | okrąg wokół K5, r = 4 m (ILUSTRACYJNE) | 2 m | stały 0°, bez yaw | przeciwnie, potem zgodnie | najbliższy pilotowi |
 | 7 | jak 6 | 2 m | na pachołek | jak 6 | jak 6 |
 | 8 | okręgi r = 5 m (ILUSTRACYJNE): K5, przejście bez zatrzymania, K6 | 2 m | na pachołek; kurs bez oceny 3 m przed i za punktem styczności | K5 przeciwnie, potem zgodnie; K6 odwrotnie | punkt styczności |
-| 9 | K1→K5→K2→K3→K6→K4 (ILUSTRACYJNE) | 2 m | styczny | przelot 1 z linią, przelot 2 bez | K1 |
+| 9 | K1→K5→K2→K3→K6→K4 (ILUSTRACYJNE; trasa bez zmian – A7, 05.12.2026) | 2 m | styczny | przelot 1 z linią, przelot 2 bez | K1 |
 | 10 | – | – | – | **zablokowane: „wymaga P8”** | – |
 
 Kierunki „z góry”. „Tyłem / przodem” – z punktu widzenia pilota przy H twarzą na północ. Zmiana kierunku po zatrzymaniu, nawrót bez oceny. Profile: „4T” w obu kategoriach, „Mini4” tylko w otwartej; przeloty wzorcowe na „4T”.
 
-**Instrukcja na ekranie** (05.12.2026): krótkie zasady wykonania wybranego ćwiczenia w panelu ćwiczenia, widoczne przed lotem i w locie, z możliwością zwinięcia; najwyżej 5 punktów; teksty – [wiedza/komunikaty.md](wiedza/komunikaty.md); ćw. 10: „wymaga P8”. Zakres: etap 3.
+**Instrukcja na ekranie** (05.12.2026): krótkie zasady wykonania wybranego ćwiczenia w panelu ćwiczenia, widoczne przed lotem i w locie, z możliwością zwinięcia; najwyżej 5 punktów; pierwszy punkt „Start z H i dolot do punktu początkowego bez oceny; …”, ostatni z jawnym „bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s” (A4, A5); teksty – [wiedza/komunikaty.md](wiedza/komunikaty.md); ćw. 10: „wymaga P8”. Zakres: etap 3.
 
 ## f) Miary oceny (kryteria 1–6)
 
@@ -207,8 +209,8 @@ Zmiany wobec formatu 3 (`src/sim/core/flightLog.js`; nazwy pól – propozycja):
 | Etap | Zakres | Model | Zmienia rewizję |
 |---|---|---|---|
 | 0 | Wiedza i decyzje (bez kodu) | Sonnet | nie |
-| 1 | Rdzeń: format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; Z-6 i Z-7 | **Opus** | **tak (jedyny)** |
-| 2 | Scena i lista „Obszar” | Sonnet | nie |
+| 1 | Rdzeń: format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; Z-6 (Z-7 – po etapie 2) | **Opus** | **tak (jedyny)** |
+| 2 | Scena i lista „Obszar” (odkrycie obszaru); P17-2 i Z-7 | Sonnet | nie |
 | 3 | Lista „Ćwiczenie”, dane ćwiczeń, opis, pole uwag | Sonnet | nie |
 | 4 | Tor zadany i miary oceny (na żywo i z odtworzenia) | **Opus** | nie |
 | 5 | Przeloty wzorcowe (autopilot toru ciągłego, scenariusze 1–9) | **Opus** | nie |
@@ -218,7 +220,7 @@ Zmiany wobec formatu 3 (`src/sim/core/flightLog.js`; nazwy pól – propozycja):
 ### Etap 0 – wiedza i decyzje (Sonnet)
 - Odpowiedzi Wojtka na pytania z §k → [wiedza/decyzje.md](wiedza/decyzje.md) (zrobione 05.12.2026; także 17–24).
 - [wiedza/cwiczenia-sts01.md](wiedza/cwiczenia-sts01.md) – 10 manewrów i 6 kryteriów z docx (dosłownie, źródło i data), układ pachołków z pomiaru (gdy będzie), stan „ILUSTRACYJNE / zmierzone”.
-- [wiedza/przepisy.md](wiedza/przepisy.md) – STS-01: < 5 m/s i 120 m (wpisane 05.12.2026, do potwierdzenia w EUR-Lex).
+- [wiedza/przepisy.md](wiedza/przepisy.md) – STS-01: < 5 m/s i 120 m (wpisane 05.12.2026; sprawdzone w tekście przepisu 05.12.2026).
 - [wiedza/komunikaty.md](wiedza/komunikaty.md) – teksty interfejsu (etykiety list, napis źródła, komunikat odrzucenia formatu 3 i niezgodnej sumy pachołków) jako tłumaczenia robocze.
 - [architektura-fizyki.md](architektura-fizyki.md) §9 – pozycja P17.
 - Zrobione, gdy: akceptacja Wojtka.
@@ -228,15 +230,17 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 - `flightLog.js`: format 4 (§g) – `exerciseId`, `wariant`, `ocena` (`null` na starcie, obiekt z wersją miar dopisywany przy końcu sesji), `przeszkodySha256`, `'scenariusz'` w `CONTROLLERS`, `MSG_FORMAT_3`; `loop.js`: nowe opcje i pola nagłówka, **`onStep` w `replay()`** (tylko odczyt stanu, bez wpływu na skróty), wpis oceny przy `finish()`; `terrain.js`: kształt `pacholek` w `testAreaBoxes`.
 - **SHA-256 pliku obiektów dla obu obszarów** (decyzja 4): `szkoleniowy-pacholki.json` i `test-1x1-przeszkody.json` – import `?raw`, suma w `meta.przeszkodySha256`, sprawdzenie przy odtwarzaniu; **`.gitattributes`** z `eol=lf` dla plików obszarów (`src/areas/*.json`) – przed policzeniem sum zapisanych w testach.
 - `src/areas/szkoleniowy.json`, `src/areas/szkoleniowy-pacholki.json` (§d – parametry układu ILUSTRACYJNE, decyzja 2); `loader.js` – `AREAS`, import `?raw`, SHA-256; `areaSelect.js` – wspólna funkcja świata kolizji dla obszaru z plikiem przeszkód (dispatch do `terrain.js`), porównanie sum.
-- `app.js`: przekazanie `world` i `przeszkodySha256` dla obszaru szkoleniowego (jak dla obszaru 1); lista „Obszar” – nowa pozycja (obraz pachołków – etap 2; do tego czasu kolizje bez obrazu tylko w testach – albo pozycja ukryta do etapu 2, rekomendacja: ukryta, `IN_PREPARATION`).
+- `app.js`: przekazanie `world` i `przeszkodySha256` (suma gotowa przed pierwszą sesją, także w obszarze testowym); obszar szkoleniowy **całkiem ukryty do etapu 2** (decyzja B2 z 05.12.2026): brak na liście „Obszar”, `?obszar=szkoleniowy` i zapis w localStorage ignorowane – osobny mechanizm `HIDDEN_AREAS`, nie `IN_PREPARATION`.
 - Testy: format 4 i odrzucenie formatu 3; suma pliku obiektów w nagłówku w obszarze testowym i szkoleniowym, niezgodność → odrzucenie; `ocena` – `null` w nagłówku na starcie, obiekt po `finish()`, bez wpływu na skróty; kolizja z pachołkiem (rozbicie, `lot.rozbicie` z id pachołka); przelot nad pachołkiem bez kontaktu; zapis → odtworzenie bit w bit w obszarze szkoleniowym; niezgodna suma pachołków → odrzucenie; dispatch świata – ta sama funkcja w aplikacji i w `replay-file`; obszar testowy – loty bez rozbicia jak przed zmianą (porównanie stanu, nie skrótu dziennika – nowy format); `onStep` nie zmienia skrótów.
-- Po commicie: **Z-6** (nowy wzorzec formatu 4, obszar testowy – jak 28.11.2026) i **Z-7** (nowy, ILUSTRACYJNA nazwa – wzorzec z obszaru szkoleniowego: Chrome = Node dla świata z zewnątrz; plik `test/fixtures/dziennik-chrome-szkolenie.json`, test jak `chrome-log` + sprawdzenie sumy pachołków). Zmiana rozstawu pachołków później → tylko ponowne Z-7.
-- Test ręczny: P17-1 (wybór obszaru – po etapie 2), P17-2 (uderzenie w pachołek – rozbicie, komunikat), Z-6, Z-7.
+- Po commicie: **Z-6** (nowy wzorzec formatu 4, obszar testowy – jak 28.11.2026). **Z-7** (wzorzec z obszaru szkoleniowego: Chrome = Node dla świata z zewnątrz; plik `test/fixtures/dziennik-chrome-szkolenie.json`, test `test/chrome-log-szkolenie.test.js` – pomijany, dopóki brak pliku) – **po etapie 2** (obszar ukryty do tego czasu; decyzja B2). Zmiana rozstawu pachołków później → tylko ponowne Z-7.
+- Test ręczny w etapie 1: tylko **Z-6**. P17-1 (wybór obszaru), P17-2 (uderzenie w pachołek – rozbicie, komunikat) i Z-7 – po etapie 2.
+- **Stan 05.12.2026: zrobione** (bez Z-6 – nagrywa Wojtek w Chrome).
 
 ### Etap 2 – scena i lista „Obszar” (Sonnet)
 - `scene.js`: `buildObstacles(scene, przeszkody)` – plik przeszkód danego obszaru zamiast importu na stałe; pachołek (stożek, pasy, podstawa); obszar testowy – obraz bit w bit jak dziś (test liczby i położeń brył).
 - Lista „Obszar” – „Obszar szkoleniowy (pachołki)”; napis źródła z opisu; widok z pozycji kursanta przy H twarzą na północ – sprawdzić kamery (`cameras.js`), czy potrzebna zmiana.
-- Test ręczny P17-3: obszar na liście, pachołki w miejscach z §d (konsola `__sim.model.pos` przy przelocie nad K1…K6), H poza kwadratem.
+- Odkrycie obszaru: usunięcie `szkoleniowy` z `HIDDEN_AREAS` (bez zmian w `SIM_PATHS`).
+- Test ręczny P17-3: obszar na liście, pachołki w miejscach z §d (konsola `__sim.model.pos` przy przelocie nad K1…K6), H poza kwadratem; **P17-2** (uderzenie w pachołek – rozbicie, komunikat, `obiekt` w `lot.rozbicie`) i **Z-7** (przeniesione z etapu 1, decyzja B2).
 
 ### Etap 3 – lista „Ćwiczenie” (Sonnet)
 - `src/training/cwiczenia.json` – 10 ćwiczeń z §e; `index.html` + `app.js` – lista „Ćwiczenie” (tylko w obszarze szkoleniowym; „Lot swobodny”), **panel ćwiczenia na ekranie symulatora**: opis, „pozwala na opanowanie”, kryteria, wybór wariantu, pole uwag, przełącznik nakładki, przycisk przelotu wzorcowego (działanie – etapy 5 i 6), schemat trasy ćw. 9; zmiana tylko na ziemi, nowa sesja. Przeniesienie do panelu instruktora – P13.
@@ -274,7 +278,7 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 | R3 | Autopilot toru ciągłego nie zmieści się w progach na łukach (dynamika modelu) | progi ILUSTRACYJNE, prędkość przelotu wzorcowego niska; Opus w etapie 5 |
 | R4 | Rozstaw zmierzony w terenie różny od propozycji → zmiana torów i progów | dane wprost w pliku, tory w odniesieniu do id pachołków (nie współrzędnych); tylko ponowne Z-7 |
 | R5 | Końce linii plików obiektów (git) zmienią SHA | `.gitattributes` `eol=lf` dla plików obszarów (decyzja 4 z 01.12.2026, etap 1) |
-| R6 | Brzmienie STS-01 niepotwierdzone w EUR-Lex | oznaczenie statusu w przepisy.md; potwierdzić przed zamknięciem P17 |
+| R6 | ~~Brzmienie STS-01 niepotwierdzone w EUR-Lex~~ – **zamknięte 05.12.2026** | sprawdzone w tekście przepisu (EUR-Lex, wersja skonsolidowana 01.05.2025, polska) – [wiedza/przepisy.md](wiedza/przepisy.md) |
 
 ## k) Pytania do Wojtka
 
@@ -311,6 +315,7 @@ Pełne brzmienie decyzji – [wiedza/decyzje.md](wiedza/decyzje.md).
 
 ### Do potwierdzenia
 
-- Ćw. 5: kolejność pętli (najpierw bliższa) – ILUSTRACYJNE.
-- Ćw. 1: zatrzymania w narożnikach (zapis planu; docx wymienia „zatrzymania” bez miejsca).
-- Ćw. 2: obrót w narożniku na zawisie czy w ruchu.
+Brak – rozstrzygnięte 05.12.2026 (decyzje A1–A3, [wiedza/decyzje.md](wiedza/decyzje.md), „05.12.2026 – P17 etap 1”):
+- Ćw. 5: najpierw bliższa pętla.
+- Ćw. 1: krótkie zatrzymanie w każdym narożniku.
+- Ćw. 2 i 3: obrót w narożniku na zawisie; w ćw. 3 wznoszenie / zniżanie po obrocie.

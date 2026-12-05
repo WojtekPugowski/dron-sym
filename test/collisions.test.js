@@ -372,7 +372,7 @@ describe('przeszkody obszaru testowego – scena i model z jednego pliku', () =>
 // odtwarzały się z kolizjami bit w bit w commicie b4b4c2f (P5 etap 4A) – porównania usunięte w 4B (format 3 odrzuca format 2;
 // opis: test/fixtures/README.md).
 
-describe('dziennik formatu 3 z rozbiciem: zapis → odtworzenie (teren syntetyczny)', () => {
+describe('dziennik formatu 4 z rozbiciem: zapis → odtworzenie (teren syntetyczny)', () => {
   const SHA = { nmt: 'a'.repeat(64), obstacles: 'b'.repeat(64) }; // sumy zastępcze (teren syntetyczny bez plików)
   // sesja: start w punkcie startu, wznoszenie, zmiana kontrolera w locie, lot na zachód w budynek (x −40 … −34)
   const record = (seed) => {
@@ -390,7 +390,7 @@ describe('dziennik formatu 3 z rozbiciem: zapis → odtworzenie (teren syntetycz
 
   it('nagłówek i koniec: areaSha256, collision, controller; end.przyczyna = rozbicie, zgodna z lot.rozbicie', () => {
     const log = record(21);
-    expect(log.format).toBe(3);
+    expect(log.format).toBe(4);
     expect(log.meta.areaSha256).toEqual(SHA);
     expect(log.meta.collision).toEqual({ promienKuliM: 0.3843, progTerenuMs: 9 });
     expect(log.meta.controller).toBe('pilot-usb');
@@ -415,7 +415,11 @@ describe('dziennik formatu 3 z rozbiciem: zapis → odtworzenie (teren syntetycz
     expect(r.loop.log.events).toEqual(log.events);
     expect(r.loop.log.settings).toEqual(log.settings);
     expect(r.loop.log.meta.areaSha256).toEqual(SHA);
-    expect(r.loop.model.crash).toEqual(log.events.find((e) => e.type === 'lot.rozbicie').data);
+    // format 4: identyfikator obiektu tylko w danych zdarzenia (poza model.crash)
+    const { obiekt, ...crash } = log.events.find((e) => e.type === 'lot.rozbicie').data;
+    expect(typeof obiekt).toBe('string');
+    expect(r.loop.model.crash).toEqual(crash);
+    expect(r.loop.model.crash.obiekt).toBeUndefined();
   });
 
   it('inne parametry kolizji w dzienniku – ostrzeżenie przy odtworzeniu (nie błąd)', () => {

@@ -1,3 +1,6 @@
+// P17 etap 1 (05.12.2026): dziennik format 4 – suma SHA-256 pliku obiektów obszaru (meta.przeszkodySha256; liczona przed
+// pierwszą sesją, także w obszarze testowym), świat kolizji ze wspólnej funkcji areaCollisionWorld (areaSelect.js).
+// Obszar szkoleniowy – ukryty do P17 etapu 2 (HIDDEN_AREAS).
 // P5 (28.11.2026): scenariusze lotu z konsoli (__sim.scenariusz – src/scenarios/, poza SIM_PATHS): w trakcie scenariusza
 // drążki i przełącznik z urządzeń pomijane (wejście z autopilotu scenariusza), gimbal, zoom i kamery – działają.
 // P5 etap 4B: obszar 1 odblokowany (kolizje), komunikat o rozbiciu (src/sim/crashNotice.js), dziennik format 3 – rodzaj
@@ -25,9 +28,9 @@ import {
 import { FlightSession, sessionStartOptions, CONTROLLER_OF_SOURCE } from './session.js';
 import { handleSimKey, fPositionButtons, createSimActions } from './keys.js';
 import { createWorld } from './scene.js';
-import { AREAS } from '../areas/loader.js';
+import { AREAS, objectFilesSha256 } from '../areas/loader.js';
 import {
-  TEST_AREA_ID, areaOptions, areaLabel, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing, collisionWorldOf,
+  TEST_AREA_ID, areaOptions, areaLabel, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing, areaCollisionWorld,
 } from './areaSelect.js';
 import { createTerrainConsole } from './terrainConsole.js';
 import { crashMessage } from './crashNotice.js';
@@ -107,7 +110,8 @@ let scenario = null;
 let scenarioStarting = false; // nowa sesja na start scenariusza – bez przerywania go
 /**
  * Nowa sesja; poprzednia (jeśli trwa) zamykana z przyczyną `przyczyna` (END_REASONS: 'reset' – przycisk,
- * 'zmiana-ustawien' – profil, kategoria, obszar). Format 3: rodzaj kontrolera i sumy SHA-256 siatek obszaru w nagłówku.
+ * 'zmiana-ustawien' – profil, kategoria, obszar). Format 3: rodzaj kontrolera i sumy SHA-256 siatek obszaru w nagłówku;
+ * format 4: suma SHA-256 pliku obiektów obszaru (null – obszar bez pliku obiektów).
  */
 function startSession(przyczyna = 'reset') {
   if (scenario && !scenarioStarting) abortScenario(przyczyna === 'reset' ? 'Reset' : 'zmiana ćwiczenia (profil, kategoria albo obszar)');
@@ -123,20 +127,21 @@ function startSession(przyczyna = 'reset') {
       params: settings.params[profileId],
       world: collisionWorld(),
       areaSha256: areaData ? areaData.sha256 : null,
+      przeszkodySha256: OBJECT_SHA256[areaId] ?? null,
       controller: CONTROLLER_OF_SOURCE[sourceName],
     }),
     { savedAt: nowIso(), przyczyna },
   );
 }
 /**
- * Świat kolizji (P5 etap 4A): obszar testowy – domyślny w rdzeniu (null); obszar z danych – teren, wyrównanie pod
- * lądowiskiem, płaszczyzna za kwadratem i obiekty z NMPT − NMT (terrain.js), budowany raz na załadowane dane.
+ * Świat kolizji (P5 etap 4A, P17 etap 1): obszar testowy – domyślny w rdzeniu (null); obszar z danych – teren, wyrównanie
+ * pod lądowiskiem, płaszczyzna za kwadratem i obiekty z NMPT − NMT; obszar szkoleniowy – pachołki z pliku obiektów.
+ * Wspólna funkcja areaCollisionWorld (ta sama co przy odtwarzaniu w Node), budowana raz na obszar i dane.
  */
 let collisionCache = null;
 function collisionWorld() {
-  if (!areaData) return null;
-  if (collisionCache?.data !== areaData) {
-    collisionCache = { data: areaData, world: collisionWorldOf(areaData) }; // ta sama funkcja co przy odtwarzaniu w Node
+  if (collisionCache?.areaId !== areaId || collisionCache?.data !== areaData) {
+    collisionCache = { areaId, data: areaData, world: areaCollisionWorld(areaId, areaData) };
   }
   return collisionCache.world;
 }
@@ -196,6 +201,8 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// Sumy SHA-256 plików obiektów obszarów (format 4) – gotowe przed pierwszą sesją (także obszar testowy).
+const OBJECT_SHA256 = await objectFilesSha256();
 const initialArea = resolveInitialArea({ search: location.search, stored: settings.area });
 for (const w of initialArea.warnings) console.warn(w);
 let areaData = null;

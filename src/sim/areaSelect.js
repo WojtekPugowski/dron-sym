@@ -1,8 +1,11 @@
 // Wybór obszaru ćwiczeń (P5 etap 3B): lista „Obszar”, pierwszeństwo źródeł wyboru, napis źródła danych, komunikaty,
 // ładowanie z powrotem do obszaru testowego. Bez DOM i bez three – logika testowana w Node (test/area-select.test.js);
 // app.js tylko podłącza ją do interfejsu. Poza SIM_PATHS (nie wpływa na model lotu): do sesji trafia wyłącznie `areaId`.
-import { AREAS, loadAreaData } from '../areas/loader.js';
-import { createTerrain, createAreaCollisionWorld } from './terrain.js';
+// P17 etap 1: obszar szkoleniowy ukryty do etapu 2 (HIDDEN_AREAS); świat kolizji obszaru – areaCollisionWorld (jedna
+// funkcja dla aplikacji i Node, tylko wybór funkcji z terrain.js – bez geometrii tutaj); zgodność sumy pliku obiektów
+// przy odtwarzaniu – objectShaMismatch (format dziennika 4).
+import { AREAS, OBJECT_FILES, hasObjectFile, loadAreaData } from '../areas/loader.js';
+import { createTerrain, createAreaCollisionWorld, trainingAreaWorld } from './terrain.js';
 
 /** Obszar domyślny (scena testowa 1×1 km z 1.0.0). Zgodny z DEFAULT_AREA w session.js. */
 export const TEST_AREA_ID = 'test-1x1';
@@ -13,19 +16,31 @@ export const TEST_AREA_ID = 'test-1x1';
  */
 export const IN_PREPARATION = new Set();
 
+/**
+ * Obszary całkiem ukryte w interfejsie (P17 etap 1, decyzja z 05.12.2026): brak na liście „Obszar”, parametr adresu
+ * ?obszar=… i zapis w localStorage – ignorowane (jak nieznany obszar), wybór – bez zmiany. Osobny mechanizm, nie
+ * IN_PREPARATION. Obszar szkoleniowy – do P17 etapu 2 (scena z pachołkami); kolizje i odtworzenie działają w Node.
+ */
+export const HIDDEN_AREAS = new Set(['szkoleniowy']);
+export const isHidden = (id) => HIDDEN_AREAS.has(id);
+
 /** Teksty interfejsu – tłumaczenia robocze, katalog: docs/wiedza/komunikaty.md. */
 export const MARK_IN_PREPARATION = 'w przygotowaniu';
 export const msgLoading = (label) => `Ładowanie obszaru: ${label}…`;
 
 /** Nazwy na liście „Obszar” (polskie, bez nazw producenta). */
-export const AREA_LABELS = { [TEST_AREA_ID]: 'Obszar testowy', przybyslawice: 'Przybysławice (obszar 1)' };
+export const AREA_LABELS = {
+  [TEST_AREA_ID]: 'Obszar testowy',
+  przybyslawice: 'Przybysławice (obszar 1)',
+  szkoleniowy: 'Obszar szkoleniowy (pachołki)', // komunikaty.md, „P17 – teksty interfejsu” (tłumaczenie robocze)
+};
 
 export const areaLabel = (id, areas = AREAS) => AREA_LABELS[id] ?? areas[id]?.namePl ?? id;
 export const isInPreparation = (id) => IN_PREPARATION.has(id);
 
-/** Pozycje listy „Obszar”: obszar testowy pierwszy, potem obszary z danych (z oznaczeniem, gdy w IN_PREPARATION). */
+/** Pozycje listy „Obszar”: obszar testowy pierwszy, potem obszary z danych (z oznaczeniem, gdy w IN_PREPARATION); bez ukrytych. */
 export function areaOptions(areas = AREAS) {
-  const ids = Object.keys(areas).sort((a, b) => (a === TEST_AREA_ID ? -1 : b === TEST_AREA_ID ? 1 : 0));
+  const ids = Object.keys(areas).filter((id) => !isHidden(id)).sort((a, b) => (a === TEST_AREA_ID ? -1 : b === TEST_AREA_ID ? 1 : 0));
   return ids.map((id) => ({
     id,
     inPreparation: isInPreparation(id),
@@ -44,12 +59,12 @@ export function sourceNotice(area) {
 /**
  * Obszar na starcie strony. Kolejność: (1) parametr adresu ?obszar=… – skrót dla dewelopera, ma pierwszeństwo nad
  * zapisem w localStorage (ustawia listę na to ładowanie; sam NIE zmienia zapisu); (2) zapis w localStorage;
- * (3) obszar testowy. Nieznany identyfikator – ostrzeżenie w konsoli i następne źródło.
+ * (3) obszar testowy. Nieznany albo ukryty (HIDDEN_AREAS) identyfikator – ostrzeżenie w konsoli i następne źródło.
  * @returns {{ id: string, from: 'adres'|'zapis'|'domyślny', warnings: string[] }}
  */
 export function resolveInitialArea({ search = '', stored = null, areas = AREAS } = {}) {
   const warnings = [];
-  const known = Object.keys(areas);
+  const known = Object.keys(areas).filter((id) => !isHidden(id));
   const fromUrl = new URLSearchParams(search).get('obszar');
   if (fromUrl !== null) {
     if (known.includes(fromUrl)) return { id: fromUrl, from: 'adres', warnings };
@@ -82,6 +97,7 @@ export async function selectArea({ requestedId, currentId, canChange, load = loa
   if (!canChange) return stay('w-locie');
   const area = areas[requestedId];
   if (!area) return stay('nieznany');
+  if (isHidden(requestedId)) return stay('ukryty');
   if (!area.layers || area.layers.length === 0) return { changed: true, id: requestedId, data: null, error: null, message: null };
   try {
     return { changed: true, id: requestedId, data: await load(area), error: null, message: null };
@@ -98,6 +114,43 @@ export async function selectArea({ requestedId, currentId, canChange, load = loa
 export function collisionWorldOf(data) {
   const t = createTerrain({ layer: data.layers.nmt, nmt: data.nmt, obstacles: data.obstacles, obstaclesLayer: data.layers.obstacles });
   return createAreaCollisionWorld(t, data.area.takeoffPoints[0]);
+}
+
+/**
+ * Świat kolizji obszaru – JEDNA funkcja dla aplikacji (app.js) i Node (odtworzenie, testy); tylko wybór funkcji z terrain.js
+ * (bez obliczeń geometrii tutaj): obszar z danych (warstwy NMT / NMPT) – collisionWorldOf(data); obszar szkoleniowy –
+ * trainingAreaWorld z pliku pachołków (OBJECT_FILES, ten sam tekst co suma SHA-256); obszar testowy – null (świat
+ * domyślny rdzenia, collisionWorldFor w loop.js).
+ * @param {string} areaId
+ * @param {object|null} [data] – wynik loadAreaData (tylko obszar z danych)
+ * @param {Record<string, object>} [objectFiles] – pliki obiektów (domyślnie OBJECT_FILES; w testach – inne dane)
+ */
+export function areaCollisionWorld(areaId, data = null, objectFiles = OBJECT_FILES) {
+  const area = AREAS[areaId];
+  if (!area) throw new Error(`Nieznany obszar: „${areaId}”`);
+  if (area.layers && area.layers.length > 0) {
+    if (!data) throw new Error(`Obszar „${areaId}”: świat kolizji wymaga wczytanych danych (loadAreaData)`);
+    return collisionWorldOf(data);
+  }
+  if (areaId === TEST_AREA_ID) return null;
+  if (areaId === 'szkoleniowy') return trainingAreaWorld(objectFiles[areaId].data);
+  throw new Error(`Obszar „${areaId}”: brak funkcji świata kolizji`);
+}
+
+/** Komunikat przy niezgodnej sumie pliku obiektów (docs/wiedza/komunikaty.md, P17 – tłumaczenie robocze). */
+export const msgObjectShaMismatch = (logSha, fileSha) =>
+  `Niezgodna suma SHA-256 pliku obiektów obszaru: dziennik podaje ${logSha ?? 'brak'}, plik ma ${fileSha ?? 'brak'}. Dziennika nie można odtworzyć na tych danych.`;
+
+/**
+ * Zgodność pliku obiektów przy odtwarzaniu (format dziennika 4): `meta.przeszkodySha256` wobec sumy pliku obiektów
+ * obszaru (objectFileSha256 z loader.js – liczy wywołujący, replay() zostaje synchroniczne). Obszar z plikiem obiektów:
+ * suma musi być w dzienniku i równa sumie pliku (brak w dzienniku = odrzucenie); obszar bez pliku: w dzienniku null.
+ * Zwraca null (zgodne) albo komunikat odrzucenia.
+ */
+export function objectShaMismatch(areaId, logSha, fileSha) {
+  const expected = hasObjectFile(areaId) ? fileSha : null;
+  if (hasObjectFile(areaId) && !fileSha) throw new Error(`Obszar „${areaId}”: brak sumy pliku obiektów do porównania`);
+  return logSha === expected ? null : msgObjectShaMismatch(logSha, expected);
 }
 
 /**

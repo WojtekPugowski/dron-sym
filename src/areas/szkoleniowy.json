@@ -1,0 +1,16 @@
+{
+  "schemat": 1,
+  "id": "szkoleniowy",
+  "namePl": "Obszar szkoleniowy (pachołki)",
+  "status": "ilustracyjny",
+  "opis": "Obszar szkoleniowy P17 (docs/plan-szkolenie.md §d): płaski teren 1×1 km bez danych GUGiK, bez drzew, budynku i masztu (decyzja z 05.12.2026, pyt. 12); obszar lotu wyznaczają pachołki K1–K6 z pliku przeszkodyPlik. Do P17 etapu 2 ukryty (brak na liście „Obszar”; decyzja z 05.12.2026).",
+  "anchor": null,
+  "sizeM": { "x": 1000, "z": 1000 },
+  "napisZrodla": "Obszar szkoleniowy – bez danych GUGiK",
+  "napisZrodlaOpis": "docs/wiedza/komunikaty.md, „P17 – teksty interfejsu” (tłumaczenie robocze, 05.12.2026)",
+  "takeoffPoints": [{ "id": "start-1", "namePl": "Punkt startu H", "pos": { "x": 0, "z": 0 }, "status": "zweryfikowany" }],
+  "layers": [],
+  "obstacles": [],
+  "przeszkodyPlik": "src/areas/szkoleniowy-pacholki.json",
+  "przeszkodyOpis": "Pachołki K1–K6 (parametry układu, kształt) – poza SIM_PATHS, chronione sumą SHA-256 w nagłówku dziennika (meta.przeszkodySha256, format 4); położenia liczy conePositions (src/sim/terrain.js)."
+}

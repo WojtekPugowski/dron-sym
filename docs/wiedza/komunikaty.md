@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 05.12.2026** (teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 05.12.2026** (teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -179,83 +179,83 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | pole tekstowe (z docx) | „Uwagi/spostrzeżenia instruktora” |
 | przycisk | „Pokaż przelot wzorcowy” |
 | import dziennika formatu 3 | „Dziennik w formacie 3 nie jest obsługiwany: od formatu 4 dziennik zapisuje ćwiczenie, ocenę i sumę kontrolną pliku obiektów. Nagraj lot ponownie.” |
-| odtworzenie – suma pliku obiektów niezgodna | „Niezgodna suma SHA-256 pliku obiektów obszaru: dziennik podaje {suma}, plik ma {suma}. Dziennika nie można odtworzyć na tych danych.” |
+| odtworzenie – suma pliku obiektów niezgodna | „Niezgodna suma SHA-256 pliku obiektów obszaru: dziennik podaje {suma}, plik ma {suma}. Dziennika nie można odtworzyć na tych danych.” – gdy sumy brak (dziennik bez sumy dla obszaru z plikiem obiektów), w miejscu {suma} słowo „brak” (05.12.2026, P17 etap 1; `src/sim/areaSelect.js` – `msgObjectShaMismatch`) |
 
 ## P17 – instrukcje ekranowe ćwiczeń
 
-W panelu ćwiczenia, widoczne przed lotem i w locie, zwijane (etap 3). Status wszystkich: **tłumaczenie robocze (Claude Code), do oceny Wojtka** (05.12.2026). Źródło: docx i decyzje. Progi i promienie – ILUSTRACYJNE. Do potwierdzenia: kolejność pętli w ćw. 5; obrót w ćw. 2. W ćw. 1 pominięto zatrzymania w narożnikach (do potwierdzenia).
+W panelu ćwiczenia, widoczne przed lotem i w locie, zwijane (etap 3). Status wszystkich: **tłumaczenie robocze (Claude Code), do oceny Wojtka** (05.12.2026; poprawione 05.12.2026 wg decyzji Wojtka z tego dnia – [decyzje.md](decyzje.md), „P17 etap 1”: zatrzymania w ćw. 1, obrót na zawisie w ćw. 2 i 3, kolejność pętli w ćw. 5, „bez obrotu (yaw)” w ćw. 6, pierwszy i ostatni punkt każdej instrukcji). Źródło: docx i decyzje. Najwyżej 5 punktów. Progi i promienie – ILUSTRACYJNE.
 
 ### Instrukcja – ćwiczenie 1
 
-- Początek toru: K1.
-- Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.
+- Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry); krótkie zatrzymanie w każdym narożniku.
 - Wysokość: stała, 2 m nad ziemią.
 - Dziób: stale w jednym kierunku, ustalonym na początku manewru.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 2
 
-- Początek toru: K1.
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.
 - Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).
 - Wysokość: stała, 2 m nad ziemią.
-- Dziób: zgodnie z kierunkiem lotu; obrót na zawisie czy w ruchu – do uzupełnienia.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+- Dziób: zgodnie z kierunkiem lotu; obrót w narożniku na zawisie.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 3
 
-- Początek toru: K1.
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.
 - Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry).
-- Wysokość: K1 – 2 m, K4 – 4 m, K3 – 2 m, K2 – 4 m; zmianę zacznij w narożniku, nową wysokość osiągnij w następnym.
-- Dziób: zgodnie z kierunkiem lotu, zmiana kursu w narożniku.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+- Wysokość: K1 – 2 m, K4 – 4 m, K3 – 2 m, K2 – 4 m; w narożniku najpierw obrót, potem wznoszenie albo zniżanie; nową wysokość osiągnij w następnym narożniku.
+- Dziób: zgodnie z kierunkiem lotu; obrót w narożniku na zawisie.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 4
 
-- Początek toru: K1 (środek łuku).
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: K1 (środek łuku).
 - Tor: K1→K4→K3→K2→K1 (przeciwnie do ruchu wskazówek zegara, patrząc z góry); narożniki łukiem wewnętrznym o promieniu 5 m.
 - Wysokość: 2 m albo (wariant) K1 – 2 m, K4 – 4 m, K3 – 2 m, K2 – 4 m, liczone w środku łuku.
 - Dziób: zgodnie z kierunkiem lotu.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 5
 
-- Początek toru: środek ósemki.
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: środek ósemki.
 - Tor: ósemka wokół K5 i K6, promień 5 m; najpierw bliższa pętla zgodnie z ruchem wskazówek zegara, potem dalsza przeciwnie.
 - Wysokość: 2 m nad ziemią.
 - Dziób: wariant I – dron tyłem, wariant II – przodem do pilota; bez obracania.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 6
 
-- Początek toru: punkt okręgu najbliższy pilotowi.
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: punkt okręgu najbliższy pilotowi.
 - Tor: okrąg wokół K5, promień 4 m; najpierw przeciwnie do ruchu wskazówek zegara, po zatrzymaniu – zgodnie.
 - Wysokość: 2 m nad ziemią.
-- Dziób: stale od pilota, bez odchylenia (yaw); okrąg pochyleniem (pitch) i przechyleniem (roll).
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny.
+- Dziób: stale od pilota, bez obrotu (yaw); okrąg pochyleniem (pitch) i przechyleniem (roll).
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny. Bezpieczeństwo: bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 7
 
-- Początek toru: punkt okręgu najbliższy pilotowi.
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: punkt okręgu najbliższy pilotowi.
 - Tor: okrąg wokół K5, promień 4 m; najpierw przeciwnie do ruchu wskazówek zegara, po zatrzymaniu – zgodnie.
 - Wysokość: 2 m nad ziemią.
 - Dziób: stale na pachołek K5.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Nawrót bez oceny. Bezpieczeństwo: bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 8
 
-- Początek toru: punkt styczności okręgów (środek kwadratu).
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: punkt styczności okręgów (środek kwadratu).
 - Tor: okrąg wokół K5, bez zatrzymania okrąg wokół K6 (promień 5 m); najpierw K5 przeciwnie do ruchu wskazówek zegara, K6 zgodnie; po zatrzymaniu – kierunki odwrotne.
 - Wysokość: 2 m nad ziemią.
 - Dziób: na pachołek, wokół którego lecisz; obrót w locie w punkcie styczności.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Bez oceny: kurs 3 m przed i za punktem styczności, nawrót.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo. Bez oceny: kurs 3 m przed i za punktem styczności, nawrót. Bezpieczeństwo: bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 9
 
-- Początek toru: K1.
+- Start z H i dolot do punktu początkowego bez oceny; początek toru: K1.
 - Tor: K1→K5→K2→K3→K6→K4; przelot 1 z linią na ziemi, przelot 2 bez linii, według schematu (użycie nakładki w przelocie 2 zapisuje się w ocenie).
 - Wysokość: 2 m nad ziemią.
 - Dziób: zgodnie z kierunkiem lotu.
-- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo.
+- Oceniane: wysokość (±1 m), tor (±1 m), kurs (±10°), płynność, świadomość przestrzenna, bezpieczeństwo – bez uderzeń, w obrysie K1–K4; w kategorii szczególnej prędkość < 5 m/s.
 
 ### Instrukcja – ćwiczenie 10
 
