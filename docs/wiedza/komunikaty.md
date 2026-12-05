@@ -189,6 +189,7 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | ćw. 9, drugi przelot | „Przelot 2 – bez linii, według schematu” |
 | ćw. 9, rysunek | „Schemat trasy (widok z góry)” |
 | przełącznik | „Nakładka prowadząca” |
+| przełącznik pod listą „Obszar” (tylko obszar szkoleniowy) | „Podpisy pachołków” (05.12.2026; tłumaczenie robocze) |
 | pole tekstowe (z docx) | „Uwagi/spostrzeżenia instruktora” |
 | przycisk | „Pokaż przelot wzorcowy” |
 | import dziennika formatu 3 | „Dziennik w formacie 3 nie jest obsługiwany: od formatu 4 dziennik zapisuje ćwiczenie, ocenę i sumę kontrolną pliku obiektów. Nagraj lot ponownie.” |

@@ -50,6 +50,12 @@ export const CONE_LOOK = Object.freeze({
   segments: 20,
 });
 
+/** Podpisy pachołków K1–K6 (decyzje Wojtka z 05.12.2026) – wartości ILUSTRACYJNE, tylko obraz. */
+export const CONE_LABEL_LOOK = Object.freeze({
+  sizeM: 1.2, // bok kwadratowego napisu (litery to ok. połowa boku) – ILUSTRACYJNE
+  gapM: 0.2, // odstęp od wierzchołka pachołka do dolnej krawędzi napisu – ILUSTRACYJNE
+});
+
 function padTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -218,6 +224,25 @@ export function buildObstacles(scene, data) {
     add(c, 'tree');
   }
   return obstacles;
+}
+
+/**
+ * Podpisy pachołków: tekst = id z pliku, położenie z tych samych danych co bryły (trainingAreaObjects). Sprite jest
+ * zawsze zwrócony do kamery. Osobne obiekty sceny (nie część brył); plik bez pachołków – pusta lista.
+ * @param {THREE.Scene} scene
+ * @param {object} data – OBJECT_FILES[areaId].data (loader.js)
+ */
+export function buildConeLabels(scene, data) {
+  if (!data.pacholki) return [];
+  const L = CONE_LABEL_LOOK;
+  return trainingAreaObjects(data).obiekty.map((o) => {
+    const s = labelSprite(o.id);
+    s.name = `podpis-${o.id}`;
+    s.scale.set(L.sizeM, L.sizeM, 1);
+    s.position.set(o.x, o.y0 + o.ksztalt.wysokosc + L.gapM + L.sizeM / 2, o.z);
+    scene.add(s);
+    return s;
+  });
 }
 
 function buildHome(scene, { size = TERRAIN_SIZE } = {}) {
@@ -429,6 +454,7 @@ export function createWorld(renderer, areaData = null, objects = null) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   let obstacles = [];
+  let coneLabels = [];
   let home;
   let groundAt = () => 0;
   let areaInfo = null;
@@ -447,6 +473,7 @@ export function createWorld(renderer, areaData = null, objects = null) {
     if (!objects) throw new Error('Scena bez danych rastrowych wymaga pliku obiektów obszaru');
     buildTerrain(scene);
     obstacles = buildObstacles(scene, objects);
+    coneLabels = buildConeLabels(scene, objects);
     home = buildHome(scene);
   }
   const drone = buildDrone();
@@ -478,6 +505,11 @@ export function createWorld(renderer, areaData = null, objects = null) {
     }
   }
 
+  /** Pokazuje albo ukrywa podpisy pachołków – tylko obraz. */
+  function setConeLabels(visible) {
+    for (const s of coneLabels) s.visible = visible;
+  }
+
   /** Zwalnia pamięć GPU sceny (geometrie, materiały, tekstury, światła) – przy zmianie obszaru (P5 etap 3B). */
   function dispose() {
     scene.traverse((o) => {
@@ -490,5 +522,5 @@ export function createWorld(renderer, areaData = null, objects = null) {
     });
   }
 
-  return { scene, drone, obstacles, home, updateDrone, dispose, area: areaInfo };
+  return { scene, drone, obstacles, coneLabels, setConeLabels, home, updateDrone, dispose, area: areaInfo };
 }

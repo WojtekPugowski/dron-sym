@@ -513,6 +513,8 @@ Konsola Chrome (**Cmd+Opt+J**) – ocena w dzienniku (po resecie albo rozbiciu; 
 ((o) => o && ({ wersja: o.wersja, tor: o.miary?.tor, koniec: o.miary?.koniec, zatrzymania: o.miary?.calosc.zatrzymania, ocenaInstruktora: o.ocenaInstruktora, uwagi: o.uwagiInstruktora }))(JSON.parse(__sim.logJson(0)).meta.exercise.ocena)
 ```
 
+Pachołki w scenie są podpisane K1–K6 (przełącznik „Podpisy pachołków” w zakładce „Ustawienia”, domyślnie włączony – P17-8 niżej).
+
 **P17-5**
 
 | Krok | Co zrobić | Oczekiwany wynik |
@@ -544,13 +546,24 @@ DZIENNIK=~/lot-p17-5-cw1.json npx vitest run test/replay-file.test.js --reporter
 
 Przy innej wersji miar albo innej sumie `cwiczenia.json` niż w dzienniku test wypisze ostrzeżenie zamiast błędu; przy tej samej – różnica miar to błąd.
 
+## P17 – podpisy pachołków K1–K6 (05.12.2026)
+
+**Stan na 05.12.2026: zrobione w kodzie, czeka na P17-8.** Tylko obraz i interfejs; model bez zmian (rewizja `6b8c16b`). Testy w Node nie renderują strony – czytelność, układ panelu, fokus i zapamiętanie wyboru sprawdza tylko ten test. Uruchomienie jak w „P17 etap 4”.
+
+| Krok | Co zrobić | Oczekiwany wynik |
+|---|---|---|
+| P17-8 (1) | Obszar szkoleniowy, zakładka „Ustawienia”. Kamery (**C**): „Pilot” i „Obserwator (mysz)”; w obserwatorze obróć widok myszą. | Przełącznik „Podpisy pachołków” pod listą „Obszar”, włączony. Nad każdym pachołkiem napis K1…K6 zwrócony do kamery, czytelny z obu kamer; K1 bliski lewy, K4 bliski prawy. |
+| P17-8 (2) | Wyłącz przełącznik, odśwież stronę; włącz, odśwież. | Podpisy znikają i wracają; wybór zapamiętany po odświeżeniu. |
+| P17-8 (3) | Źródło „klawiatura”. Start, w locie kliknij przełącznik dwa razy, potem od razu **W/S**, strzałki i spację. | Przełącznik działa w locie, lot trwa (bez resetu); klawisze sterują dronem, spacja nie przełącza podpisów. |
+| P17-8 (4) | Na ziemi: obszar testowy, potem znów szkoleniowy. | W testowym brak przełącznika i podpisów; po powrocie po jednym podpisie na pachołek, stan przełącznika zachowany. |
+
 ## Znane ograniczenia
 
 - **Uwagi instruktora (P17 etap 3):** są tylko w dzienniku w pamięci karty – odświeżenie strony kasuje dzienniki razem z uwagami (do P13). Zamknięcie karty zapisuje je do dziennika, który ginie razem ze stroną.
 - **„Nakładka prowadząca” i „Pokaż przelot wzorcowy” (P17 etap 3):** widoczne, nieaktywne – nakładka w etapie 6, przelot wzorcowy w etapie 5.
 - **Ocena ćwiczenia (P17 etap 4):** miary to wskazówka (decyduje instruktor); wszystkie liczby oceny – ILUSTRACYJNE (`src/training/cwiczenia.json`). Jedna próba na sesję – po przyziemieniu albo rozbiciu ocena stoi do resetu. Prędkość względem ziemi = prędkość pozioma; zatrzymanie = prędkość całkowita (z pionową) < 0,3 m/s; wolny przelot (< 0,3 m/s przez co najmniej 1 s) do 1 m od narożnika też zalicza zatrzymanie. Dzienniki z wersją miar 1 (przed poprawką) – przy odtworzeniu w Node ostrzeżenie zamiast porównania. Ocena instruktora i uwagi – tylko w dzienniku w pamięci karty (jak uwagi). Bez omówienia po locie (P14) i bez nakładki (etap 6; w ćw. 9 pole `nakladkaPrzelot2` = null). Tabela wyniku nie zaokrągla w dzienniku – zaokrągla tylko widok.
 
-- **Obszar szkoleniowy (P17 etap 2):** układ, wymiary pachołków, ich wygląd i kamery – ILUSTRACYJNE; bez podpisów K1–K6 (etap 6). Kolizja liczona z prostopadłościanem opisanym na pachołku – rozbicie może nastąpić tuż obok widocznego stożka.
+- **Obszar szkoleniowy (P17 etap 2):** układ, wymiary pachołków, ich wygląd i kamery – ILUSTRACYJNE; podpisy K1–K6 – od 05.12.2026, rozmiar i wysokość napisu ILUSTRACYJNE. Kolizja liczona z prostopadłościanem opisanym na pachołku – rozbicie może nastąpić tuż obok widocznego stożka.
 - **Czarna, postrzępiona krawędź lądowiska w obszarze testowym** – odłożona do P12 (decyzja Wojtka, 05.12.2026).
 - **Kontakt z łagodnym stokiem przy dużej prędkości poziomej (decyzja Wojtka, 28.11.2026):** bez rozbicia liczy się tylko składowa prędkości wzdłuż normalnej; z zawisu 1,5 m AGL (scenariusz P5-10a) pełną prędkością dron „wjeżdża” po stoku. Do P9 – warunek na prędkość poziomą (styczną) przy kontakcie z terenem ([architektura-fizyki.md](architektura-fizyki.md), P9).
 - **Scenariusze lotu (28.11.2026):** tylko z konsoli, tylko obszar 1 i profile z listy (`__sim.scenariusz.lista()`); skrót końcowy zgodny z Node tylko przy ziarnie 1, parametrach domyślnych, bez akcesoriów i **bez ruchu gimbala i zoomu**; rodzaj kontrolera w dzienniku – wybrane źródło wejścia (wartość `'scenariusz'` wymagałaby zmiany listy `CONTROLLERS` w `src/sim/core/flightLog.js` – pliku symulacji; nie zmieniono); wzmocnienia autopilota i wysokość przelotu 40 m – ILUSTRACYJNE. Po rozbiciu faza „2 s wychyleń drążków” (P5-9) woła model bezpośrednio – poza dziennikiem.
@@ -597,4 +610,5 @@ Przy innej wersji miar albo innej sumie `cwiczenia.json` niż w dzienniku test w
 | **P17 (etap 1)** | sekcja „P17 etap 1 – dziennik format 4” – **Z-6** (nowy wzorzec w formacie 4 w obszarze testowym; suma pliku przeszkód w nagłówku), opcjonalnie P17-0 (nieaktualny od etapu 2) i kontrola odrzucenia przy złej sumie pliku obiektów; **Z-6 – sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 1 zamknięty** |
 | **P17 (etap 3)** | sekcja „P17 etap 3 – lista „Ćwiczenie” i panel ćwiczenia” – **P17-4** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 3 zamknięty** |
 | **P17 (etap 2)** | sekcja „P17 etap 2 – obszar szkoleniowy w scenie” – **P17-1**, **P17-2**, **P17-3**, **Z-7** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 2 zamknięty** |
+| **P17 (podpisy pachołków)** | sekcja „P17 – podpisy pachołków K1–K6” – **P17-8** (podpisy i przełącznik) – **do sprawdzenia** |
 | **P17 (etap 4)** | sekcja „P17 etap 4 – tor zadany, miary oceny, wynik po locie” – **P17-5** (ćw. 1 i ćw. 7 ręcznie, wynik na ekranie, ocena instruktora, porównanie z odtworzeniem w Node; tor niepełny, rozbicie, lot swobodny) – **do sprawdzenia** |

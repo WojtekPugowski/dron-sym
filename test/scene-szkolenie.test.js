@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { createWorld, buildObstacles, CONE_LOOK } from '../src/sim/scene.js';
+import { createWorld, buildObstacles, CONE_LOOK, CONE_LABEL_LOOK } from '../src/sim/scene.js';
 import { CameraRig, configureCameras, DEFAULT_PILOT_POS, DEFAULT_OBSERVER } from '../src/sim/cameras.js';
 import { AREAS, OBJECT_FILES } from '../src/areas/loader.js';
 import { conePositions, testAreaBoxes, trainingAreaObjects, trainingAreaWorld } from '../src/sim/terrain.js';
@@ -96,6 +96,54 @@ describe('scena obszaru szkoleniowego – pachołki', () => {
     const data = { ...training, pacholki: training.pacholki.map((p) => (p.id === 'K1' ? { ...p, x: -9.5, z: -4 } : p)) };
     const [k1] = buildObstacles(new THREE.Scene(), data);
     expect([k1.mesh.position.x, k1.mesh.position.z]).toEqual([-9.5, -4]);
+  });
+});
+
+describe('podpisy pachołków K1–K6', () => {
+  const build = (data) => createWorld({ shadowMap: {} }, null, data);
+  const sprites = (w) => w.scene.children.filter((o) => o.name.startsWith('podpis-'));
+
+  it('6 podpisów z id z pliku (także jako tekst napisu), nad pachołkami z conePositions', () => {
+    const texts = [];
+    const stub = globalThis.document;
+    const recording = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (t) => texts.push(t) : () => {}), set: () => true });
+    globalThis.document = { createElement: () => ({ getContext: () => recording }) };
+    const w = build(training);
+    globalThis.document = stub;
+    const cones = conePositions(training);
+    const ids = ['K1', 'K2', 'K3', 'K4', 'K5', 'K6'];
+    expect(cones.map((c) => c.id)).toEqual(ids);
+    expect(texts.filter((t) => /^K\d$/.test(t))).toEqual(ids);
+    expect(sprites(w)).toEqual(w.coneLabels);
+    expect(w.coneLabels.map((s) => [s.name, s.isSprite, s.position.x, s.position.z]))
+      .toEqual(cones.map((c) => [`podpis-${c.id}`, true, c.x, c.z]));
+    for (const s of w.coneLabels) {
+      // dolna krawędź napisu nad wierzchołkiem pachołka
+      expect(s.position.y - CONE_LABEL_LOOK.sizeM / 2).toBeGreaterThan(training.pacholek.wysokosc);
+    }
+    w.dispose();
+  });
+
+  it('przełącznik ukrywa i pokazuje podpisy, bryły bez zmian', () => {
+    const w = build(training);
+    const before = rows(w.obstacles.map((o) => ({ ...o, mesh: o.mesh.children[0] })));
+    expect(w.coneLabels.every((s) => s.visible)).toBe(true);
+    w.setConeLabels(false);
+    expect(w.coneLabels.every((s) => !s.visible)).toBe(true);
+    expect(w.obstacles.every((o) => o.mesh.visible && o.mesh.children.every((m) => m.isMesh))).toBe(true);
+    w.setConeLabels(true);
+    expect(w.coneLabels.every((s) => s.visible)).toBe(true);
+    expect(rows(w.obstacles.map((o) => ({ ...o, mesh: o.mesh.children[0] })))).toEqual(before);
+    w.dispose();
+  });
+
+  it('przełączanie obszarów: w testowym brak podpisów, po powrocie znów dokładnie 6', () => {
+    build(training).dispose();
+    const test = build(OBJECT_FILES['test-1x1'].data);
+    expect(test.coneLabels).toEqual([]);
+    expect(sprites(test)).toEqual([]);
+    expect(() => test.setConeLabels(true)).not.toThrow();
+    expect(sprites(build(training))).toHaveLength(6);
   });
 });
 

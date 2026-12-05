@@ -550,6 +550,18 @@ Zastępują wcześniejsze wpisy i zapisy planu, jeśli są sprzeczne. Nowe liczb
 | 05.12.2026 | **Założenia etapu 4** zapisane wyżej jako „do akceptacji” – **przyjęte** (m.in. prędkość względem ziemi dla STS-01 = prędkość pozioma, koniec oceny przy pierwszym przyziemieniu po starcie). Teksty tabeli wyniku – do oceny Wojtka w teście P17-5. | Wojtek |
 | 05.12.2026 | **Realizacja poprawki (Claude Code):** `src/training/ocena.js` – zatrzymania w narożnikach sprawdzane w każdym kroku, w którym zatrzymanie trwa (nie tylko w chwili jego potwierdzenia); zatrzymania numerowane w chwili potwierdzenia, najmniejsza odległość aktualizowana tylko w trakcie zaliczonego zatrzymania. **Wersja miar 1 → 2** (`OCENA_WERSJA` w `src/training/cwiczenia.js`; dzienniki z wersją 1 – przy odtworzeniu ostrzeżenie zamiast błędu). Odczyt decyzji: „czas zatrzymania” = kroki, w których prędkość < 0,3 m/s trwa od co najmniej 1 s (pierwsza sekunda się nie liczy – ani do zaliczenia, ani do odległości); wolny przelot (< 0,3 m/s przez ≥ 1 s) obok narożnika do 1 m też jest zatrzymaniem (wynika z definicji z decyzji 2). Inne miejsca reagujące na zatrzymanie – sprawdzone, bez tego błędu: zawis w punkcie początkowym (pierwszy i kolejne przebiegi) jest sprawdzany w każdym kroku trwającego zatrzymania; wylot – w pierwszym kroku z prędkością ≥ progu. Bez zmian w SIM_PATHS (rewizja `6b8c16b`) i formacie dziennika (4). | Claude Code |
 
+## 05.12.2026 – P17: podpisy pachołków (decyzje Wojtka)
+
+Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nakładce etapu 6).
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 05.12.2026 | **1. Podpisy K1–K6** dodane teraz, przed testem P17-5. | Wojtek |
+| 05.12.2026 | **2. Na stałe, z przełącznikiem „Podpisy pachołków”** widocznym tylko w obszarze szkoleniowym, domyślnie włączonym; wybór zapamiętywany po odświeżeniu. | Wojtek |
+| 05.12.2026 | **3. Niezależne od nakładki prowadzącej** (etap 6, domyślnie wyłączona). | Wojtek |
+| 05.12.2026 | **4. Napis K1…K6 nad każdym pachołkiem,** zawsze zwrócony do kamery, czytelny z kamer „Pilot” i „Obserwator (mysz)”. | Wojtek |
+| 05.12.2026 | **Realizacja (Claude Code):** przełącznik pod listą „Obszar”, działa także w locie (bez nowej sesji i wpisu w dzienniku); rozmiar napisu 1,2 m i odstęp 0,2 m nad pachołkiem – ILUSTRACYJNE (`CONE_LABEL_LOOK`, `src/sim/scene.js`). | Claude Code (do akceptacji) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

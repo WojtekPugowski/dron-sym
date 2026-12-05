@@ -269,6 +269,14 @@ function configureRig() {
   configureCameras(rig, { view: world.area, kamery: AREAS[areaId].kamery, domElement: canvas });
 }
 configureRig();
+/** Podpisy pachołków: przełącznik tylko w obszarze szkoleniowym, domyślnie włączony; po każdej budowie sceny. */
+function renderConeLabels() {
+  const on = settings.coneLabels !== false;
+  $('cone-labels-wrap').hidden = areaId !== TRAINING_AREA_ID;
+  $('cone-labels').checked = on;
+  world.setConeLabels(on);
+}
+renderConeLabels();
 if (CAMERA_MODES.includes(settings.camera)) rig.mode = settings.camera;
 rig.setFov(PROFILES[profileId].fovDeg);
 const hud = new Hud($('hud'));
@@ -390,6 +398,13 @@ for (const a of areaOptions()) {
 }
 $('area').value = areaId;
 $('area').addEventListener('change', (e) => applyArea(e.target.value));
+// Podpisy pachołków – tylko obraz: także w locie, bez nowej sesji i bez wpisu w dzienniku.
+$('cone-labels').addEventListener('change', (e) => {
+  settings.coneLabels = e.target.checked;
+  save();
+  renderConeLabels();
+  e.target.blur(); // klawisze wracają do sterowania
+});
 
 for (const c of FLIGHT_CATEGORIES) {
   const o = document.createElement('option');
@@ -497,6 +512,7 @@ async function applyArea(requestedId) {
   }
   $('area').value = areaId;
   configureRig();
+  renderConeLabels();
   renderCamera(); // kamera obserwatora znika z obszaru testowego (jeśli była aktywna → pościgowa)
   startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
