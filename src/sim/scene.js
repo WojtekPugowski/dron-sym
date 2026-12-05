@@ -52,8 +52,9 @@ export const CONE_LOOK = Object.freeze({
 
 /** Podpisy pachołków K1–K6 (decyzje Wojtka z 05.12.2026) – wartości ILUSTRACYJNE, tylko obraz. */
 export const CONE_LABEL_LOOK = Object.freeze({
-  sizeM: 1.2, // bok kwadratowego napisu (litery to ok. połowa boku) – ILUSTRACYJNE
+  sizeM: 0.8, // bok kwadratowego napisu (litery to ok. połowa boku) – ILUSTRACYJNE
   gapM: 0.2, // odstęp od wierzchołka pachołka do dolnej krawędzi napisu – ILUSTRACYJNE
+  opacity: 0.6, // krycie napisu (tylko podpisy pachołków) – ILUSTRACYJNE
 });
 
 function padTexture() {
@@ -239,6 +240,7 @@ export function buildConeLabels(scene, data) {
     const s = labelSprite(o.id);
     s.name = `podpis-${o.id}`;
     s.scale.set(L.sizeM, L.sizeM, 1);
+    s.material.opacity = L.opacity; // materiał własny każdego napisu – litery kierunków bez zmian
     s.position.set(o.x, o.y0 + o.ksztalt.wysokosc + L.gapM + L.sizeM / 2, o.z);
     scene.add(s);
     return s;

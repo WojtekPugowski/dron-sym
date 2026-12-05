@@ -124,6 +124,17 @@ describe('podpisy pachołków K1–K6', () => {
     w.dispose();
   });
 
+  it('napisy K: bok 0,8 m i krycie 0,6; litery kierunków bez zmian (bok 8 m, pełne krycie)', () => {
+    expect([CONE_LABEL_LOOK.sizeM, CONE_LABEL_LOOK.opacity]).toEqual([0.8, 0.6]);
+    const w = build(training);
+    for (const s of w.coneLabels) {
+      expect([s.scale.x, s.scale.y, s.material.opacity, s.material.transparent]).toEqual([0.8, 0.8, 0.6, true]);
+    }
+    const directions = w.scene.children.filter((o) => o.isSprite && !o.name.startsWith('podpis-'));
+    expect(directions.map((s) => [s.scale.x, s.scale.y, s.material.opacity])).toEqual(Array(4).fill([8, 8, 1]));
+    w.dispose();
+  });
+
   it('przełącznik ukrywa i pokazuje podpisy, bryły bez zmian', () => {
     const w = build(training);
     const before = rows(w.obstacles.map((o) => ({ ...o, mesh: o.mesh.children[0] })));

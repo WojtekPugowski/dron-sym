@@ -561,6 +561,7 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 05.12.2026 | **3. Niezależne od nakładki prowadzącej** (etap 6, domyślnie wyłączona). | Wojtek |
 | 05.12.2026 | **4. Napis K1…K6 nad każdym pachołkiem,** zawsze zwrócony do kamery, czytelny z kamer „Pilot” i „Obserwator (mysz)”. | Wojtek |
 | 05.12.2026 | **Realizacja (Claude Code):** przełącznik pod listą „Obszar”, działa także w locie (bez nowej sesji i wpisu w dzienniku); rozmiar napisu 1,2 m i odstęp 0,2 m nad pachołkiem – ILUSTRACYJNE (`CONE_LABEL_LOOK`, `src/sim/scene.js`). | Claude Code (do akceptacji) |
+| 05.12.2026 | **Poprawka wyglądu po teście ręcznym:** napisy były zbyt intensywne i dominowały nad pachołkami, a z kamery „Pilot” K5 nachodził na K6. Rozmiar napisu 1,2 → **0,8 m**, krycie **0,6** (tylko napisy pachołków; litery N / E / S / W bez zmian); kolor, odstęp 0,2 m i przełącznik bez zmian. Wartości **ILUSTRACYJNE**, do oceny na ekranie; jeśli dalekie napisy będą słabo widoczne, rozważymy krycie 0,75. | Wojtek |
 
 ## Otwarte kwestie
 
