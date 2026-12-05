@@ -287,7 +287,7 @@ const layer = (kind, rola, path, w, h, res, format, acquiredYears) => ({
   source: `GUGiK, geoportal.gov.pl – arkusze M-34-64-D-b-1-1…4 (zrodla.arkusze); ${kind === 'ortofoto' ? 'EPSG:2180' : 'EPSG:2180, PL-EVRF2007-NH'}`,
   acquiredYears, downloadedAt: desc.downloadedAt, license: null, rozmiarB: statSync(path).size, sha256: sha256(path),
 });
-const F32 = 'Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka (do potwierdzenia)';
+const F32 = 'Float32 little-endian, wiersze od północy, kolumny od zachodu, bez nagłówka';
 const layers = [
   layer('nmt', 'obliczenia (wysokość terenu, AGL, odległość od terenu)', files.nmt1, W, H, 1, F32, '2023'),
   layer('nmpt', 'przeszkody: NMPT − NMT [m nad terenem], wartości ujemne obcięte do 0', files.diff, W, H, 1, F32, '2023'),

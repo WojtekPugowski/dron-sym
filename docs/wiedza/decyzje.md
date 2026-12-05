@@ -368,7 +368,7 @@ Test ręczny Wojtka (Chrome, 28.11.2026): P5-7…P5-11 i Z-6 OK – szczegóły 
 
 ## 05.12.2026 – P5 etap 5 (zamknięcie P5)
 
-Polecenie Wojtka z 05.12.2026; realizacja – commit „P5 etap 5: …”. Stan P5: **etap 5 wykonany, do akceptacji Wojtka**. Pliki symulacji bez zmian (rewizja `2d33b0d`).
+Polecenie Wojtka z 05.12.2026; realizacja – commit „P5 etap 5: …”. Stan P5: **zamknięte 05.12.2026** (wpisy o akceptacji niżej). Pliki symulacji bez zmian (rewizja `2d33b0d`).
 
 | Data | Decyzja | Źródło |
 |---|---|---|
@@ -376,6 +376,10 @@ Polecenie Wojtka z 05.12.2026; realizacja – commit „P5 etap 5: …”. Stan 
 | 05.12.2026 | **(b) Commit `66a1798`** (plan P17) zostanie wypchnięty razem z commitem etapu 5. | Wojtek |
 | 05.12.2026 | **Usunięcie `nmt-5m.f32`** wykonane (decyzja 4 z 25.11.2026): opis obszaru, narzędzie, testy, `public/`. Wcześniejsze wpisy o siatce 5 m – historyczne, bez zmian. | Wojtek (polecenie) |
 | 05.12.2026 | **Brak pliku przy odpowiedzi HTML:** rozpoznanie po nagłówku `Content-Type: text/html` albo początku treści (`<!doctype html` / `<html`) – komunikat „Brak pliku danych obszaru…” z dopiskiem „przyszła strona HTML zamiast pliku”; plik binarny o złym rozmiarze – nadal „Zły rozmiar pliku…”. | Wojtek (zachowanie); sposób rozpoznania i treść dopisku – Claude Code (do potwierdzenia) |
+| 05.12.2026 | **Test ręczny P5-12** (brak katalogu danych: nowy komunikat, powrót do obszaru testowego) i **P5-13** (katalog przywrócony: obszar 1 ładuje się normalnie) – OK. | Wojtek |
+| 05.12.2026 | **Dopisek „przyszła strona HTML zamiast pliku”** – zatwierdzony ([komunikaty.md](komunikaty.md)). | Wojtek |
+| 05.12.2026 | **Dopisek „(do potwierdzenia)” w polu `format`** wpisywanym przez `tools/prepare-area.mjs` – usunąć (tekst jak w `src/areas/przybyslawice.json`). | Wojtek |
+| 05.12.2026 | **Etap 5 zaakceptowany, P5 zamknięte.** Następny krok: P17, etap 0 ([../plan-szkolenie.md](../plan-szkolenie.md)). | Wojtek |
 
 ## Otwarte kwestie
 

@@ -2,7 +2,7 @@
 
 **Cel pliku:** instrukcja ręcznego sprawdzenia symulatora w przeglądarce. Aktualizowana po każdym kroku P (zasada w `CLAUDE.md`).
 
-**Stan na 05.12.2026: P5 etap 5 wykonany, do akceptacji Wojtka – komunikat przy braku plików danych poprawiony, warstwa `nmt-5m.f32` usunięta; model bez zmian (rewizja `2d33b0d`, format 3). Do wykonania: P5-12, P5-13 (sekcja „Zamknięcie P5 – etap 5”).** Poprzednio – **28.11.2026: scenariusze lotu P5-7…P5-10 z konsoli (`__sim.scenariusz`, podsekcja „Scenariusze lotu” w sekcji „Lot w obszarze 1 – P5 etap 4B”) – podstawowy sposób wykonania tych kroków; model bez zmian (rewizja `2d33b0d`).** Poprzednio – 27.11.2026 (P5 etap 4B: obszar 1 odblokowany, komunikat o rozbiciu, dziennik format 3 – sekcja „Lot w obszarze 1 – P5 etap 4B” niżej, kroki P5-7…P5-11 i nowy wzorzec Z-6).** Wcześniej tego dnia – P5 etap 4A (model kolizji – sekcja „Kolizje – P5 etap 4A”; P5-4…P5-6 zaliczone 27.11.2026). Poprzednio – 26.11.2026 (P5 etap 3B: lista „Obszar”, napis źródła, obszar 1 „w przygotowaniu” – sekcja „Wybór obszaru – P5 etap 3B” niżej; P5-3 zaliczony po poprawce). Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
+**Stan na 05.12.2026: P5 zamknięte – test ręczny P5-12 i P5-13 OK (Wojtek), etap 5 zaakceptowany. Następny krok: P17, etap 0 ([plan-szkolenie.md](plan-szkolenie.md)).** W etapie 5: komunikat przy braku plików danych poprawiony, warstwa `nmt-5m.f32` usunięta; model bez zmian (rewizja `2d33b0d`, format 3). Poprzednio – **28.11.2026: scenariusze lotu P5-7…P5-10 z konsoli (`__sim.scenariusz`, podsekcja „Scenariusze lotu” w sekcji „Lot w obszarze 1 – P5 etap 4B”) – podstawowy sposób wykonania tych kroków; model bez zmian (rewizja `2d33b0d`).** Poprzednio – 27.11.2026 (P5 etap 4B: obszar 1 odblokowany, komunikat o rozbiciu, dziennik format 3 – sekcja „Lot w obszarze 1 – P5 etap 4B” niżej, kroki P5-7…P5-11 i nowy wzorzec Z-6).** Wcześniej tego dnia – P5 etap 4A (model kolizji – sekcja „Kolizje – P5 etap 4A”; P5-4…P5-6 zaliczone 27.11.2026). Poprzednio – 26.11.2026 (P5 etap 3B: lista „Obszar”, napis źródła, obszar 1 „w przygotowaniu” – sekcja „Wybór obszaru – P5 etap 3B” niżej; P5-3 zaliczony po poprawce). Wersja 1.0.0 + rdzeń P1 + makieta P2 (osobna strona, sekcja „Makieta P2” niżej) + **P3** (pętla rdzenia w symulatorze, kategoria i filtr profili, tryby F / N / S, pozycja F, zapis lotu) + **P4 – zamknięte 24.11.2026** (etapy 1–4; mapowanie i kreator pada, przyciski pada jako akcje – sekcja „Pad i kreator mapowania”; powiększenie (zoom) – sekcja „Powiększenie (zoom)” niżej; rozpoznanie RC Plus 2 i dokumentacja – etap 4; nowy dziennik wzorcowy z Chrome – krok Z-6 – nagrany). Kroki P3 (1–15) sterujesz **klawiaturą**; pad wymaga mapowania z kreatora (brak pada u właściciela – kroki z padem odłożone). Przypisania klawiszy odczytane z kodu (plik).
 
 ## Uruchomienie (MacBook)
 
@@ -315,7 +315,7 @@ DZIENNIK=~/lot-p5-zla-suma.json npx vitest run test/replay-file.test.js
 
 ## Zamknięcie P5 – etap 5 (brak plików danych)
 
-**Stan na 05.12.2026: etap 5 wykonany, do akceptacji Wojtka.** W scenie i locie bez zmian; zmienia się tylko komunikat przy braku plików. W katalogu danych są od teraz trzy pliki (`nmt-1m.f32`, `nmpt-minus-nmt-1m.f32`, `orto-0625m.jpg`).
+**Stan na 05.12.2026: P5-12 i P5-13 – OK (Wojtek); etap 5 zaakceptowany, P5 zamknięte.** W scenie i locie bez zmian; zmienia się tylko komunikat przy braku plików. W katalogu danych są od teraz trzy pliki (`nmt-1m.f32`, `nmpt-minus-nmt-1m.f32`, `orto-0625m.jpg`).
 
 **P5-12 – brak katalogu danych**
 
@@ -341,6 +341,13 @@ npm run dev
 Oczekiwane: `ls` pokazuje trzy pliki.
 2. Przeglądarka: **Cmd+R**, na liście „Obszar” wybierz „Przybysławice (obszar 1)”.
 3. Przeglądarka, oczekiwane: obszar 1 ładuje się bez komunikatu o błędzie (teren, ortofotomapa, słupy), napis źródła „Źródło danych: GUGiK, … pobrano 24.11.2026”; w konsoli brak błędów aplikacji.
+
+**Wyniki (Wojtek, 05.12.2026):**
+
+| Krok | Co sprawdzono | Wynik |
+|---|---|---|
+| P5-12 | brak katalogu danych: nowy komunikat, powrót do obszaru testowego | OK |
+| P5-13 | katalog przywrócony: obszar 1 ładuje się normalnie | OK |
 
 ## Znane ograniczenia
 
@@ -386,4 +393,4 @@ Oczekiwane: `ls` pokazuje trzy pliki.
 | P5 (etap 4A) | sekcja „Kolizje – P5 etap 4A” – model kolizji bez interfejsu; w obszarze testowym przeszkody zatrzymują drona (K-1, K-2 – opcjonalne); kroki P5-7…P5-11 i Z-6 – po etapie 4B |
 | **P5 (etap 4B)** | sekcja „Lot w obszarze 1 – P5 etap 4B” – od 28.11.2026 kroki P5-7…P5-10 podstawowo **scenariuszami z konsoli** (`__sim.scenariusz.uruchom('P5-7a')` … `'P5-10c'`, porównanie skrótów z `npm test`); **P5-7** (lot w obszarze 1: start i lądowanie na lądowisku bez zwalniania, czas SHA-256 w konsoli, `__sim.terrain.nearestTerrainDistance` na stoku x 863, z −288 i nad doliną wobec AGL), **P5-8** (przyziemienie na stoku bez drzew przy 534, −201), **P5-9** (zderzenie z przeszkodą – słup 4,6 m E / 3,0 m S – komunikat, zamrożenie, `end.przyczyna`), **P5-10** (uderzenie w teren – szybkie od 534, −228 na południe z komunikatem i prędkością, wolne bez rozbicia; „Mini4”), **P5-11** (odtworzenie lotu z obszaru 1 w Node, odrzucenie przy złej sumie), krawędź kwadratu (znane ograniczenie), **Z-6** (nowy wzorzec w formacie 3 w obszarze testowym) – **sprawdzone 28.11.2026 (Wojtek, Chrome): P5-7…P5-11 i Z-6 OK; P5 etap 4 zamknięty**; następny – etap 5 (zamknięcie P5) |
 | P5 (etap 3A) | **P5-3 zaliczony po poprawce (Wojtek, 26.11.2026: 60 FPS, kamery, orientacja, lądowisko – OK).** Sekcja „Podgląd obszaru 1 – P5 etap 3A” – krok P5-3 (`?obszar=przybyslawice`: teren z NMT i słupy przeszkód, ortofotomapa, kierunki świata, lądowisko H, kamera obserwatora, odstęp kamery od powierzchni, blokada startu; drążki na ziemi nieaktywne – stan oczekiwany); lot w obszarze 1 – po etapie 4 |
-| **P5 (etap 5)** | sekcja „Zamknięcie P5 – etap 5” – **P5-12** (brak katalogu danych: komunikat „Brak pliku danych obszaru…” ze wzmianką o stronie HTML, powrót do obszaru testowego), **P5-13** (przywrócony katalog: obszar 1 ładuje się normalnie) – **do wykonania przez Wojtka**; etap 5 wykonany, do akceptacji |
+| **P5 (etap 5)** | sekcja „Zamknięcie P5 – etap 5” – **P5-12** (brak katalogu danych: komunikat „Brak pliku danych obszaru…” ze wzmianką o stronie HTML, powrót do obszaru testowego), **P5-13** (przywrócony katalog: obszar 1 ładuje się normalnie) – **OK (Wojtek, 05.12.2026)**; etap 5 zaakceptowany, P5 zamknięte |
