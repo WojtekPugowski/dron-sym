@@ -111,7 +111,7 @@ function crash(session) {
   for (let i = 0; i < 3000 && session.running; i++) session.stepTick({ pitch: 1 });
 }
 // od etapu 4: wersja miar (od poprawki etapu 4 – 2) z miarami i oceną instruktora (test/szkolenie-etap4.test.js); tu – uwagi
-const ocena = (uwagiInstruktora) => expect.objectContaining({ wersja: 2, cwiczeniaSha256: SHA, uwagiInstruktora });
+const ocena = (uwagiInstruktora) => expect.objectContaining({ wersja: 3, cwiczeniaSha256: SHA, uwagiInstruktora });
 
 describe('ocena i uwagi instruktora', () => {
   it('nagłówek: exerciseId i wariant; ocena przy resecie; pole wyczyszczone po locie', () => {

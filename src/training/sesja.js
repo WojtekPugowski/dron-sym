@@ -1,6 +1,6 @@
 // Sesja ćwiczenia z oceną (P17 etapy 3–4; decyzje z 05.12.2026). Bez DOM, poza SIM_PATHS – session.js i loop.js bez zmian:
 // exerciseId, wariant i ocenaFn idą przez opcje sesji, a kroki na żywo obserwuje opakowanie stepTick instancji pętli.
-// - Przy ćwiczeniu: meta.exercise.ocena = { wersja: OCENA_WERSJA (2), cwiczeniaSha256, miary, ocenaInstruktora, uwagiInstruktora }
+// - Przy ćwiczeniu: meta.exercise.ocena = { wersja: OCENA_WERSJA (3), cwiczeniaSha256, miary, ocenaInstruktora, uwagiInstruktora }
 //   (ćw. 9 także `nakladkaPrzelot2` – null do etapu 6); lot swobodny – ocena null. Błąd budowy toru (np. dane
 //   pachołków niezgodne z kształtem toru) nie blokuje sesji: miary null, opis w `bladMiar`.
 // - Miary (src/training/ocena.js) liczone na żywo tym samym kodem co przy odtworzeniu (replay + onStep).

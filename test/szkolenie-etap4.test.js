@@ -284,6 +284,87 @@ describe('miary na torze syntetycznym', () => {
     expect(w.przebiegi[0].ukonczony).toBe(false);
   });
 
+  // Wylot z zawisu (decyzja Wojtka z 08.12.2026, wariant A; wersja miar 3): pierwszy z warunków – prędkość ≥ 0,3 m/s
+  // przez ≥ 1 s albo odległość > 1 m od punktu startu; start oceny cofnięty do początku serii ≥ 0,3 m/s (ILUSTRACYJNE).
+  describe('wylot z zawisu (start oceny toru)', () => {
+    /** Zawis nad K1 (−10, 2, −5) – ćw. 1, potwierdzony (150 kroków > 1 s). */
+    const zawisK1 = () => {
+      const o = nowa('cw1');
+      const p = pilot(o);
+      p.to(0, 2, 0, 0);
+      p.to(-10, 2, -5, 0, 2);
+      p.hover(150);
+      expect(o.faza).toBe('zawis');
+      return { o, p };
+    };
+    const czas = (o) => o.wynik().calosc.czasS;
+
+    it('(a) ostre korekty (0,5 m/s przez 0,1 s, dron nadal nad K1) nie startują oceny', () => {
+      const { o, p } = zawisK1();
+      for (let i = 0; i < 4; i++) {
+        p.to(-10 + (i % 2 ? 0 : 0.05), 2, -5, 0, 0.5); // 0,05 m w 12 krokach = 0,5 m/s
+        p.hover(60);
+      }
+      expect(o.faza).toBe('zawis');
+      expect(czas(o)).toBe(0);
+      expect(o.wynik().calosc.wysokosc.maks).toBeNull();
+      expect(o.wynik().kursOdniesieniaDeg).toBeNull();
+    });
+
+    it('(b) powolny wylot (0,2 m/s, poniżej progu): start w kroku przekroczenia 1 m, kurs odniesienia z tego kroku', () => {
+      const { o, p } = zawisK1();
+      for (let k = 1; k <= 900; k++) { // 1,5 m w 900 krokach = 0,2 m/s; heading = numer kroku (mod 360)
+        p.step(-10 + (1.5 * k) / 900, 2, -5, k % 360);
+        if (k === 600) { // dokładnie 1 m – jeszcze zawis
+          expect(o.faza).toBe('zawis');
+          expect(czas(o)).toBe(0);
+        }
+        if (k === 601) expect(czas(o)).toBe(1 / HZ);
+      }
+      expect(czas(o)).toBeCloseTo(300 / HZ, 12); // kroki 601–900
+      expect(o.wynik().kursOdniesieniaDeg).toBe(601 % 360);
+    });
+
+    it('(c) wylot ≥ 0,3 m/s przez ≥ 1 s w promieniu 1 m: start po 1 s, czasS cofnięty do początku serii, kurs z pierwszego kroku serii', () => {
+      const { o, p } = zawisK1();
+      for (let k = 1; k <= 180; k++) { // 0,5 m/s: po 1 s (120 kroków) 0,5 m od K1
+        p.step(-10 + (0.5 * k) / HZ, 2, -5, k === 1 ? 30 : 40);
+        if (k === 119) expect(czas(o)).toBe(0);
+        if (k === 120) {
+          expect(o.faza).toBe('lot');
+          expect(czas(o)).toBe(1); // kroki 1–120 policzone wstecz
+        }
+      }
+      const w = o.wynik();
+      expect(w.calosc.czasS).toBe(1.5);
+      expect(w.kursOdniesieniaDeg).toBe(30);
+      expect(w.calosc.kurs).toMatchObject({ maks: 10 }); // 40° wobec odniesienia 30° – od kroku 2
+      expect(w.calosc.kurs.srednia).toBeCloseTo((10 * 179) / 180, 12); // krok 1 (30°) też policzony
+      expect(w.calosc.wysokosc).toEqual({ prog: 1, maks: 0, srednia: 0, procentWProgu: 100 });
+      expect(w.calosc.stabilnosc.drazkiRms).toBeCloseTo(12, 9); // prev pierwszego kroku = krok sprzed serii
+    });
+
+    it('(c) szybki wylot (2 m/s): przekroczenie 1 m przed upływem 1 s – start też od początku serii', () => {
+      const { o, p } = zawisK1();
+      p.to(-8, 2, -5, 0, 2); // 120 kroków; 1 m po 60 krokach
+      expect(czas(o)).toBe(1);
+    });
+
+    it('(d) seria ≥ 0,3 m/s trwająca 0,9 s i wygaszona nie startuje oceny i nie zostawia śladu w miarach', () => {
+      const { o, p } = zawisK1();
+      expect(p.to(-9.55, 2, -5, 50, 0.5)).toBe(108); // 0,9 s
+      p.hover(150);
+      expect(o.faza).toBe('zawis');
+      expect(czas(o)).toBe(0);
+      expect(o.wynik().kursOdniesieniaDeg).toBeNull();
+      const n = p.to(-5, 2, -5, 0, 1); // właściwy wylot
+      const w = o.wynik();
+      expect(w.calosc.czasS * HZ).toBeCloseTo(n, 9); // tylko kroki właściwego wylotu
+      expect(w.kursOdniesieniaDeg).toBe(0);
+      expect(w.calosc.kurs.maks).toBe(0);
+    });
+  });
+
   it('przerwanie w połowie (przyziemienie) – tor niepełny; dalsze kroki nie zmieniają oceny (jedna próba)', () => {
     const o = nowa('cw1');
     const p = pilot(o);
@@ -500,7 +581,7 @@ describe('ten sam lot: ocena na żywo = ocena z odtworzenia', () => {
     expect(ex.ocena.wynik()).toMatchObject({ tor: 'ukonczony', koniec: 'przyziemienie' });
     const log = session.finish({ przyczyna: 'reset' });
     const zapis = JSON.parse(exportLog(log)).meta.exercise.ocena;
-    expect(zapis).toMatchObject({ wersja: 2, cwiczeniaSha256: SHA, uwagiInstruktora: '' });
+    expect(zapis).toMatchObject({ wersja: 3, cwiczeniaSha256: SHA, uwagiInstruktora: '' });
     expect(zapis.ocenaInstruktora).toEqual({ 1: 'nie-oceniono', 2: 'nie-oceniono', 3: 'nie-oceniono', 4: 'do-poprawy', 5: 'nie-oceniono', 6: 'nie-oceniono' });
     expect(zapis.miary.calosc.zatrzymania).toEqual({ wymagane: 3, brak: 0 });
     expect(zapis.miary.calosc.wysokosc.procentWProgu).toBe(100);

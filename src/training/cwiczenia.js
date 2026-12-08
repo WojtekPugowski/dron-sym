@@ -12,9 +12,11 @@ export const LABEL_FREE_FLIGHT = 'Lot swobodny'; // komunikaty.md, „P17 – te
 
 /**
  * Wersja miar w meta.exercise.ocena: 0 = bez miar (etap 3), 1 = miary etapu 4 (src/training/ocena.js), 2 = poprawka
- * etapu 4 (05.12.2026): zatrzymanie w narożniku zaliczane w dowolnym kroku trwającego zatrzymania, najmniejsza odległość.
+ * etapu 4 (05.12.2026): zatrzymanie w narożniku zaliczane w dowolnym kroku trwającego zatrzymania, najmniejsza odległość;
+ * 3 = reguła wylotu z zawisu (08.12.2026, wariant A): prędkość ≥ progu przez czas zatrzymania albo odległość > promienia
+ * punktu, start oceny cofnięty do początku serii prędkości ≥ progu (src/training/ocena.js).
  */
-export const OCENA_WERSJA = 2;
+export const OCENA_WERSJA = 3;
 
 let shaPromise = null;
 /** SHA-256 tekstu cwiczenia.json – liczona raz; wywołujący czeka na nią przed pierwszą sesją. */

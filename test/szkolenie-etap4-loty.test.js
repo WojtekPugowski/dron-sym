@@ -188,18 +188,21 @@ describe('ćw. 1 – zawis z korektami położenia (kiedy startuje ocena toru)',
     await sprawdzZgodnoscZOdtworzeniem(p);
   });
 
-  // ZNANY PROBLEM (opis w raporcie, nie naprawiany tu): src/training/ocena.js przechodzi z „zawis” do „lot” przy pierwszym
-  // kroku z prędkością ≥ progu zatrzymania (0,3 m/s) – nie dopiero po opuszczeniu punktu startu. Krótkie, ostre dotknięcie
-  // drążka (0,1 s pełnego wychylenia) daje ok. 0,34 m/s, choć dron przesuwa się o ok. 0,1 m i nadal jest nad K1.
-  // Oczekiwane zachowanie (docs/test-reczny.md P17-5: „miary liczą się od wylotu” z punktu): do wylotu ocena nie startuje.
-  // Test przejdzie (i it.fails zacznie zawodzić), gdy ocena zacznie startować dopiero po opuszczeniu punktu startu.
-  it.fails('ZNANY PROBLEM: ostre korekty w zawisie (≥ 0,3 m/s, dron nadal nad K1) nie powinny uruchamiać oceny toru', () => {
+  // Dawny ZNANY PROBLEM (it.fails do 08.12.2026): krótkie, ostre dotknięcie drążka (0,1 s pełnego wychylenia, ok. 0,34 m/s,
+  // przesunięcie ok. 0,1 m) uruchamiało ocenę. Od wersji miar 3 (decyzja Wojtka z 08.12.2026, wariant A) wylot = prędkość
+  // ≥ 0,3 m/s przez ≥ 1 s albo odległość > 1 m od punktu startu – korekty w zawisie oceny nie startują.
+  it('ostre korekty w zawisie (≥ 0,3 m/s przez 0,1 s, dron nadal nad K1) nie uruchamiają oceny toru; potem lot po torze – zgodny z odtworzeniem', async () => {
     const p = nowaSesja({ exerciseId: 'cw1', seed: SEED });
     p.start(0, 2, 0).doPunktu(K1.x, 2, K1.z, { holdS: 2 });
     korekty(1, 12)(p);
     expect(odK1(p)).toBeLessThan(0.5); // dron nie opuścił punktu startu
     const w = p.ex.ocena.wynik();
-    expect(w.calosc.czasS).toBe(0); // obecnie > 0: ocena wystartowała przy pierwszym dotknięciu
+    expect(w.calosc.czasS).toBe(0);
     expect(w.kursOdniesieniaDeg).toBeNull();
+    p.doPunktu(K1.x, 2, K1.z, { holdS: 2 });
+    p.doPunktu(K4.x, 2, K4.z, { holdS: 2 }).doPunktu(K3.x, 2, K3.z, { holdS: 2 }).doPunktu(K2.x, 2, K2.z, { holdS: 2 });
+    p.doPunktu(K1.x, 2, K1.z + 1.5, { vmax: 1 }).laduj(0, 0);
+    expect(p.ex.ocena.wynik()).toMatchObject({ tor: 'ukonczony', koniec: 'przyziemienie' });
+    await sprawdzZgodnoscZOdtworzeniem(p);
   });
 });

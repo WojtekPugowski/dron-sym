@@ -10,9 +10,15 @@
 //
 // Przebieg toru (decyzje 1, 2, 5, 7 z 05.12.2026 i odpowiedzi Wojtka z tego dnia):
 //   czeka → zawis (zatrzymanie w punkcie początkowym: do `punkt.promienM` w poziomie, ±`punkt.wysokoscM` od wysokości
-//   zadanej) → lot (od wylotu: prędkość ≥ progu zatrzymania; w ćw. 1 kurs odniesienia = kurs w tej chwili) → koniec
+//   zadanej) → lot (od wylotu – reguła niżej; w ćw. 1 kurs odniesienia = kurs w kroku startu oceny) → koniec
 //   przebiegu (na ostatnim elemencie rzut mija koniec toru) → następny przebieg od zawisu w jego punkcie początkowym
 //   (nawrót i powrót w ćw. 9 – bez oceny) → tor ukończony. Rzut tylko na bieżący i następny element.
+// Wylot z zawisu (decyzja Wojtka z 08.12.2026, wariant A; wersja miar 3) – pierwszy z warunków: (a) prędkość ≥ progu
+// zatrzymania (`zatrzymanie.predkoscMs`, ta sama prędkość co przy zatrzymaniu) nieprzerwanie co najmniej
+// `zatrzymanie.czasS`; (b) odległość pozioma od punktu startu > `punkt.promienM`. Start oceny (czasS, miary, kurs
+// odniesienia) cofnięty do pierwszego kroku trwającej serii ≥ progu (bez serii – krok przekroczenia promienia): kroki
+// serii w zawisie są zapamiętywane (`seria`, najwyżej czasS · hz kroków) i przy wylocie liczone po kolei tym samym kodem
+// co lot. Seria krótsza niż czasS (korekta w zawisie) jest porzucana bez śladu w miarach. Liczby ILUSTRACYJNE.
 // Bezpieczeństwo (decyzja 6): obrys K1–K4 od pierwszego zawisu do końca toru (z nawrotem); rozbicie, prędkość (tylko
 // kategoria szczególna) i odległość od ziemi – przez cały lot. Ocena kończy się (jedna próba na sesję, decyzja 7)
 // przy rozbiciu albo przyziemieniu po starcie; po ukończeniu toru do tego czasu liczy się tylko bezpieczeństwo.
@@ -99,6 +105,8 @@ export class OcenaCwiczenia {
     this.stopKroki = 0;
     this.nrZatrzymania = 0; // numer trwającego (albo ostatniego) zatrzymania – rośnie w chwili jego potwierdzenia
     this.prev = null; // { vx, vz, frame }
+    this.seria = []; // w zawisie: kroki trwającej serii prędkości ≥ progu zatrzymania (stan do liczenia miar wstecz)
+    this.przedSeria = null; // `prev` sprzed pierwszego kroku serii
     this.iP = 0;
     this.iE = 0;
     this.kursOdniesienia = null;
@@ -163,17 +171,46 @@ export class OcenaCwiczenia {
         this.faza = 'zawis';
         this.obrysAktywny = true;
       }
-    } else if (this.faza === 'zawis' && this.stopKroki === 0) {
-      this.faza = 'lot';
-      this.iE = 0;
-      if (this.kursOdniesienia === null) this.kursOdniesienia = m.heading;
+    }
+    let wylot = null; // kroki do policzenia przy wylocie (od cofniętego startu do bieżącego)
+    if (this.faza === 'zawis') {
+      const t = this.tor.przebiegi[this.iP];
+      const stan = {
+        pos: { x, y, z }, vel: { x: vx, y: vy, z: vz }, heading: m.heading, zatrzymany,
+        frame: { roll: frame.roll, pitch: frame.pitch, yaw: frame.yaw, throttle: frame.throttle },
+      };
+      if (this.stopKroki === 0) { // prędkość ≥ progu zatrzymania
+        if (this.seria.length === 0) this.przedSeria = this.prev;
+        this.seria.push(stan);
+      } else {
+        this.seria = [];
+        this.przedSeria = null;
+      }
+      const d = Math.sqrt((x - t.start.x) * (x - t.start.x) + (z - t.start.z) * (z - t.start.z));
+      if (this.seria.length >= stopKrokow || d > this.p.punkt.promienM) {
+        wylot = this.seria.length ? this.seria : [stan];
+        if (!this.seria.length) this.przedSeria = this.prev;
+        this.faza = 'lot';
+        this.iE = 0;
+        if (this.kursOdniesienia === null) this.kursOdniesienia = wylot[0].heading;
+      }
     }
     if (this.obrysAktywny) {
       const d = odlegloscPozaObrysem(this.tor.obrys, x, z);
       if (d > b.obrysMaks) b.obrysMaks = d;
       if (d > this.progi.marginesObrysuM) b.obrysKroki += 1;
     }
-    if (this.faza === 'lot') this._lot(m, frame, zatrzymany);
+    if (wylot) {
+      // kroki od cofniętego startu – po kolei, z `prev` każdego z nich (jak gdyby lot trwał od pierwszego)
+      this.prev = this.przedSeria;
+      for (const k of wylot) {
+        if (this.faza !== 'lot') break;
+        this._lot(k, k.frame, k.zatrzymany);
+        this.prev = { vx: k.vel.x, vz: k.vel.z, frame: k.frame };
+      }
+      this.seria = [];
+      this.przedSeria = null;
+    } else if (this.faza === 'lot') this._lot(m, frame, zatrzymany);
 
     this.prev = { vx, vz, frame };
     if (m.crash) {
@@ -184,6 +221,7 @@ export class OcenaCwiczenia {
     }
   }
 
+  /** Krok lotu po torze; `m` – model albo zapamiętany stan kroku ({ pos, vel, heading }). */
   _lot(m, frame, zatrzymany) {
     const t = this.tor.przebiegi[this.iP];
     const pb = this.przebiegi[this.iP];
