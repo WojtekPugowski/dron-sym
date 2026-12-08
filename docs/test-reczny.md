@@ -546,6 +546,23 @@ DZIENNIK=~/lot-p17-5-cw1.json npx vitest run test/replay-file.test.js --reporter
 
 Przy innej wersji miar albo innej sumie `cwiczenia.json` niż w dzienniku test wypisze ostrzeżenie zamiast błędu; przy tej samej – różnica miar to błąd.
 
+## P17-5 – co pokrywa test automatyczny (08.12.2026)
+
+Loty ćwiczeń 1 i 7 z P17-5 wykonuje w Node skryptowy „pilot” (bez przeglądarki): `npx vitest run test/szkolenie-etap4-loty.test.js` (także w `npm test`). Obszar szkoleniowy, profil „4T”, F·T (klawisze 1 i T), kontroler „klawiatura”, stałe ziarno; odtworzenie dziennika tą samą drogą co `test/replay-file.test.js` – zapisany dziennik odtwarza się z tym samym skrótem końcowym i tymi samymi miarami, więc kroki „blok konsoli”, `pbpaste` i polecenie `DZIENNIK=… vitest` dla tych lotów nie są już potrzebne (zostają dla dziennika z prawdziwego lotu w Chrome). Wartości miar – ILUSTRACYJNE; test sprawdza stan toru, zatrzymania (≤ 1 m), rozbicie i zgodność, nie metry.
+
+| Krok P17-5 | Pokrycie | Co zostaje ręcznie |
+|---|---|---|
+| 1. Ćw. 1 – lot | **Automatycznie:** tor „ukończony”, zatrzymania K4, K3, K2 w promieniu 1 m, brak rozbicia, brak miary prędkości w kategorii otwartej | Wygląd tabeli „Wynik”, brak sekcji „Wynik” w locie przed końcem toru, odświeżanie co ok. 0,5 s, odczucie sterowania |
+| 2. Ćw. 1 – przyziemienie, ocena instruktora | **Automatycznie:** koniec „przyziemienie”; miary w dzienniku = z sesji | Pola „Ocena instruktora” i uwagi, ich czyszczenie po Reset, dopisek „Koniec oceny”, blok konsoli |
+| 3. Ćw. 1 – porównanie z Node | **Automatycznie:** zgodny skrót końcowy i miary (na żywo = z odtworzenia) | Tylko dziennik z lotu w Chrome (zapis `pbpaste`, `DZIENNIK=…`) |
+| 4. Ćw. 7 – lot, kategoria szczególna | **Automatycznie:** dwa przebiegi (okrąg przeciwnie, zatrzymanie, okrąg zgodnie), tor „ukończony”, przyziemienie, miara prędkości obecna | Kolumny „Całość”, „Przebieg 1”, „Przebieg 2” i wiersz „Prędkość względem ziemi…” na ekranie, kurs na K5 „na oko”, odczucie orbitowania |
+| 5. Ćw. 7 – dziennik i Node | **Automatycznie:** jak w kroku 3 | Jak w kroku 3 |
+| 6. Tor niepełny | **Automatycznie:** lądowanie w połowie boku → „tor niepełny”, drugi start nie zmienia wyniku | Teksty „Tor niepełny. Koniec oceny: przyziemienie.” na ekranie |
+| 7. Rozbicie | **Automatycznie:** uderzenie w K5 → „rozbicie: K5”, tor niepełny, miary zgodne z odtworzeniem | Komunikat o rozbiciu, „Rozbicie: tak (K5)” na ekranie, edycja oceny kryterium 6 po rozbiciu |
+| 8. Lot swobodny | **Automatycznie:** `ocena` null, odtworzenie zgodne | Brak zakładek i wyniku w interfejsie |
+
+Dodatkowo automatycznie: zawis z korektami położenia w ćw. 1 – łagodne korekty (< 0,3 m/s) nie uruchamiają oceny; ostre dotknięcia drążka (≥ 0,3 m/s) uruchamiają ją przed opuszczeniem punktu startu (**znany problem**, `it.fails`, decyzje.md – „Otwarte kwestie”). Nie jest pokryte automatycznie nic z interfejsu (panel, zakładki, napisy, kamery, podpisy pachołków – P17-8), wyglądu sceny ani odczucia sterowania klawiaturą / padem.
+
 ## P17 – podpisy pachołków K1–K6 (05.12.2026)
 
 **Stan na 05.12.2026: P17-8 sprawdzony (Wojtek) – zaliczony poza skokową zmianą wysokości napisu K6; wprowadzone płynne przejście (ok. 1,5 s, ILUSTRACYJNE), do sprawdzenia jego wygląd (P17-8 (1)).** Tylko obraz i interfejs; model bez zmian (rewizja `6b8c16b`). Testy w Node nie renderują strony – czytelność, układ panelu, fokus i zapamiętanie wyboru sprawdza tylko ten test. Uruchomienie jak w „P17 etap 4”.
@@ -612,4 +629,4 @@ Przy innej wersji miar albo innej sumie `cwiczenia.json` niż w dzienniku test w
 | **P17 (etap 3)** | sekcja „P17 etap 3 – lista „Ćwiczenie” i panel ćwiczenia” – **P17-4** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 3 zamknięty** |
 | **P17 (etap 2)** | sekcja „P17 etap 2 – obszar szkoleniowy w scenie” – **P17-1**, **P17-2**, **P17-3**, **Z-7** – **sprawdzone 05.12.2026 (Wojtek, Chrome): OK; etap 2 zamknięty** |
 | **P17 (podpisy pachołków)** | sekcja „P17 – podpisy pachołków K1–K6” – **P17-8** (podpisy i przełącznik) – **sprawdzone 05.12.2026 (Wojtek): OK poza skokiem napisu K6; płynne przejście – do sprawdzenia** |
-| **P17 (etap 4)** | sekcja „P17 etap 4 – tor zadany, miary oceny, wynik po locie” – **P17-5** (ćw. 1 i ćw. 7 ręcznie, wynik na ekranie, ocena instruktora, porównanie z odtworzeniem w Node; tor niepełny, rozbicie, lot swobodny) – **do sprawdzenia** |
+| **P17 (etap 4)** | sekcja „P17 etap 4 – tor zadany, miary oceny, wynik po locie” – **P17-5** (ćw. 1 i ćw. 7 ręcznie, wynik na ekranie, ocena instruktora, porównanie z odtworzeniem w Node; tor niepełny, rozbicie, lot swobodny) – **do sprawdzenia; od 08.12.2026 loty, stan toru, zatrzymania, rozbicie i zgodność z odtworzeniem pokrywa test automatyczny (sekcja „P17-5 – co pokrywa test automatyczny”), ręcznie zostaje wygląd, odczucie sterowania i interfejs** |

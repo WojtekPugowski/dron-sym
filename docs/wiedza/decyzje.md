@@ -569,10 +569,18 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 05.12.2026 | **Płynne przejście napisu K6:** po przekroczeniu progu napis zjeżdża lub wraca w ok. 1,5 s z łagodnym początkiem i końcem; przekroczenie progu z powrotem zawraca ruch od bieżącego położenia; po resecie i w nowej scenie od razu wyżej. Progi 1,0 / 0,9 m i wysokość 0,35 m bez zmian. | Wojtek |
 | 05.12.2026 | **Realizacja (Claude Code):** czas **1,5 s – ILUSTRACYJNY** (`CONE_LABEL_LOOK.lift.durationS`), smoothstep, postęp z czasu klatki (limit 0,25 s w pętli `app.js`); reset przy każdej nowej sesji (`world.resetLabelLift()`), więc także po zmianie ustawień i na starcie scenariusza. Tylko obraz: bez zmian w SIM_PATHS, pliku pachołków i dzienniku. | Claude Code (do akceptacji) |
 
+## 08.12.2026 – P17 etap 4: automatyzacja testu P17-5 (decyzja Wojtka)
+
+| Data | Decyzja | Źródło |
+|---|---|---|
+| 08.12.2026 | **Automatyzacja w Node, interfejs w przeglądarce odłożony na później.** Loty ćwiczeń 1 i 7 z testu P17-5 wykonuje skryptowy „pilot” w Node (bez przeglądarki), a test sprawdza stan toru, zatrzymania, rozbicie i zgodność miar na żywo z odtworzeniem dziennika. Pilot jest pomocnikiem testowym (`test/helpers/pilot-tor.js`), nie częścią `src/` ani SIM_PATHS (rewizja modelu bez zmian); odtworzenie – ta sama droga co w `test/replay-file.test.js` (`test/helpers/odtworzenie-dziennika.js`). Automatyczny pilot nie zastępuje oceny wyglądu, odczucia sterowania i interfejsu – to zostaje ręcznie w przeglądarce; ewentualna automatyzacja interfejsu (przeglądarka sterowana skryptem) – później, bez terminu. Wartości liczbowe miar nadal ILUSTRACYJNE – asercje bez dokładnych metrów. | [../test-reczny.md](../test-reczny.md) („P17-5 – co pokrywa test automatyczny”), `test/szkolenie-etap4-loty.test.js` |
+| 08.12.2026 | **Znany problem (nienaprawiony, do decyzji Wojtka):** ocena toru przechodzi z „zawis” do „lotu” przy pierwszym kroku z prędkością ≥ 0,3 m/s, a nie dopiero przy opuszczeniu punktu startu; ostre dotknięcie drążka w zawisie nad K1 (ok. 0,1 s pełnego wychylenia, przesunięcie ok. 0,1 m) uruchamia liczenie miar i ustala kurs odniesienia. Łagodne korekty (< 0,3 m/s) nie startują oceny. Test: `it.fails` w `test/szkolenie-etap4-loty.test.js`. | `src/training/ocena.js` (`_krok`, przejście „zawis” → „lot”) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
 |---|---|---|---|
+| 08.12.2026 | Początek oceny toru: start miar przy pierwszej prędkości ≥ 0,3 m/s w zawisie, nie przy opuszczeniu punktu startu (ostre korekty drążka) – zostawić zachowanie czy zmienić regułę „wylotu” (próg odległości od punktu startu)? Wymaga decyzji; zmiana = nowa wersja miar. | [../../test/szkolenie-etap4-loty.test.js](../../test/szkolenie-etap4-loty.test.js) | otwarte |
 | 21.11.2026 | Kombinacje drążków (uruchomienie i zatrzymanie silników): opis na podstawie rysunków w instrukcji (s. 22), nie tekstu – do weryfikacji na zestawie 4T. | [start-ladowanie.md](start-ladowanie.md) | otwarte |
 | 21.11.2026 | Polskie treści komunikatów: tłumaczenia robocze (Claude Code) do zatwierdzenia przez właściciela. | [komunikaty.md](komunikaty.md) | otwarte |
 | 21.11.2026 | Sposób podłączenia DJI RC Plus 2 (HID / port szeregowy / tylko pliki) i pokrętło zoomu – sprawdzenie na sprzęcie. **24.11.2026: macOS nie widzi kontrolera** (przyczyny do sprawdzenia – wpis „Pyt. 13” wyżej); bez kodu do czasu, aż system zobaczy urządzenie. | [../architektura-fizyki.md](../architektura-fizyki.md) | otwarte |

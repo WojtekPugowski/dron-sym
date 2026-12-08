@@ -15,60 +15,24 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { PROFILES } from '../src/profiles.js';
-import { importLog } from '../src/sim/core/flightLog.js';
-import { replay, TEST_AREA_ID } from '../src/sim/core/loop.js';
 import { MODEL_REVISION } from '../src/sim/core/modelRevision.js';
 import { gimbalFromLog, zoomFromLog } from '../src/sim/session.js';
-import { AREAS, OBJECT_FILES, objectFileSha256 } from '../src/areas/loader.js';
-import { areaCollisionWorld, areaShaMismatch, objectShaMismatch, areaLabel } from '../src/sim/areaSelect.js';
-import { missingAreaFiles, loadAreaFromPublic, msgNoAreaFiles } from './helpers/area-files.js';
+import { areaLabel } from '../src/sim/areaSelect.js';
+import { msgNoAreaFiles } from './helpers/area-files.js';
 import { OCENA_WERSJA, cwiczeniaSha256 } from '../src/training/cwiczenia.js';
-import { utworzOcene } from '../src/training/ocena.js';
+import { odtworzDziennik, rozpoznajObszar } from './helpers/odtworzenie-dziennika.js';
 
 const path = process.env.DZIENNIK?.replace(/^~(?=\/|$)/, homedir());
 const text = path ? readFileSync(path, 'utf8') : null;
 // obszar dziennika – przed importLog (wybór pominięcia); błędy formatu zgłasza importLog w teście
-let areaId = TEST_AREA_ID;
-try {
-  areaId = JSON.parse(text ?? '{}')?.meta?.exercise?.areaId ?? TEST_AREA_ID;
-} catch {
-  /* zły JSON – błąd zgłosi importLog */
-}
-const area = areaId !== TEST_AREA_ID ? AREAS[areaId] ?? null : null;
-const missing = area && area.layers.length > 0 ? missingAreaFiles(area) : []; // obszar bez warstw (szkoleniowy) – bez plików danych
+const { areaId, missing } = rozpoznajObszar(text);
 if (path && missing.length) console.warn(`OSTRZEŻENIE: odtworzenie pominięte – ${msgNoAreaFiles(areaId, missing)}`);
 
 describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
   it.skipIf(missing.length > 0)('skrót każdej próbki (co 120 kroków) i skrót końcowy zgodne z zapisem; kąt gimbala i powiększenie', async () => {
-    const log = importLog(text); // format 1, 2 i 3 – błąd z komunikatem (od formatu 4)
-    const { meta, end } = log;
-    let data = null;
-    if (areaId !== TEST_AREA_ID) {
-      if (!area) throw new Error(`Nieznany obszar dziennika: „${areaId}” (dostępne: ${Object.keys(AREAS).join(', ')})`);
-      if (area.layers.length > 0) {
-        data = await loadAreaFromPublic(area); // rozmiar i SHA-256 plików wobec opisu obszaru
-        const bad = areaShaMismatch(meta.areaSha256, data.sha256, `obszaru „${areaLabel(areaId)}”`);
-        if (bad) throw new Error(bad);
-        console.log(`Dane obszaru „${areaLabel(areaId)}”: sumy SHA-256 zgodne z dziennikiem (${data.sha256Ms.toFixed(1)} ms).`);
-      }
-    }
-    const badObjects = objectShaMismatch(areaId, meta.przeszkodySha256, await objectFileSha256(areaId));
-    if (badObjects) throw new Error(badObjects);
+    const { log, meta, end, data, ocena, r } = await odtworzDziennik(text); // jedna droga odtwarzania (test/helpers/odtworzenie-dziennika.js)
+    if (data) console.log(`Dane obszaru „${areaLabel(areaId)}”: sumy SHA-256 zgodne z dziennikiem (${data.sha256Ms.toFixed(1)} ms).`);
     console.log(`Plik obiektów obszaru: ${meta.przeszkodySha256 ? `suma SHA-256 zgodna z dziennikiem (${meta.przeszkodySha256})` : 'brak (obszar bez pliku obiektów)'}.`);
-    const world = areaCollisionWorld(areaId, data);
-    const { exerciseId, wariant, flightCategory } = meta.exercise;
-    const ocena = exerciseId ? utworzOcene({ exerciseId, wariant, coneData: OBJECT_FILES[areaId].data, flightCategory }) : null;
-    const r = replay(log, {
-      profiles: PROFILES,
-      world,
-      ...(ocena ? {
-        onStep: (loop) => ocena.observe(loop),
-        ocenaFn: (loop) => {
-          ocena.observe(loop); // krok rozbicia – finish() przed onStep
-          return { wersja: OCENA_WERSJA, miary: ocena.wynik() };
-        },
-      } : {}),
-    });
     console.log(
       `Dziennik: profil ${meta.exercise.profileId}, kategoria ${meta.exercise.flightCategory}, obszar ${meta.exercise.areaId}, ` +
         `ćwiczenie ${meta.exercise.exerciseId ?? '—'}, wariant ${meta.exercise.wariant ?? '—'}, ocena ${meta.exercise.ocena ? `wersja ${meta.exercise.ocena.wersja}` : '—'}, ziarno ${meta.seed}, ` +
