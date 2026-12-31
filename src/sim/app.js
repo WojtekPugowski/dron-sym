@@ -48,7 +48,7 @@ import { CameraRig, configureCameras, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 import { YardMap } from './yardMap.js';
 import {
-  FlightTimer, panelClosedAfter, sideCollapsedAtStart, profileFor, fallbackText, migrateSettings, mapCoveredByHud, MINUS,
+  FlightTimer, panelClosedAfter, sideCollapsedAtStart, profileFor, fallbackText, migrateSettings, mapCoveredByHud, linkLostText, MINUS,
 } from './screenLogic.js';
 import { FixedStepClock } from './core/clock.js';
 import { PHYS_HZ, MAX_FRAME_DT } from './flightModel.js';
@@ -444,10 +444,15 @@ function renderInput() {
       const map = { idle: 'niepołączony', connecting: 'łączenie…', connected: 'połączony', disconnected: 'rozłączony', error: 'błąd' };
       text = map[rc.state] + (rc.error ? ` – ${rc.error}` : '');
       cls = rc.connected ? 'ok' : rc.state === 'idle' ? '' : 'bad';
+      if (rc.connected && rc.noData) {
+        text = 'połączony, brak danych z drążków – wybierz drugi port';
+        cls = 'bad';
+      }
     }
-    $('btn-connect').disabled = !RCN1WebSerial.supported || rc.state === 'connecting';
+    // w trakcie próby ponownego połączenia „Połącz” i „Rozłącz” działają (przerywają ją)
+    $('btn-connect').disabled = !RCN1WebSerial.supported || (rc.state === 'connecting' && !rc.auto);
     $('btn-reconnect').disabled = !rc.port || rc.connected || rc.state === 'connecting';
-    $('btn-disconnect').disabled = !rc.connected;
+    $('btn-disconnect').disabled = !(rc.connected || rc.state === 'connecting');
   } else if (sourceName === 'gamepad') {
     ({ text, cls } = padStatus(sources.gamepad, GamepadSource.supported));
   } else {
@@ -1006,6 +1011,7 @@ function frame(t) {
   const device = comboSource
     ? engines.update(link.update(unblocked, { ...state, ready: source.ready ?? source.connected }), dt, { ...state, connected: source.connected })
     : unblocked;
+  if (link.lost) $('link-lost').textContent = linkLostText(sourceName);
   $('link-lost').hidden = !link.lost;
   if (sourceName === 'gamepad' && !padPanel.blocksPad) {
     const pad = sources.gamepad;

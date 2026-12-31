@@ -155,6 +155,11 @@ export function migrateSettings(settings) {
   return true;
 }
 
+/** Komunikat o rozłączeniu w locie zależny od źródła (komunikaty.md, „P12 – ekran lotu”). */
+export const linkLostText = (source) => (source === 'rc'
+  ? 'Kontroler rozłączony – dron w zawisie. Podłącz kabel, wyłącz i włącz kontroler, ustaw drążki na środku'
+  : 'Kontroler rozłączony – dron w zawisie. Podłącz kontroler i ustaw drążki na środku');
+
 /**
  * Czy przy otwartym panelu bocznym telemetria zachodziłaby na mapę placu (wtedy mapa jest ukrywana). Liczby jak
  * w sim.css: --u = min(1 % szerokości, 1,6 % wysokości); .hud – szerokość 56 u, margines wewnętrzny 1 u, środek

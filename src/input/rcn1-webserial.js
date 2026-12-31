@@ -6,6 +6,12 @@
 //   'push' – nie wysyła 06/01; ramki 06/26 pokazywane wyłącznie jako surowy hex (do weryfikacji).
 //
 // Zdarzenia (EventTarget): 'state' {state, error}, 'sticks' {raw}, 'push' {frame}, 'frame' {frame}.
+//
+// Ponowne połączenie (samoczynne po zdarzeniu 'connect' i przycisk „Ponownie”): po ponownym podłączeniu port może być
+// nowym obiektem SerialPort, więc kandydaci to porty z getPorts() o tym samym usbVendorId i usbProductId co ostatnio
+// używany (ten sam obiekt – najpierw). Pilot ma dwa takie porty, drążki wysyła jeden: w trybie 'poll' port bez ramki
+// drążków przez `probeMs` jest zamykany i sprawdzany następny. Po nieudanej próbie – 'disconnected', bez pętli.
+// Ręczne „Połącz” i „Rozłącz” przerywają próbę; po „Rozłącz” nie ma łączenia samoczynnego.
 
 import {
   DumlEncoder,
@@ -21,6 +27,14 @@ import {
 import { channelsToState } from './calibration.js';
 import { RC } from '../config.js';
 
+/** Czas oczekiwania na pierwszą ramkę drążków – ILUSTRACYJNE. */
+export const PROBE_MS = 1500;
+/** Zwłoka przed próbą samoczynną (oba porty zdążą się pojawić) – ILUSTRACYJNE. */
+const RECONNECT_DELAY_MS = 300;
+export const MSG_NO_PORT = 'Port niedostępny – podłącz pilota lub wybierz port ponownie';
+export const MSG_NO_STICKS = 'Brak danych z drążków – użyj „Połącz” i wybierz port';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hex2 = (n) => n.toString(16).padStart(2, '0');
 export const frameKey = (f) => `${hex2(f.cmdSet)}/${hex2(f.cmdId)}`;
 
@@ -59,6 +73,7 @@ export class RCN1WebSerial extends EventTarget {
     baudRate = RC.baudRate,
     autoReconnect = RC.autoReconnect,
     serial = globalThis.navigator?.serial,
+    probeMs = PROBE_MS,
     now = () => performance.now(),
   } = {}) {
     super();
@@ -69,8 +84,19 @@ export class RCN1WebSerial extends EventTarget {
     this.autoReconnect = autoReconnect;
     this.serial = serial;
     this.now = now;
+    this.probeMs = probeMs;
 
     this.port = null; // ostatnio wybrany port (zostaje po rozłączeniu – do ponownego połączenia)
+    this.lastGood = null; // port, z którego przyszły drążki
+    this.noData = false; // ręczne „Połącz”: połączony, ale brak ramek drążków
+    this._info = null; // getInfo() ostatnio używanego portu
+    this._manualOff = false; // po ręcznym „Rozłącz” – bez łączenia samoczynnego
+    this._gen = 0; // zmiana = przerwanie próby samoczynnej
+    this._auto = null; // trwająca próba (Promise)
+    this._probing = false;
+    this._probeFailed = false;
+    this._probeDone = null;
+    this._watchTimer = null;
     this.state = 'idle';
     this.error = null;
     this.raw = null; // ostatnie surowe drążki {RX, RY, LX, LY, CAM}
@@ -90,12 +116,10 @@ export class RCN1WebSerial extends EventTarget {
       this._onSerialDisconnect = (e) => {
         if (this.port && (e.target === this.port || e.port === this.port)) this._lost('Urządzenie odłączone');
       };
-      this._onSerialConnect = (e) => {
-        // Chrome: zdarzenie wysyłane na SerialPort i bąbelkuje do navigator.serial (e.target = port)
-        const isOurs = this.port && (e.target === this.port || e.port === this.port);
-        if (this.autoReconnect && isOurs && this.state === 'disconnected') {
-          setTimeout(() => this.reconnect().catch(() => {}), 300);
-        }
+      this._onSerialConnect = () => {
+        // port z tego zdarzenia może być nowym obiektem – kandydatów wybiera _candidates()
+        if (!this.autoReconnect || this._manualOff || !this.port || this.state !== 'disconnected') return;
+        this._autoConnect(RECONNECT_DELAY_MS).catch(() => {});
       };
       this.serial.addEventListener('disconnect', this._onSerialDisconnect);
       this.serial.addEventListener('connect', this._onSerialConnect);
@@ -115,6 +139,11 @@ export class RCN1WebSerial extends EventTarget {
     return this.connected && this.raw !== null;
   }
 
+  /** Trwa próba ponownego połączenia („Połącz” i „Rozłącz” ją przerywają). */
+  get auto() {
+    return this._auto !== null;
+  }
+
   _setState(state, error = null) {
     this.state = state;
     this.error = error;
@@ -124,28 +153,132 @@ export class RCN1WebSerial extends EventTarget {
   /** Musi być wywołane z obsługi kliknięcia (wymóg requestPort). */
   async requestAndConnect() {
     if (!this.serial) throw new Error('Web Serial API niedostępne (wymagany Chrome/Edge i localhost/https)');
+    const aborted = this._abortAuto(); // bez await przed requestPort – wymaga obsługi kliknięcia
     const port = await this.serial.requestPort();
-    await this._open(port);
+    await aborted;
+    this._manualOff = false;
+    await this._connectChosen(port);
   }
 
-  /** Ponowne połączenie z ostatnim portem (bez okna wyboru, jeśli uprawnienie wciąż jest). */
+  /** Ponowne połączenie bez okna wyboru – ta sama ścieżka co samoczynne. Zwraca true po połączeniu. */
   async reconnect() {
-    if (!this.port) throw new Error('Brak zapamiętanego portu – użyj "Połącz"');
-    const granted = await this.serial.getPorts();
-    if (!granted.includes(this.port)) throw new Error('Port niedostępny – podłącz pilota lub wybierz port ponownie');
-    await this._open(this.port);
+    if (!this.port) throw new Error('Brak zapamiętanego portu – użyj „Połącz”');
+    this._manualOff = false;
+    return this._autoConnect(0);
   }
 
-  async _open(port) {
-    if (this.connected || this.state === 'connecting') await this.disconnect();
+  /** Port wybrany ręcznie: połączony od razu; brak drążków przez probeMs → `noData`. */
+  async _connectChosen(port) {
+    this._clearWatch();
+    if (this._writer) await this._teardown();
     this._setState('connecting');
     this.port = port;
     try {
-      await port.open({ baudRate: this.baudRate });
+      await this._open(port);
     } catch (e) {
       this._setState('error', String(e?.message ?? e));
       throw e;
     }
+    this._setState('connected');
+    await this._send(CMD_ID_SIM_ENABLE, Uint8Array.of(0x01)); // main.py:193
+    this._applyMode();
+    this._watchData();
+  }
+
+  _watchData() {
+    this._clearWatch();
+    if (this.mode !== 'poll') return;
+    this._watchTimer = setTimeout(() => {
+      if (!this.connected || this.raw !== null) return;
+      this.noData = true;
+      this._setState('connected');
+    }, this.probeMs);
+  }
+
+  _clearWatch() {
+    clearTimeout(this._watchTimer);
+    this._watchTimer = null;
+    this.noData = false;
+  }
+
+  _autoConnect(delayMs) {
+    this._auto ??= this._runAuto(this._gen, delayMs).finally(() => {
+      this._auto = null;
+    });
+    return this._auto;
+  }
+
+  _abortAuto() {
+    this._gen++;
+    this._probeDone?.(false);
+    return this._auto?.catch(() => {}) ?? Promise.resolve();
+  }
+
+  async _runAuto(gen, delayMs) {
+    await sleep(delayMs);
+    if (gen !== this._gen) return false;
+    if (this.connected) return true;
+    const before = this.port;
+    const tried = new Set();
+    this._clearWatch();
+    this._setState('connecting');
+    for (;;) {
+      // lista odczytywana po każdej próbie: drugi port może pojawić się później
+      const port = (await this._candidates().catch(() => [])).find((p) => !tried.has(p));
+      if (gen !== this._gen || !port) break;
+      tried.add(port);
+      if (await this._tryPort(port, gen)) return true;
+    }
+    this.port = before;
+    this._setState('disconnected', gen !== this._gen ? null : tried.size ? MSG_NO_STICKS : MSG_NO_PORT);
+    return false;
+  }
+
+  async _candidates() {
+    const granted = await this.serial.getPorts();
+    const last = this.lastGood ?? this.port;
+    const ref = this._info;
+    const same = (p) => {
+      const i = p.getInfo?.();
+      return ref?.usbVendorId !== undefined && i?.usbVendorId === ref.usbVendorId && i.usbProductId === ref.usbProductId;
+    };
+    return [...granted.filter((p) => p === last), ...granted.filter((p) => p !== last && same(p))];
+  }
+
+  /** Jedna próba: port otwarty i (w trybie 'poll') ramka drążków przed upływem probeMs. */
+  async _tryPort(port, gen) {
+    this._probing = true;
+    this._probeFailed = false;
+    this.port = port;
+    let ok = false;
+    try {
+      await this._open(port);
+      if (gen === this._gen && !this._probeFailed) {
+        const data = new Promise((resolve) => {
+          const timer = setTimeout(() => this._probeDone?.(false), this.probeMs);
+          this._probeDone = (result) => {
+            clearTimeout(timer);
+            this._probeDone = null;
+            resolve(result);
+          };
+        });
+        this._send(CMD_ID_SIM_ENABLE, Uint8Array.of(0x01)); // bez await: zapis do martwego portu może nie wrócić
+        this._applyMode();
+        if (this.mode !== 'poll') this._probeDone?.(true);
+        ok = (await data) && gen === this._gen;
+      }
+    } catch {
+      /* port nie daje się otworzyć – następny kandydat */
+    }
+    if (ok) this._setState('connected');
+    else await this._teardown();
+    this._probing = false;
+    return ok;
+  }
+
+  async _open(port) {
+    await port.open({ baudRate: this.baudRate });
+    this._info = port.getInfo?.() ?? null;
     this.encoder = new DumlEncoder(); // seq od 0x34EB przy każdym połączeniu
     this.parser = new DumlParser();
     this.meter.clear();
@@ -155,9 +288,6 @@ export class RCN1WebSerial extends EventTarget {
     this._closing = false;
     this._writer = port.writable.getWriter();
     this._readDone = this._readLoop(port);
-    this._setState('connected');
-    await this._send(CMD_ID_SIM_ENABLE, Uint8Array.of(0x01)); // main.py:193
-    this._applyMode();
   }
 
   async _readLoop(port) {
@@ -197,6 +327,12 @@ export class RCN1WebSerial extends EventTarget {
       } else if (isStickFrame(f)) {
         this.counts.stick++;
         this.raw = decodeSticks(f.payload);
+        this.lastGood = this.port;
+        if (this.noData) {
+          this.noData = false;
+          this._setState(this.state);
+        }
+        this._probeDone?.(true);
         this.dispatchEvent(new CustomEvent('sticks', { detail: { raw: this.raw } }));
       } else if (f.cmdSet === CMD_SET_RC && f.cmdId === CMD_ID_PUSH) {
         this.counts.push++;
@@ -220,7 +356,7 @@ export class RCN1WebSerial extends EventTarget {
   _applyMode() {
     clearInterval(this._pollTimer);
     this._pollTimer = null;
-    if (!this.connected || this.mode !== 'poll') return;
+    if (!(this.connected || this._probing) || this.mode !== 'poll') return;
     this._pollTimer = setInterval(async () => {
       if (this._sending) return; // nie kolejkujemy zapytań, gdy zapis się opóźnia
       this._sending = true;
@@ -235,7 +371,10 @@ export class RCN1WebSerial extends EventTarget {
   setMode(mode) {
     if (mode !== 'poll' && mode !== 'push') throw new Error(`Nieznany tryb: ${mode}`);
     this.mode = mode;
-    if (mode === 'push') this.raw = null; // w trybie push drążki nie są interpretowane
+    if (mode === 'push') {
+      this.raw = null; // w trybie push drążki nie są interpretowane
+      this._clearWatch();
+    }
     this._applyMode();
   }
 
@@ -269,12 +408,24 @@ export class RCN1WebSerial extends EventTarget {
   }
 
   _lost(reason) {
+    if (this._probing) {
+      // utrata portu w trakcie próby – nieudany kandydat, stan ustawia _runAuto
+      this._probeFailed = true;
+      this._probeDone?.(false);
+      return;
+    }
     if (this.state === 'disconnected' || this._closing) return;
     this.raw = null; // od razu, nie dopiero po zamknięciu portu
-    this._teardown().finally(() => this._setState('disconnected', reason));
+    this._clearWatch();
+    this._teardown().finally(() => {
+      if (!this._manualOff) this._setState('disconnected', reason);
+    });
   }
 
   async disconnect() {
+    this._manualOff = true;
+    await this._abortAuto();
+    this._clearWatch();
     await this._teardown();
     this._setState('idle');
   }

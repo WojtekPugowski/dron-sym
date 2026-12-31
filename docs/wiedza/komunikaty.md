@@ -174,7 +174,10 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | panel dolny (od P12 części 4) – nagłówki grup | „Ćwiczenie”, „Widok i dźwięk” |
 | panel dolny – przyciski | „Opis i wynik”, „Reset”, „Kamera: {nazwa} ›”, „Ustawienia” |
 | panel dolny – podpisy drążków | „Gaz i obrót”, „Przód/tył i boki” |
-| nad obrazem – utrata połączenia z padem / pilotem USB w locie (P12 część 4) | „Kontroler rozłączony – dron w zawisie. Podłącz kontroler i ustaw drążki na środku” |
+| nad obrazem – utrata połączenia z pilotem USB w locie (P12 część 4) | „Kontroler rozłączony – dron w zawisie. Podłącz kabel, wyłącz i włącz kontroler, ustaw drążki na środku” |
+| nad obrazem – utrata połączenia z padem w locie (P12 część 4) | „Kontroler rozłączony – dron w zawisie. Podłącz kontroler i ustaw drążki na środku” |
+| „Ustawienia”, status pilota USB – ręczne „Połącz”, brak ramki drążków przez 1,5 s | „połączony, brak danych z drążków – wybierz drugi port” |
+| status pilota USB – po nieudanej próbie ponownego połączenia (po „rozłączony –”) | „Brak danych z drążków – użyj „Połącz” i wybierz port”, „Port niedostępny – podłącz pilota lub wybierz port ponownie” |
 | przycisk panelu bocznego (dymek) | „Zamknij panel boczny” |
 | podpowiedź klawiatury (dopisek) | „M – panel.” |
 | zakładka „Ustawienia”, przy danych profilu – brak danych trybu (od P12 części 2; nie na ekranie lotu) | „Brak danych trybu {tryb} (pozioma, wznoszenie, opadanie) – użyto wartości S (max)” – wymienione tylko brakujące |

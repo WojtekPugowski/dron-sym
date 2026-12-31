@@ -1,6 +1,6 @@
 // Test RCN1WebSerial na atrapie Web Serial (bez sprzętu).
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { RCN1WebSerial } from '../src/input/rcn1-webserial.js';
+import { RCN1WebSerial, MSG_NO_PORT, MSG_NO_STICKS } from '../src/input/rcn1-webserial.js';
 import { Calibration } from '../src/input/calibration.js';
 import { buildDuml, fromHex, toHex, STICK_FIELDS, DST_RC, SRC_PC } from '../src/input/duml.js';
 
@@ -56,10 +56,166 @@ function stickFrame(vals) {
   return buildDuml(DST_RC, SRC_PC, 0x34ec, 0xc0, 0x06, 0x01, payload);
 }
 
+const CENTRE = { RX: 1024, RY: 1024, LX: 1024, LY: 1024, CAM: 1024 };
+
+/** Port pilota: ten sam vid/pid na obu; `sticks` – po zapytaniu 06/01 odsyła ramkę drążków. */
+class PilotPort extends FakePort {
+  constructor({ sticks = true, info = { usbVendorId: 1, usbProductId: 2 } } = {}) {
+    super();
+    this.sticks = sticks;
+    this.info = info;
+    this.isOpen = false;
+  }
+  getInfo() {
+    return this.info;
+  }
+  async open(opts) {
+    if (this.isOpen) throw new Error('already open');
+    await super.open(opts);
+    this.isOpen = true;
+    this.writable = new WritableStream({
+      write: (chunk) => {
+        this.written.push(Uint8Array.from(chunk));
+        if (this.sticks && chunk[10] === 0x01) this.push(stickFrame(CENTRE));
+      },
+    });
+  }
+  async close() {
+    this.isOpen = false;
+    await super.close();
+  }
+}
+
+/** Pilot połączony ręcznie, potem kabel wyjęty; `after` – porty widoczne po ponownym podłączeniu. */
+async function unplugged(after) {
+  const old = new PilotPort();
+  const serial = new FakeSerial(old);
+  rc = new RCN1WebSerial({ calibration: new Calibration({ storage: memStorage() }), serial, probeMs: 120 });
+  await rc.requestAndConnect();
+  await tick(80);
+  old.fail();
+  await tick(20);
+  serial.granted = after;
+  return { old, serial };
+}
+const plug = (serial) => serial.dispatchEvent(new Event('connect'));
+
 let rc;
 afterEach(async () => {
   await rc?.destroy();
   rc = null;
+});
+
+describe('RCN1WebSerial – ponowne połączenie (P12 część 4, poprawka)', () => {
+  it('po podłączeniu nowy obiekt portu o tym samym vid/pid; inne urządzenia pomijane', async () => {
+    const other = new PilotPort({ info: { usbVendorId: 9, usbProductId: 9 } });
+    const fresh = new PilotPort();
+    const { serial } = await unplugged([other, fresh]);
+    plug(serial);
+    await tick(450);
+    expect(rc.state).toBe('connected');
+    expect(rc.port).toBe(fresh);
+    expect(rc.ready).toBe(true);
+    expect(other.opened).toBe(0);
+  });
+
+  it('zły port jako pierwszy: po upływie czasu zamknięty, łączy z drugim', async () => {
+    const mute = new PilotPort({ sticks: false });
+    const good = new PilotPort();
+    const { serial } = await unplugged([mute, good]);
+    plug(serial);
+    await tick(600);
+    expect(rc.state).toBe('connected');
+    expect(rc.port).toBe(good);
+    expect(mute.opened).toBe(1);
+    expect(mute.isOpen).toBe(false);
+  });
+
+  it('ten sam obiekt na liście – próbowany najpierw', async () => {
+    const other = new PilotPort();
+    const { old, serial } = await unplugged([]);
+    serial.granted = [other, old];
+    plug(serial);
+    await tick(450);
+    expect(rc.port).toBe(old);
+    expect(other.opened).toBe(0);
+  });
+
+  it('dwa zdarzenia connect naraz – jedna próba', async () => {
+    const fresh = new PilotPort();
+    const { serial } = await unplugged([fresh]);
+    plug(serial);
+    plug(serial);
+    await tick(350);
+    plug(serial);
+    await tick(150);
+    expect(rc.state).toBe('connected');
+    expect(fresh.opened).toBe(1);
+  });
+
+  it('brak dobrego portu: „rozłączony”, bez pętli; „Ponownie” zaczyna od nowa', async () => {
+    const mute = new PilotPort({ sticks: false });
+    const { serial } = await unplugged([mute]);
+    plug(serial);
+    await tick(700);
+    expect(rc.state).toBe('disconnected');
+    expect(rc.error).toBe(MSG_NO_STICKS);
+    expect(mute.opened).toBe(1);
+    expect(mute.isOpen).toBe(false);
+    mute.sticks = true;
+    await expect(rc.reconnect()).resolves.toBe(true);
+    expect(mute.opened).toBe(2);
+  });
+
+  it('pusta lista portów – komunikat o braku portu', async () => {
+    await unplugged([]);
+    await expect(rc.reconnect()).resolves.toBe(false);
+    expect(rc.state).toBe('disconnected');
+    expect(rc.error).toBe(MSG_NO_PORT);
+  });
+
+  it('ręczne „Rozłącz” przerywa próbę i wyłącza łączenie samoczynne', async () => {
+    const mute = new PilotPort({ sticks: false });
+    const good = new PilotPort();
+    const { serial } = await unplugged([mute, good]);
+    plug(serial);
+    await tick(350); // trwa próba pierwszego portu
+    expect(rc.auto).toBe(true);
+    await rc.disconnect();
+    expect(rc.state).toBe('idle');
+    expect(mute.isOpen).toBe(false);
+    plug(serial);
+    await tick(450);
+    expect(rc.state).toBe('idle');
+    expect(good.opened).toBe(0);
+  });
+
+  it('ręczne „Połącz” w trakcie próby ją przerywa', async () => {
+    const mute = new PilotPort({ sticks: false });
+    const chosen = new PilotPort();
+    const { serial } = await unplugged([mute]);
+    plug(serial);
+    await tick(350);
+    serial.port = chosen;
+    await rc.requestAndConnect();
+    await tick(80);
+    expect(rc.state).toBe('connected');
+    expect(rc.port).toBe(chosen);
+    expect(mute.isOpen).toBe(false);
+  });
+
+  it('ręczne „Połącz” z portem bez drążków: `noData` po czasie, znika po pierwszej ramce', async () => {
+    const port = new PilotPort({ sticks: false });
+    rc = new RCN1WebSerial({ calibration: new Calibration({ storage: memStorage() }), serial: new FakeSerial(port), probeMs: 60 });
+    await rc.requestAndConnect();
+    expect(rc.noData).toBe(false);
+    await tick(100);
+    expect(rc.state).toBe('connected');
+    expect(rc.noData).toBe(true);
+    port.push(stickFrame(CENTRE));
+    await tick(10);
+    expect(rc.noData).toBe(false);
+  });
 });
 
 describe('RCN1WebSerial', () => {
@@ -120,12 +276,12 @@ describe('RCN1WebSerial', () => {
     await tick(20);
     expect(rc.ready).toBe(false);
     expect(rc.getState().roll).toBe(0);
-    await rc.reconnect();
-    expect(rc.connected).toBe(true);
+    const again = rc.reconnect();
+    await tick(10);
     expect(rc.ready).toBe(false);
     expect(rc.getState().roll).toBe(0);
     port.push(deflected);
-    await tick(10);
+    await again;
     expect(rc.ready).toBe(true);
     await rc.disconnect();
     expect(rc.getState().roll).toBe(0);
@@ -161,6 +317,9 @@ describe('RCN1WebSerial', () => {
 
     serial.dispatchEvent(Object.assign(new Event('connect'), { port }));
     await tick(400);
+    expect(rc.state).toBe('connecting'); // czeka na ramkę drążków
+    port.push(stickFrame(CENTRE));
+    await tick(10);
     expect(rc.state).toBe('connected');
     expect(port.opened).toBe(2);
     expect(states).toEqual(['connecting', 'connected', 'disconnected', 'connecting', 'connected']);
@@ -172,7 +331,10 @@ describe('RCN1WebSerial', () => {
     await rc.requestAndConnect();
     await rc.disconnect();
     expect(rc.state).toBe('idle');
-    await rc.reconnect();
+    const again = rc.reconnect();
+    await tick(10);
+    port.push(stickFrame(CENTRE));
+    await expect(again).resolves.toBe(true);
     expect(rc.state).toBe('connected');
     expect(port.opened).toBe(2);
   });

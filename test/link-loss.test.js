@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { LinkGuard, RECONNECT_CENTER } from '../src/input/linkLoss.js';
-import { migrateSettings, mapCoveredByHud } from '../src/sim/screenLogic.js';
+import { migrateSettings, mapCoveredByHud, linkLostText } from '../src/sim/screenLogic.js';
 
 const read = (f) => readFileSync(f, 'utf8');
 const frame = (o = {}) => ({ roll: 0, pitch: 0, yaw: 0, throttle: 0, gimbal: 0, zoom: 0, ...o });
@@ -88,10 +88,15 @@ describe('rozłączenie kontrolera w locie', () => {
     expect(change).toContain('link.reset();');
   });
 
-  it('komunikat w index.html i w katalogu', () => {
-    const text = 'Kontroler rozłączony – dron w zawisie. Podłącz kontroler i ustaw drążki na środku';
-    expect(read('index.html')).toMatch(new RegExp(`id="link-lost"[^>]*hidden>${text}<`));
-    expect(read('docs/wiedza/komunikaty.md')).toContain(`„${text}”`);
+  it('komunikat zależny od źródła, oba w katalogu; app.js ustawia go w #link-lost', () => {
+    const rc = 'Kontroler rozłączony – dron w zawisie. Podłącz kabel, wyłącz i włącz kontroler, ustaw drążki na środku';
+    const pad = 'Kontroler rozłączony – dron w zawisie. Podłącz kontroler i ustaw drążki na środku';
+    expect(linkLostText('rc')).toBe(rc);
+    expect(linkLostText('gamepad')).toBe(pad);
+    const catalogue = read('docs/wiedza/komunikaty.md');
+    for (const t of [rc, pad]) expect(catalogue, t).toContain(`„${t}”`);
+    expect(read('index.html')).toMatch(/id="link-lost"[^>]*hidden><\/div>/);
+    expect(read('src/sim/app.js')).toContain("$('link-lost').textContent = linkLostText(sourceName);");
   });
 });
 
