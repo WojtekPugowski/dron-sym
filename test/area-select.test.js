@@ -210,23 +210,25 @@ describe('położenie komunikatów i napisu źródła (CSS, ekran lotu P12)', ()
   const css = read('src/sim/sim.css');
   const html = read('index.html');
   const screen = html.slice(html.indexOf('id="ekran"'), html.indexOf('<aside id="panel">'));
-  it('komunikaty i napisy leżą wewnątrz ekranu, a ekran to okno bez paneli – panele ich nie zasłaniają', () => {
+  // P12 część 3: ekran = całe okno, panele na wierzchu; komunikaty i napis źródła omijają je przez --side i --dock
+  it('komunikaty i napisy leżą wewnątrz ekranu i omijają panele', () => {
     for (const id of ['area-messages', 'area-loading', 'area-notice', 'area-error', 'scenario-label', 'area-source']) expect(screen, id).toContain(`id="${id}"`);
-    expect(css).toMatch(/#ekran \{[^}]*right: var\(--side\); bottom: var\(--dock\);/);
+    expect(css).toMatch(/#ekran \{[^}]*top: 0; left: 0; right: 0; bottom: 0;/);
+    expect(css).toMatch(/#panel \{[^}]*bottom: var\(--dock\);/);
     expect(css).toMatch(/body\.panel-collapsed \{ --side: 0px; \}/);
     expect(css).toMatch(/body\.panel-closed \{ --side: 0px; --dock: 0px; \}/);
     expect(css).toMatch(/#panel \{[^}]*width: var\(--side-w\);/);
   });
   it('komunikaty: poniżej paska stanu (6 u) i etykiety obiektywu (7 u), między kafelkami bocznymi (1 + 8 u)', () => {
-    expect(css).toMatch(/#area-messages \{[^}]*top: calc\(var\(--u\) \* 11\); left: calc\(var\(--u\) \* 10\); right: calc\(var\(--u\) \* 10\);/);
+    expect(css).toMatch(/#area-messages \{[^}]*top: calc\(var\(--u\) \* 11\); left: calc\(var\(--u\) \* 10\); right: max\(var\(--u\) \* 10, var\(--side\)\);/);
     expect(css).toMatch(/\.area-msg \{ max-width: min\(560px, 100%\)/);
     // ostrzeżenie o wysokości w tej samej kolumnie co komunikaty obszaru (bez nachodzenia)
     expect(screen).toMatch(/id="area-messages">\s*<div class="hud-warn"[^>]*><\/div>\s*<div id="area-loading"/);
   });
   it('napis źródła: u dołu (0,3 u), telemetria i okna wyżej (2,6 u)', () => {
-    expect(css).toMatch(/#area-source \{[^}]*bottom: calc\(var\(--u\) \* 0\.3\);/);
-    expect(css).toMatch(/\.hud \{ bottom: calc\(var\(--u\) \* 2\.6\);/);
-    expect(css).toMatch(/\.okno \{ bottom: calc\(var\(--u\) \* 2\.6\);/);
+    expect(css).toMatch(/#area-source \{[^}]*bottom: calc\(var\(--u\) \* 0\.3 \+ var\(--dock\)\);/);
+    expect(css).toMatch(/\.hud \{ bottom: calc\(var\(--u\) \* 2\.6 \+ var\(--dock\)\);/);
+    expect(css).toMatch(/\.okno \{ bottom: calc\(var\(--u\) \* 2\.6 \+ var\(--dock\)\);/);
   });
 });
 

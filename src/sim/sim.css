@@ -28,9 +28,10 @@ a { color: var(--accent); }
 .small { font-size: 11.5px; }
 
 /* ---------- ekran lotu (P12, część 1; układ: docs/szkice/ekran-lotu-4t.html) ----------
-   Ekran = okno bez paneli, więc panele niczego nie zasłaniają. Jednostka --u zależy od szerokości i wysokości ekranu
-   (układ 16:10 = 100 u × 62,5 u). Czcionki tylko systemowe. */
-#ekran { --u: min(1cqw, 1.6cqh); position: fixed; top: 0; left: 0; right: var(--side); bottom: var(--dock); container-type: size; overflow: hidden; background: #000; color: #eef1ee; font-family: 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+   Ekran = całe okno, zawsze (P12, część 3): panele leżą na wierzchu i nie zmieniają obrazu, kadru ani jednostki --u.
+   Telemetria, mapa placu, małe okno i napis źródła omijają panele przez --dock i --side. Jednostka --u zależy od
+   szerokości i wysokości okna (układ 16:10 = 100 u × 62,5 u). Czcionki tylko systemowe. */
+#ekran { --u: min(1cqw, 1.6cqh); position: fixed; top: 0; left: 0; right: 0; bottom: 0; container-type: size; overflow: hidden; background: #000; color: #eef1ee; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .bar, .lens-tag, .side, .cel, .hud, .okno { position: absolute; pointer-events: none; user-select: none; }
 .bar { inset: 0 0 auto; height: calc(var(--u) * 6); display: flex; align-items: center; gap: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 1.2); font-size: calc(var(--u) * 1.75); font-weight: 700; white-space: nowrap; background: rgba(0, 0, 0, 0.78); }
@@ -40,7 +41,7 @@ a { color: var(--accent); }
 .bar .tryb { flex: 1; min-width: 0; overflow: hidden; text-align: center; font-size: calc(var(--u) * 2); }
 .bar .st { text-align: center; line-height: 1.1; }
 .bar small, .hud small { display: block; font-size: calc(var(--u) * 1.25); font-weight: 500; color: #c5ccc8; }
-#btn-dock { pointer-events: auto; font: 700 max(12px, calc(var(--u) * 1.4)) 'Arial Narrow', system-ui, sans-serif; height: calc(var(--u) * 4.4); padding: 0 calc(var(--u) * 1.2); background: #2c3235; }
+#btn-dock { pointer-events: auto; font: 700 max(12px, calc(var(--u) * 1.4)) system-ui, -apple-system, 'Segoe UI', sans-serif; height: calc(var(--u) * 4.4); padding: 0 calc(var(--u) * 1.2); background: #2c3235; }
 .lens-tag { top: calc(var(--u) * 7); left: 50%; transform: translateX(-50%); white-space: nowrap; border: 1px solid #7ff08c; color: #7ff08c; background: #0007; padding: calc(var(--u) * 0.2) calc(var(--u) * 0.9); font-size: calc(var(--u) * 1.5); font-weight: 700; }
 .side { top: calc(var(--u) * 9); display: grid; gap: calc(var(--u) * 0.6); }
 .side.left { left: calc(var(--u)); }
@@ -49,7 +50,8 @@ a { color: var(--accent); }
 .side b strong { display: block; font-size: calc(var(--u) * 1.9); }
 .side b strong.long { font-size: calc(var(--u) * 1.4); }
 .cel { left: 50%; top: 45%; width: calc(var(--u) * 10); height: calc(var(--u) * 6); transform: translate(-50%, -50%); opacity: 0.8; --l: linear-gradient(#7ff08c, #7ff08c); --a: calc(var(--u) * 1.6); background: var(--l) 0 0 / var(--a) 2px, var(--l) 0 0 / 2px var(--a), var(--l) 100% 0 / var(--a) 2px, var(--l) 100% 0 / 2px var(--a), var(--l) 0 100% / var(--a) 2px, var(--l) 0 100% / 2px var(--a), var(--l) 100% 100% / var(--a) 2px, var(--l) 100% 100% / 2px var(--a); background-repeat: no-repeat; }
-.hud { bottom: calc(var(--u) * 2.6); left: 50%; transform: translateX(-50%); width: calc(var(--u) * 56); display: grid; grid-template-columns: 1fr calc(var(--u) * 1.6) calc(var(--u) * 15.5) calc(var(--u) * 1.6) 1fr; gap: calc(var(--u)); align-items: center; padding: calc(var(--u) * 0.8) calc(var(--u)); background: radial-gradient(closest-side, #000b, #0008 55%, #0000); text-shadow: 0 0 calc(var(--u) * 0.4) #000; }
+/* środek okna; w lewo tylko wtedy, gdy panel boczny zasłoniłby telemetrię (szerokość 56 u) */
+.hud { bottom: calc(var(--u) * 2.6 + var(--dock)); left: min(50%, calc(100% - var(--side) - var(--u) * 28.5));transform: translateX(-50%); width: calc(var(--u) * 56); display: grid; grid-template-columns: 1fr calc(var(--u) * 1.6) calc(var(--u) * 15.5) calc(var(--u) * 1.6) 1fr; gap: calc(var(--u)); align-items: center; padding: calc(var(--u) * 0.8) calc(var(--u)); background: radial-gradient(closest-side, #000b, #0008 55%, #0000); text-shadow: 0 0 calc(var(--u) * 0.4) #000; }
 .kol { display: grid; gap: calc(var(--u) * 0.5); font-weight: 700; font-size: calc(var(--u) * 1.8); line-height: 1.05; }
 .kol.l { text-align: right; }
 .kol .duze { color: #7ff08c; font-size: calc(var(--u) * 4.2); line-height: 0.95; white-space: nowrap; }
@@ -63,7 +65,7 @@ a { color: var(--accent); }
 .komp { text-align: center; color: #7ff08c; font-weight: 700; font-size: calc(var(--u) * 2.1); line-height: 1; }
 .komp svg { display: block; width: 100%; }
 /* mapa placu i małe okno z drugim widokiem: ramka i podpis; obraz małego okna rysuje renderer pod spodem */
-.okno { bottom: calc(var(--u) * 2.6); width: calc(var(--u) * 19); height: calc(var(--u) * 12.4); outline: 1px solid #ffffff66; }
+.okno { bottom: calc(var(--u) * 2.6 + var(--dock));width: calc(var(--u) * 19); height: calc(var(--u) * 12.4); outline: 1px solid #ffffff66; }
 #yard-map { left: calc(var(--u) * 1.2); background: #23302a; }
 #yard-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #pilot-window { right: calc(var(--u) * 1.2); }
@@ -74,7 +76,7 @@ a { color: var(--accent); }
 @keyframes blink { to { opacity: 0.35; } }
 
 /* ---------- panel dolny ---------- */
-#panel-dock { position: fixed; left: 0; right: var(--side); bottom: 0; height: var(--dock-h); display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 8px 16px; overflow: auto; background: #1c2023; border-top: 1px solid var(--border); }
+#panel-dock { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0;height: var(--dock-h); display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 8px 16px; overflow: auto; background: #1c2023; border-top: 1px solid var(--border); }
 body.panel-closed #panel-dock { display: none; }
 .stick { text-align: center; font-size: 11.5px; color: var(--muted); }
 .stick .pad { position: relative; width: 96px; height: 96px; margin: 0 auto 4px; border-radius: 50%; border: 2px solid #59625f; background: linear-gradient(#59625f, #59625f) center / 1px 70% no-repeat, linear-gradient(#59625f, #59625f) center / 70% 1px no-repeat, #101314; }
@@ -86,9 +88,9 @@ body.panel-closed #panel-dock { display: none; }
 /* ---------- panel ---------- */
 #panel {
   position: fixed;
-  top: 0;
+  top: calc(min(1vw, 1.6vh) * 6); /* pod paskiem stanu (6 u) */
   right: 0;
-  bottom: 0;
+  bottom: var(--dock); /* nad panelem dolnym */
   width: var(--side-w);
   background: var(--panel-bg);
   border-left: 1px solid var(--border);
@@ -162,12 +164,12 @@ textarea { width: 100%; resize: vertical; font: inherit; color: var(--panel-text
 .wizard-box [hidden], #pad-controls [hidden] { display: none; }
 
 /* Obszar (P5 etap 3B). Komunikaty w jednej kolumnie pod paskiem stanu i etykietą obiektywu, między kafelkami bocznymi. */
-#area-messages { position: absolute; top: calc(var(--u) * 11); left: calc(var(--u) * 10); right: calc(var(--u) * 10); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+#area-messages { position: absolute; top: calc(var(--u) * 11); left: calc(var(--u) * 10); right: max(var(--u) * 10, var(--side)); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 .area-msg { max-width: min(560px, 100%); padding: 8px 14px; border-radius: 6px; background: rgba(120, 30, 20, 0.85); color: #fff; font: 14px/1.4 system-ui, sans-serif; text-align: center; }
 #area-loading { background: rgba(18, 22, 28, 0.88); }
 .area-msg[hidden] { display: none; }
 /* Napis źródła danych: u dołu ekranu, w pasie pod telemetrią i oknami (te stoją 2,6 u od dołu). */
-#area-source { position: absolute; left: calc(var(--u) * 1.2); bottom: calc(var(--u) * 0.3); width: fit-content; max-width: calc(100% - var(--u) * 2.4); padding: 0 6px; border-radius: 4px; background: var(--hud-bg); color: rgba(255, 255, 255, 0.92); font-size: max(10px, calc(var(--u) * 1.15)); line-height: 1.2; text-shadow: 0 1px 2px var(--hud-shadow); pointer-events: none; }
+#area-source { position: absolute; left: calc(var(--u) * 1.2); bottom: calc(var(--u) * 0.3 + var(--dock)); width: fit-content; max-width: calc(100% - var(--side) - var(--u) * 2.4); padding: 0 6px; border-radius: 4px; background: var(--hud-bg); color: rgba(255, 255, 255, 0.92); font-size: max(10px, calc(var(--u) * 1.15)); line-height: 1.2; text-shadow: 0 1px 2px var(--hud-shadow); pointer-events: none; }
 #area-source:empty { display: none; }
 /* Napis „Scenariusz: …” (scenariusz lotu z konsoli): pod paskiem stanu, nad lewymi kafelkami. */
 #scenario-label { position: absolute; top: calc(var(--u) * 6.5); left: calc(var(--u)); z-index: 1; padding: 0 8px; border-radius: 4px; background: rgba(20, 60, 120, 0.85); color: #fff; font-size: max(11px, calc(var(--u) * 1.3)); line-height: 1.5; font-weight: 600; pointer-events: none; }

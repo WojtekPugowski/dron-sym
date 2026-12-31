@@ -158,6 +158,36 @@ describe('panele i profil przy starcie (P12 część 2)', () => {
   });
 });
 
+describe('stała wielkość ekranu przy panelach (P12 część 3)', () => {
+  const css = read('src/sim/sim.css');
+  const rule = (selector) => css.match(new RegExp(`^${selector.replace(/[#.]/g, '\\$&')} \\{([^}]*)\\}`, 'm'))[1];
+  it('#ekran i obraz zajmują całe okno – rozmiar, kadr i --u nie zależą od paneli', () => {
+    const ekran = rule('#ekran');
+    expect(ekran).toContain('--u: min(1cqw, 1.6cqh);');
+    expect(ekran).toContain('top: 0; left: 0; right: 0; bottom: 0;');
+    expect(ekran).not.toMatch(/--dock|--side/);
+    expect(rule('#view')).toContain('inset: 0; width: 100%; height: 100%;');
+    expect(css).not.toMatch(/--u:[^;]*var\(--(dock|side)/);
+  });
+  it('telemetria, mapa, małe okno i napis źródła przesuwają się o panel dolny; boczny między paskiem a dolnym', () => {
+    for (const s of ['.hud', '.okno', '#area-source']) expect(rule(s), s).toMatch(/bottom: calc\([^;]*\+ var\(--dock\)\)/);
+    const panel = rule('#panel');
+    expect(panel).toContain('top: calc(min(1vw, 1.6vh) * 6);');
+    expect(panel).toContain('bottom: var(--dock);');
+    expect(rule('#area-messages')).toContain('right: max(var(--u) * 10, var(--side));');
+    const app = read('src/sim/app.js');
+    for (const f of ['function setDockClosed', 'function setSideCollapsed']) {
+      const body = app.slice(app.indexOf(f), app.indexOf('\n}\n', app.indexOf(f)));
+      expect(body, f).toContain('relayout();');
+    }
+  });
+  it('czcionka systemowa, podpis małego okna wg kamery, etykieta obiektywu tylko w „Gimbal (z drona)”', () => {
+    for (const f of ['src/sim/sim.css', 'src/sim/yardMap.js', 'index.html']) expect(read(f), f).not.toContain('Arial Narrow');
+    expect(read('src/sim/app.js')).toContain("rig.mode === 'pilot' ? 'Widok z gimbala' : 'Widok pilota z ziemi'");
+    expect(read('src/sim/hud.js')).toContain("this.el.reticle.hidden = this.el.tag.hidden = s.cameraMode !== 'fpv'");
+  });
+});
+
 describe('kamery nad ziemią w obszarach płaskich (P12 część 2)', () => {
   const dom = () => {
     const el = { style: {}, addEventListener() {}, removeEventListener() {} };

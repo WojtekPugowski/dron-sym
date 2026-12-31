@@ -63,7 +63,7 @@ export class YardMap {
       g.fill();
     }
     g.fillStyle = '#ffd84a';
-    g.font = `700 ${Math.round(h * 0.12)}px "Arial Narrow", system-ui, sans-serif`;
+    g.font = `700 ${Math.round(h * 0.12)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('H', X(0), Z(0));

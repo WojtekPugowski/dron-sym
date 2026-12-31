@@ -297,7 +297,7 @@ const hud = new Hud(document.body);
 // ---------- mapa placu i małe okno z drugim widokiem (tylko obszar szkoleniowy) ----------
 const stage = $('ekran');
 const yardMap = new YardMap($('yard-map').querySelector('canvas'), OBJECT_FILES[TRAINING_AREA_ID].data);
-/** Prostokąt małego okna w układzie renderera (piksele CSS, od lewego dolnego rogu); liczony przy zmianie rozmiaru. */
+/** Prostokąt małego okna w układzie renderera (piksele CSS, od lewego dolnego rogu) – placeInset. */
 const inset = { shown: false, x: 0, y: 0, w: 0, h: 0 };
 const size = { w: 1, h: 1 };
 
@@ -306,6 +306,12 @@ function resize() {
   size.h = Math.max(1, stage.clientHeight);
   renderer.setSize(size.w, size.h, false);
   rig.setAspect(size.w / size.h);
+  placeInset();
+  yardMap.resize();
+}
+
+/** Położenie drugiego renderu pod ramką małego okna – także po otwarciu i zamknięciu paneli (#ekran się nie zmienia). */
+function placeInset() {
   const el = $('pilot-window');
   inset.shown = !el.hidden && el.offsetWidth > 0;
   if (inset.shown) {
@@ -315,7 +321,12 @@ function resize() {
     inset.h = el.offsetHeight;
     rig.setInsetAspect(inset.w / inset.h);
   }
-  yardMap.resize();
+}
+
+/** Po otwarciu i zamknięciu paneli: małe okno przesuwa się o wysokość panelu dolnego. */
+function relayout() {
+  placeInset();
+  renderViews();
 }
 
 /** Mapa placu i małe okno: tylko w obszarze szkoleniowym; mapę można wyłączyć (domyślnie włączona). */
@@ -329,7 +340,7 @@ function renderYard() {
   resize();
 }
 renderYard();
-// także po zamknięciu i otwarciu panelu; rysowanie od razu – zmiana rozmiaru czyści płótno
+// zmiana rozmiaru okna (panele go nie zmieniają); rysowanie od razu – zmiana rozmiaru czyści płótno
 new ResizeObserver(() => {
   resize();
   renderViews();
@@ -694,6 +705,8 @@ for (const b of $('modes').children) b.addEventListener('click', () => setSwitch
 
 function renderCamera() {
   $('btn-camera').textContent = `${CAMERA_LABELS[rig.mode]} → następna`;
+  // podpis małego okna zgodny z tym, co w nim widać (rig.insetCamera)
+  $('pilot-window-label').textContent = rig.mode === 'pilot' ? 'Widok z gimbala' : 'Widok pilota z ziemi';
 }
 function nextCamera() {
   rig.next();
@@ -781,6 +794,7 @@ function setDockClosed(closed) {
   $('btn-dock').textContent = closed ? 'Otwórz panel ▴' : 'Zamknij panel ▾';
   $('btn-dock').setAttribute('aria-expanded', String(!closed));
   if (closed && document.activeElement?.closest?.('#panel, #panel-dock')) document.activeElement.blur();
+  relayout();
   if (!!settings.dockClosed !== closed) {
     settings.dockClosed = closed;
     save();
@@ -790,6 +804,7 @@ const toggleDock = () => setDockClosed(!dockClosed);
 /** `remember: false` – zwinięcie bez zmiany zapisanego wyboru (rozbicie). */
 function setSideCollapsed(collapsed, { remember = true } = {}) {
   document.body.classList.toggle('panel-collapsed', collapsed);
+  relayout();
   if (!remember) return;
   settings.panelCollapsed = collapsed;
   save();

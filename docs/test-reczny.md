@@ -625,6 +625,19 @@ Uruchomienie jak w części 1; obszar „Obszar szkoleniowy (pachołki)”.
 
 **Znane ograniczenia P12 część 2:** wygląd sprawdzony tylko testami i rachunkiem, **nie w przeglądarce**; wszystkie barwy i wymiary ILUSTRACYJNE; drzewa to płaskie sylwetki w tle (bez cieni, przy locie nie zmieniają wielkości); z dużej wysokości widać, że stoją w pierścieniu wokół kamery; z bliska trawa jest rozmyta (ok. 25 cm na piksel tekstury).
 
+## P12 część 3 – ekran, rozruch drążkami, dźwięk (31.12.2026)
+
+### Ekran (część 3a) – klawiatura, obszar szkoleniowy
+
+| Krok | Czynność | Oczekiwany wynik |
+|---|---|---|
+| S-1 | Okno ok. 1288×708. Na ziemi M kilka razy. | Obraz, telemetria, kafelki, mapa placu i pachołki **nie zmieniają wielkości**; panel dolny wysuwa się na wierzch, a telemetria, mapa, małe okno i napis źródła przesuwają się nad niego. Obraz w małym oknie dokładnie w ramce. |
+| S-2 | „Ustawienia” (panel boczny otwarty), potem ⟩. | Panel pod paskiem stanu i nad panelem dolnym; może zasłonić prawe kafelki i małe okno; pasek, telemetria i komunikaty odsłonięte. |
+| S-3 | S-1 i S-2 przy 1280×720, 1440×900, 1920×1080. | Napisy (nie „ściśnięte”) mieszczą się w kafelkach i na pasku; nic ważnego się nie nakłada. |
+| S-4 | C kilka razy. | „SZEROKI 1,0×” nad obrazem i celownik tylko w „Gimbal (z drona)”; w „Pilot (z ziemi)” małe okno ma podpis „Widok z gimbala”, w pozostałych „Widok pilota z ziemi”. |
+
+**Znane ograniczenia 3a:** sprawdzone tylko testami i rachunkiem, **nie w przeglądarce**; w oknach węższych niż ok. 1200 px przy otwartym panelu bocznym telemetria przesuwa się w lewo i może zachodzić na mapę placu.
+
 ## Znane ograniczenia
 
 - **Uwagi instruktora (P17 etap 3):** są tylko w dzienniku w pamięci karty – odświeżenie strony kasuje dzienniki razem z uwagami (do P13). Zamknięcie karty zapisuje je do dziennika, który ginie razem ze stroną.

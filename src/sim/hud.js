@@ -126,7 +126,8 @@ export class Hud {
       this.el.gimbalNote.textContent = s.gimbalError ? 'gimbal – błąd' : 'gimbal';
     }
     if (this._changed('second', Math.floor(s.flightTicks / s.hz))) this.el.time.textContent = formatFlightTime(s.flightTicks, s.hz);
-    if (this._changed('cameraMode', s.cameraMode)) this.el.reticle.hidden = s.cameraMode !== 'fpv';
+    // celownik i etykieta obiektywu – tylko w kamerze „Gimbal (z drona)”
+    if (this._changed('cameraMode', s.cameraMode)) this.el.reticle.hidden = this.el.tag.hidden = s.cameraMode !== 'fpv';
 
     this._stick('stickL', sticks.yaw, sticks.throttle);
     this._stick('stickR', sticks.roll, sticks.pitch);
