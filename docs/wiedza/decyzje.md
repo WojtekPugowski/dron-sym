@@ -617,6 +617,18 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 31.12.2026 | Dźwięk drona: synteza Web Audio według szkicu (brzmienie zaakceptowane), suwak „Dźwięk” 0–100, domyślnie 60. | Bez wpływu na model, dziennik i ocenę. |
 | 31.12.2026 | **Realizacja (Claude Code):** (1) pasek stanu przy klawiaturze i scenariuszu – jak dotąd („Na ziemi …”), teksty o silnikach tylko przy padzie i pilocie USB, bez numeru ćwiczenia (nie mieści się; numer w kafelku); pole komunikatu poszerzone z 27 u do 30 u. (2) Po zatrzymaniu gazem w dół nowy rozruch dopiero po powrocie gazu do środka (próg −20 %, ILUSTRACYJNE) – inaczej trzymana kombinacja włączałaby silniki z powrotem. (3) Śmigła dostały widoczne łopaty – obrotu gładkiej tarczy nie było widać. (4) Telemetria przesuwa się w lewo tylko wtedy, gdy panel boczny by ją zasłonił. | Do akceptacji. |
 
+## 31.12.2026 – P12 część 4: panel dolny, rozłączenie kontrolera, porządki (decyzje Wojtka)
+
+| Data | Decyzja | Uwagi |
+|---|---|---|
+| 31.12.2026 | Punkty (1) i (2) realizacji P12 części 3 (pasek stanu przy klawiaturze i scenariuszu; nowy rozruch po powrocie gazu do środka) – **zaakceptowane** po teście na pilocie USB. | Wpis „31.12.2026 – P12 część 3” wyżej. |
+| 31.12.2026 | Panel dolny w trzech grupach: „Ćwiczenie” (lista, „Opis i wynik”, „Reset”), drążki pośrodku pod kompasem, „Widok i dźwięk” („Kamera: {nazwa} ›”, „Dźwięk”, „Ustawienia”). Wysokość panelu i wielkość ekranu bez zmian. Tło panelu dolnego i bocznego o kryciu ok. 0,97. | Krycie – obejście czarnego pasa przy wyświetlaniu. |
+| 31.12.2026 | Otwarty panel boczny: prawa kolumna ekranu lotu (kafelki, małe okno) ukryta; mapa placu ukryta, gdy telemetria by na nią zachodziła. | Zamyka kwestię z 31.12.2026 o oknach węższych niż ok. 1200 px. |
+| 31.12.2026 | Utrata pada / pilota USB w locie: drążki, gimbal i zoom kontrolera na 0 (zawis), komunikat; sterowanie wraca, gdy cztery osie są w granicach 0,15 od środka (**ILUSTRACYJNE**). Pilot USB: także dopiero od pierwszej nowej ramki. Na ziemi bez zmian; reset, zmiana źródła i rozbicie kasują stan. Model i format dziennika bez zmian. | Zamyka kwestię z 31.12.2026. `src/input/linkLoss.js` |
+| 31.12.2026 | Wybór trybu gimbala „prędkość / kąt” usunięty z ustawień – zawsze „rate”; zapisany „angle” nadpisywany. Tempo gimbala bez zmian (potwierdzone). | Stare dzienniki z „angle” odtwarzają się jak dotąd; strona testu wejścia bez zmian. |
+| 31.12.2026 | **Realizacja (Claude Code):** (1) zoom z przycisków ekranowych i klawiszy Z / X działa także przy rozłączonym kontrolerze. (2) Po rozłączeniu pilot USB nie przechowuje ostatniego położenia drążków (`raw` kasowane) – także na stronie testu wejścia. (3) Stan po utracie połączenia zostaje także po przyziemieniu, do powrotu drążków na środek albo resetu. (4) W komunikatach o scenariuszu i w katalogu nazwa przycisku „Reset”. | **Zaakceptowane przez Wojtka 31.12.2026** (wszystkie cztery). |
+| 31.12.2026 | P12 część 4: ekran sprawdzony w Chrome; zawis po wyjęciu kabla pilota USB w locie potwierdzony. Ponowne włożenie kabla nie przywraca portu do czasu wyłączenia i włączenia kontrolera – poprawka łączenia jako następny krok. Rozłączenie pada sprawdzone tylko na padzie symulowanym. | [pilot-rcn1.md](pilot-rcn1.md), [../test-reczny.md](../test-reczny.md) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -653,8 +665,8 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 23.11.2026 | Komunikat dla pilota przy odrzuconej zmianie pozycji F w locie – brak w źródłach. | [komunikaty.md](komunikaty.md) | nieaktualne – zmiana pozycji F w locie przy F jest przyjmowana, w N/S zmiana ignorowana bez komunikatu (decyzje z 23.11.2026) |
 | 05.12.2026 | P17 do potwierdzenia: (a) ćw. 5 – kolejność pętli (najpierw bliższa); (b) ćw. 1 – zatrzymania w narożnikach; (c) ćw. 2 – obrót w narożniku na zawisie czy w ruchu. | [../plan-szkolenie.md](../plan-szkolenie.md) §k | **zamknięte 05.12.2026** – sekcja „05.12.2026 – P17 etap 1”, A1–A3 |
 | 05.12.2026 | STS-01: dosłowne brzmienie UAS.STS-01.010(1) i UAS.STS-01.020(1) – do potwierdzenia w EUR-Lex. | [przepisy.md](przepisy.md) | **zamknięte 05.12.2026** – sprawdzone w tekście przepisu (EUR-Lex, wersja skonsolidowana 01.05.2025, polska; odczyt w czacie projektu) |
-| 31.12.2026 | P12 część 3: w oknach węższych niż ok. 1200 px (z rachunku) przy otwartym panelu bocznym telemetria może zachodzić na mapę placu. | `src/sim/sim.css` (`.hud`) | otwarte |
-| 31.12.2026 | Po odłączeniu pilota USB **w locie** symulator nadal widzi ostatnie położenie drążków (z kodu, zachowanie sprzed P12 części 3) – czy naprawić. | `src/input/rcn1-webserial.js` | otwarte |
+| 31.12.2026 | P12 część 3: w oknach węższych niż ok. 1200 px (z rachunku) przy otwartym panelu bocznym telemetria może zachodzić na mapę placu. | `src/sim/sim.css` (`.hud`) | **zamknięte 31.12.2026** – P12 część 4: mapa placu ukrywana przy otwartym panelu bocznym |
+| 31.12.2026 | Po odłączeniu pilota USB **w locie** symulator nadal widzi ostatnie położenie drążków (z kodu, zachowanie sprzed P12 części 3) – czy naprawić. | `src/input/rcn1-webserial.js` | **zamknięte 31.12.2026** – P12 część 4: zawis do ponownego połączenia z drążkami na środku |
 
 ## Źródła
 

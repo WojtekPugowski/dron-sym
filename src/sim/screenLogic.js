@@ -146,6 +146,28 @@ export const panelClosedAfter = (closed, wasLanded, landed, crashedNow = false) 
 export const sideCollapsedAtStart = (stored) => stored !== false;
 
 /**
+ * Ustawienia z localStorage: symulator zawsze używa gimbala w trybie „rate” (P12, część 4) – zapisany „angle” jest
+ * nadpisywany. Zwraca true, gdy coś zmieniono (trzeba zapisać).
+ */
+export function migrateSettings(settings) {
+  if (settings.gimbalMode === undefined || settings.gimbalMode === 'rate') return false;
+  settings.gimbalMode = 'rate';
+  return true;
+}
+
+/**
+ * Czy przy otwartym panelu bocznym telemetria zachodziłaby na mapę placu (wtedy mapa jest ukrywana). Liczby jak
+ * w sim.css: --u = min(1 % szerokości, 1,6 % wysokości); .hud – szerokość 56 u, margines wewnętrzny 1 u, środek
+ * min(50 %, szerokość − panel − 28,5 u); #yard-map – od 1,2 u, szerokość 19 u.
+ */
+export function mapCoveredByHud({ width, height, side }) {
+  if (!side) return false;
+  const u = Math.min(width / 100, height * 0.016);
+  const center = Math.min(width / 2, width - side - 28.5 * u);
+  return center - 27 * u < 20.2 * u;
+}
+
+/**
  * Profil: zapisany wybór, a bez niego „4T” w obszarze szkoleniowym i „Mini4” w pozostałych; profil niedostępny
  * w kategorii → pierwszy dostępny (resolveProfile).
  */

@@ -108,6 +108,29 @@ describe('RCN1WebSerial', () => {
     expect(st.zoom).toBe(0);
   });
 
+  it('po rozłączeniu bez starych drążków; `ready` dopiero od pierwszej nowej ramki (P12 część 4)', async () => {
+    const port = new FakePort();
+    rc = new RCN1WebSerial({ calibration: new Calibration({ storage: memStorage() }), serial: new FakeSerial(port), autoReconnect: false });
+    const deflected = stickFrame({ RX: 1684, RY: 1024, LX: 1024, LY: 1024, CAM: 1024 });
+    await rc.requestAndConnect();
+    port.push(deflected);
+    await tick(10);
+    expect(rc.ready).toBe(true);
+    port.fail();
+    await tick(20);
+    expect(rc.ready).toBe(false);
+    expect(rc.getState().roll).toBe(0);
+    await rc.reconnect();
+    expect(rc.connected).toBe(true);
+    expect(rc.ready).toBe(false);
+    expect(rc.getState().roll).toBe(0);
+    port.push(deflected);
+    await tick(10);
+    expect(rc.ready).toBe(true);
+    await rc.disconnect();
+    expect(rc.getState().roll).toBe(0);
+  });
+
   it('tryb push: nie wysyła 06/01, pokazuje 06/26 surowo, bez interpretacji drążków', async () => {
     const port = new FakePort();
     rc = new RCN1WebSerial({ calibration: new Calibration({ storage: memStorage() }), serial: new FakeSerial(port), mode: 'push' });

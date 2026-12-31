@@ -27,6 +27,7 @@ import { WizardPanel } from '../input/wizardPanel.js';
 import { zeroState } from '../input/mapping.js';
 import { combineInputs } from '../input/combine.js';
 import { EngineGate } from '../input/engines.js';
+import { LinkGuard } from '../input/linkLoss.js';
 import { DroneSound, soundLoad, DEFAULT_VOLUME } from './sound.js';
 import { stepRpm } from './motorSpin.js';
 import { zoomOptics } from './optics.js';
@@ -46,7 +47,9 @@ import { crashMessage } from './crashNotice.js';
 import { CameraRig, configureCameras, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 import { YardMap } from './yardMap.js';
-import { FlightTimer, panelClosedAfter, sideCollapsedAtStart, profileFor, fallbackText, MINUS } from './screenLogic.js';
+import {
+  FlightTimer, panelClosedAfter, sideCollapsedAtStart, profileFor, fallbackText, migrateSettings, mapCoveredByHud, MINUS,
+} from './screenLogic.js';
 import { FixedStepClock } from './core/clock.js';
 import { PHYS_HZ, MAX_FRAME_DT } from './flightModel.js';
 import { ScenarioRun } from '../scenarios/autopilot.js';
@@ -82,6 +85,8 @@ const sources = { rc, gamepad: new GamepadSource(), keyboard: new KeyboardSource
 let sourceName = sources[settings.source] ? settings.source : 'keyboard';
 // Silniki (P12, część 3): pad i pilot USB – rozruch drążkami (src/input/engines.js); klawiatura i scenariusze – bez.
 const engines = new EngineGate();
+// Rozłączenie kontrolera w locie (P12, część 4) – zawis do ponownego połączenia z drążkami na środku.
+const link = new LinkGuard();
 let rpm = 0; // obroty do obrazu i dźwięku (0…1)
 
 // ---------- profil, model, gimbal ----------
@@ -98,7 +103,7 @@ let fPosition = F_POSITIONS.includes(settings.fPosition) ? settings.fPosition : 
 // startuje w N (instr. s. 21; błąd z testu ręcznego 23.11.2026). Stare wartości w localStorage są usuwane i ignorowane.
 delete settings.switchPos;
 delete settings.mode;
-const gimbalModeSetting = () => (settings.gimbalMode === 'angle' ? 'angle' : 'rate');
+if (migrateSettings(settings)) save(); // gimbal zawsze „rate” (P12, część 4)
 
 // ---------- ziarno (poza rdzeniem – decyzja z 23.11.2026) ----------
 const SEED_MAX = 4294967295;
@@ -147,7 +152,7 @@ function startSession(przyczyna = 'reset') {
       areaId,
       seed: newSeed(),
       fPosition,
-      gimbalMode: gimbalModeSetting(),
+      gimbalMode: 'rate',
       withAccessories: !!settings.accessories,
       params: settings.params[profileId],
       world: collisionWorld(),
@@ -160,6 +165,7 @@ function startSession(przyczyna = 'reset') {
   );
   exerciseNumber = exerciseById(currentExercise().exerciseId)?.numer ?? null;
   wasLanded = true; // nowa sesja – dron na ziemi
+  link.reset();
   engines.off(); // nowa sesja (reset, zmiana ustawień) – silniki wyłączone, od razu cisza
   rpm = 0;
   world.resetLabelLift(); // nowa sesja (reset, zmiana ustawień) – napis K6 od razu wyżej
@@ -314,8 +320,8 @@ function resize() {
   size.h = Math.max(1, stage.clientHeight);
   renderer.setSize(size.w, size.h, false);
   rig.setAspect(size.w / size.h);
+  coverMap();
   placeInset();
-  yardMap.resize();
 }
 
 /** Położenie drugiego renderu pod ramką małego okna – także po otwarciu i zamknięciu paneli (#ekran się nie zmienia). */
@@ -331,8 +337,17 @@ function placeInset() {
   }
 }
 
-/** Po otwarciu i zamknięciu paneli: małe okno przesuwa się o wysokość panelu dolnego. */
+/** Mapa placu ukryta, gdy przy otwartym panelu bocznym telemetria by na nią zachodziła (sim.css: body.map-covered). */
+function coverMap() {
+  const open = !document.body.classList.contains('panel-collapsed') && !document.body.classList.contains('panel-closed');
+  const side = open ? $('panel').offsetWidth : 0;
+  document.body.classList.toggle('map-covered', mapCoveredByHud({ width: size.w, height: size.h, side }));
+  yardMap.resize(); // po ponownym pokazaniu płótno trzeba przerysować
+}
+
+/** Po otwarciu i zamknięciu paneli: układ prawej kolumny i mapy, małe okno nad panelem dolnym. */
 function relayout() {
+  coverMap();
   placeInset();
   renderViews();
 }
@@ -381,6 +396,7 @@ $('source').value = sourceName;
 $('source').addEventListener('change', (e) => {
   sourceName = e.target.value;
   engines.off(); // zmiana źródła wejścia – silniki wyłączone (w locie następna klatka utrzymuje je włączone)
+  link.reset();
   settings.source = sourceName;
   save();
   session.setController(CONTROLLER_OF_SOURCE[sourceName]); // format 3: wpis `settings` od następnego kroku
@@ -713,7 +729,7 @@ const cameraOnlyActions = { camera: actions.camera }; // pad w trakcie scenarius
 for (const b of $('modes').children) b.addEventListener('click', () => setSwitch(b.dataset.mode));
 
 function renderCamera() {
-  $('btn-camera').textContent = `${CAMERA_LABELS[rig.mode]} → następna`;
+  $('btn-camera').textContent = `Kamera: ${CAMERA_LABELS[rig.mode]} ›`;
   // podpis małego okna zgodny z tym, co w nim widać (rig.insetCamera)
   $('pilot-window-label').textContent = rig.mode === 'pilot' ? 'Widok z gimbala' : 'Widok pilota z ziemi';
 }
@@ -725,14 +741,6 @@ function nextCamera() {
   renderCamera();
 }
 $('btn-camera').addEventListener('click', nextCamera);
-
-function setGimbalMode(m) {
-  if (session.loop.gimbalMode !== m) session.setGimbalMode(m); // strumień settings, od następnego kroku
-  settings.gimbalMode = m;
-  save();
-  for (const b of $('gimbal-modes').children) b.classList.toggle('on', b.dataset.gm === m);
-}
-for (const b of $('gimbal-modes').children) b.addEventListener('click', () => setGimbalMode(b.dataset.gm));
 
 // ---------- UI: parametry ilustracyjne ----------
 const PARAM_DEFS = [
@@ -877,7 +885,7 @@ const profileLabelOf = (id) => PROFILES[id]?.label ?? id;
 function scenarioRefusal(scn, id) {
   const ids = scenarioList().map((s) => s.id).join(', ');
   if (!scn) return `Nieznany scenariusz „${id}” – dostępne: ${ids} (opis: __sim.scenariusz.lista()).`;
-  if (scenario) return `Scenariusz ${scenario.scn.id} już trwa – przerwij go: __sim.scenariusz.przerwij() albo przyciskiem „Reset na punkt startu”.`;
+  if (scenario) return `Scenariusz ${scenario.scn.id} już trwa – przerwij go: __sim.scenariusz.przerwij() albo przyciskiem „Reset”.`;
   if (areaLoading) return `Trwa ładowanie obszaru – uruchom scenariusz ${scn.id} po załadowaniu.`;
   if (areaId !== scn.obszar || !areaData) {
     return `Scenariusz ${scn.id} wymaga obszaru „${areaLabel(scn.obszar)}” – wybierz go z listy „Obszar” (teraz: „${areaLabel(areaId)}”), potem uruchom ponownie.`;
@@ -885,7 +893,7 @@ function scenarioRefusal(scn, id) {
   if (profileId !== scn.profil) {
     return `Scenariusz ${scn.id} wymaga profilu „${profileLabelOf(scn.profil)}” – wybierz go z listy „Profil” (teraz: „${profileLabelOf(profileId)}”), potem uruchom ponownie.`;
   }
-  if (session.running && !model().landed) return `Scenariusz ${scn.id} uruchomisz tylko na ziemi przed startem – wyląduj albo naciśnij „Reset na punkt startu”.`;
+  if (session.running && !model().landed) return `Scenariusz ${scn.id} uruchomisz tylko na ziemi przed startem – wyląduj albo naciśnij „Reset”.`;
   return null;
 }
 
@@ -992,9 +1000,13 @@ function frame(t) {
   const unblocked = flightBlocked() && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
   // Silniki (P12, część 3): przy padzie i pilocie USB ta sama warstwa wejścia blokuje gaz do czasu rozruchu drążkami.
   const comboSource = !scenario && sourceName !== 'keyboard';
+  // Najpierw rozłączenie w locie (P12, część 4; pilot USB: `ready` dopiero od pierwszej ramki), potem silniki.
+  const source = sources[sourceName];
+  const state = { landed: model().landed, crashed: model().crash !== null };
   const device = comboSource
-    ? engines.update(unblocked, dt, { landed: model().landed, crashed: model().crash !== null, connected: sources[sourceName].connected })
+    ? engines.update(link.update(unblocked, { ...state, ready: source.ready ?? source.connected }), dt, { ...state, connected: source.connected })
     : unblocked;
+  $('link-lost').hidden = !link.lost;
   if (sourceName === 'gamepad' && !padPanel.blocksPad) {
     const pad = sources.gamepad;
     runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), scenario ? cameraOnlyActions : actions);
@@ -1077,7 +1089,6 @@ function frame(t) {
 
 renderModeButtons();
 renderLocks();
-setGimbalMode(gimbalModeSetting());
 renderInput();
 renderSpec();
 renderParams();

@@ -2,7 +2,7 @@
 
 **Cel pliku:** wiedza o komunikacji z pilotem RC-N1 przez USB (protokół DUML v1), ramkach, kalibracji i mapowaniu osi – podstawa dla `src/input/` i `tools/rcn1_probe.py`.
 
-**Stan na 21.11.2026.** Informacje z README, `tools/rcn1_probe.py` i testów; stan na 20.11.2026.
+**Stan na 31.12.2026.** Informacje z README, `tools/rcn1_probe.py` i testów (stan na 20.11.2026) oraz testu ponownego podłączenia kabla (31.12.2026).
 
 ## Połączenie
 
@@ -10,6 +10,7 @@
 |---|---|---|
 | Złącze pilota | dolny port USB-C (nie port dla telefonu) | README |
 | Port na macOS | pilot wystawia dwa porty `cu.usbmodem…`; odpowiada ten kończący się na **…D13** (w testach `/dev/cu.usbmodem3QDCJ2R004NWD13`) | README, test na sprzęcie 20.11.2026 |
+| Ponowne podłączenie kabla (macOS) | po wyjęciu i włożeniu kabla port nie pojawia się, dopóki kontroler nie zostanie wyłączony i włączony; po restarcie kontrolera port wraca | test na sprzęcie 31.12.2026 (Wojtek) |
 | Prędkość | 115200 baud | `src/config.js`, `tools/rcn1_probe.py` |
 | Przeglądarka | Chrome / Edge, Web Serial, bezpieczny kontekst (localhost lub HTTPS) | README |
 

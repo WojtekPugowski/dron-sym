@@ -110,6 +110,11 @@ export class RCN1WebSerial extends EventTarget {
     return this.state === 'connected';
   }
 
+  /** Połączony i po pierwszej ramce drążków z tego połączenia. */
+  get ready() {
+    return this.connected && this.raw !== null;
+  }
+
   _setState(state, error = null) {
     this.state = state;
     this.error = error;
@@ -260,10 +265,12 @@ export class RCN1WebSerial extends EventTarget {
     } catch {
       /* port mógł już zniknąć */
     }
+    this.raw = null; // po rozłączeniu nie ma „ostatniego położenia” drążków
   }
 
   _lost(reason) {
     if (this.state === 'disconnected' || this._closing) return;
+    this.raw = null; // od razu, nie dopiero po zamknięciu portu
     this._teardown().finally(() => this._setState('disconnected', reason));
   }
 
