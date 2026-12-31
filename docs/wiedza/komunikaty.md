@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 31.12.2026** (P12 część 1 – teksty ekranu lotu, robocze; sekcja „P12 – ekran lotu”). Poprzednio – 05.12.2026 (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 31.12.2026** (P12 część 2 – bez pola „wejście” i kafelka „kamera”, „Brak danych trybu …” w „Ustawieniach”; P12 część 1 – teksty ekranu lotu, robocze; sekcja „P12 – ekran lotu”). Poprzednio – 05.12.2026 (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -159,9 +159,9 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | pasek stanu – w locie | „W locie” albo „W locie – ćwiczenie {numer}” |
 | pasek stanu – po rozbiciu | „Rozbicie” albo „Rozbicie – ćwiczenie {numer}” |
 | pasek stanu – tryb | „Tryb {kod} – {nazwa}” (nazwy trybów jak wyżej) |
-| pasek stanu – podpisy | „GNSS”, „sygnał”, „bateria” (wartości „—” i „— %”), „wejście” (źródło wejścia) |
+| pasek stanu – podpisy | „GNSS”, „sygnał”, „bateria” (wartości „—” i „— %”) |
 | przycisk panelu | „Zamknij panel ▾” / „Otwórz panel ▴” |
-| kafelki | „ćwiczenie” (wartość „Ćw. {numer}” albo „—”), „tryb lotu”, „profil”, „zoom · {obiektyw}”, „zoom · do uzupełnienia” („Mini4”), „gimbal”, „gimbal – błąd”, „czas lotu”, „kamera” |
+| kafelki | „ćwiczenie” (wartość „Ćw. {numer}” albo „—”), „tryb lotu”, „profil”, „zoom · {obiektyw}”, „zoom · do uzupełnienia” („Mini4”), „gimbal”, „gimbal – błąd”, „czas lotu” |
 | etykieta nad obrazem | „{OBIEKTYW} {krotność}” (np. „SZEROKI 1,0×”) |
 | telemetria | „wiatr”, „prędkość pozioma, m/s”, „od punktu startu, m”, „prędkość pionowa, m/s”, „nad punktem startu, m”, „nad poziomem morza, m” |
 | okna (obszar szkoleniowy) | „Mapa placu”, „Widok pilota z ziemi”, „Widok z gimbala” (gdy kamerą główną jest „Pilot (z ziemi)”) |
@@ -169,7 +169,7 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | panel dolny | „Lewy: gaz i obrót”, „Prawy: przód/tył i boki”, „Ćwiczenie”, „Ustawienia”, „Reset na punkt startu” |
 | przycisk panelu bocznego (dymek) | „Zamknij panel boczny” |
 | podpowiedź klawiatury (dopisek) | „M – panel.” |
-| brak danych trybu | „Brak danych trybu {tryb} (pozioma, wznoszenie, opadanie) – użyto wartości S (max)” – wymienione tylko brakujące |
+| zakładka „Ustawienia”, przy danych profilu – brak danych trybu (od P12 części 2; nie na ekranie lotu) | „Brak danych trybu {tryb} (pozioma, wznoszenie, opadanie) – użyto wartości S (max)” – wymienione tylko brakujące |
 
 ## P17 – teksty interfejsu (obszar szkoleniowy)
 

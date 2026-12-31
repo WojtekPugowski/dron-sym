@@ -3,6 +3,7 @@
 import { CWICZENIA, exerciseById } from '../training/cwiczenia.js';
 import { routeSchema, routeSvg } from '../training/schemat.js';
 import { OBJECT_FILES } from '../areas/loader.js';
+import { MINUS } from './screenLogic.js';
 
 const SCHEMA_TITLE = 'Schemat trasy (widok z góry)'; // komunikaty.md (tłumaczenie robocze)
 
@@ -70,7 +71,7 @@ const T = WYNIK_TEKSTY;
 const NO_DATA = '—';
 
 /** Liczba do wyświetlenia: `d` miejsc po przecinku, przecinek dziesiętny; null – kreska. */
-export const fmt = (v, d = 2) => (v === null || v === undefined ? NO_DATA : v.toFixed(d).replace('.', ','));
+export const fmt = (v, d = 2) => (v === null || v === undefined ? NO_DATA : v.toFixed(d).replace('.', ',').replace('-', MINUS));
 const progCell = (m, d) => (m.maks === null ? NO_DATA : `${fmt(m.maks, d)} / ${fmt(m.srednia, d)} / ${fmt(m.procentWProgu, 0)} %`);
 const stopsCell = (z) => (z === null ? NO_DATA : z.map((s) => `${s.punkt} ${s.zatrzymano ? `${fmt(s.odlegloscM)} m` : T.brak}`).join('; '));
 

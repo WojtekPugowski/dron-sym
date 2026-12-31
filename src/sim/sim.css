@@ -68,8 +68,9 @@ a { color: var(--accent); }
 #yard-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #pilot-window { right: calc(var(--u) * 1.2); }
 .okno span { position: absolute; left: calc(var(--u) * 0.6); top: calc(var(--u) * 0.3); font-size: calc(var(--u) * 1.25); text-shadow: 0 0 3px #000; }
+/* podpis mapy nad ramką – na rysunku zasłaniał K2 */
+#yard-map span { left: 0; top: auto; bottom: calc(100% + 2px); padding: 0 calc(var(--u) * 0.4); background: #000a; border-radius: calc(var(--u) * 0.3); }
 .hud-warn { background: var(--warn); color: #fff; font-weight: 700; letter-spacing: 0.06em; padding: 6px 16px; border-radius: 8px; font-size: max(12px, calc(var(--u) * 1.6)); animation: blink 1s steps(2, start) infinite; }
-.hud-note { padding: 4px 10px; border-radius: 4px; background: #000c; color: var(--note); font-size: max(11px, calc(var(--u) * 1.3)); text-align: center; }
 @keyframes blink { to { opacity: 0.35; } }
 
 /* ---------- panel dolny ---------- */

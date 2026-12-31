@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { buildTerrainMesh } from './terrainMesh.js';
 import { trainingAreaObjects } from './terrain.js';
+import { YARD_LOOK, buildYardGround, yardPadTexture, yardLabelSprite } from './yardLook.js';
 
 export const TERRAIN_SIZE = 1000;
 export const ALT_LIMIT = 120;
@@ -35,8 +36,8 @@ const COLORS = {
   arm: 0x3a3f47,
   front: 0xff7a1a, // przód drona
   rear: 0x9aa3ad,
-  cone: 0xff6a13, // pachołek – pomarańczowy (ILUSTRACYJNE)
-  coneStripe: 0xd9dcdf, // pasy odblaskowe – jasnoszare (ILUSTRACYJNE)
+  cone: 0xf26a1b, // pachołek – pomarańczowy (ILUSTRACYJNE)
+  coneStripe: 0xeef0ee, // pasy odblaskowe – białe (ILUSTRACYJNE)
 };
 
 /**
@@ -54,7 +55,7 @@ export const CONE_LOOK = Object.freeze({
 export const CONE_LABEL_LOOK = Object.freeze({
   sizeM: 0.8, // bok kwadratowego napisu (litery to ok. połowa boku) – ILUSTRACYJNE
   gapM: 0.2, // odstęp od wierzchołka pachołka do dolnej krawędzi napisu – ILUSTRACYJNE
-  opacity: 0.6, // krycie napisu (tylko podpisy pachołków) – ILUSTRACYJNE
+  opacity: 1, // krycie napisu: litery białe w pełni, półprzezroczyste jest tło (YARD_LOOK.label) – ILUSTRACYJNE
   // podniesienie napisu przy dronie blisko ziemi: z kamery „Pilot” K6 w całości nad K5 (decyzja z 05.12.2026)
   lift: Object.freeze({
     id: 'K6',
@@ -245,7 +246,7 @@ export function buildConeLabels(scene, data) {
   if (!data.pacholki) return [];
   const L = CONE_LABEL_LOOK;
   return trainingAreaObjects(data).obiekty.map((o) => {
-    const s = labelSprite(o.id);
+    const s = yardLabelSprite(o.id);
     s.name = `podpis-${o.id}`;
     s.scale.set(L.sizeM, L.sizeM, 1);
     s.material.opacity = L.opacity; // materiał własny każdego napisu – litery kierunków bez zmian
@@ -434,6 +435,28 @@ function buildAreaHome(scene, mesh) {
   return home;
 }
 
+/** Obszar szkoleniowy (P12, część 2): niebo, trawa, siatka, drzewa w tle i kierunki świata – tylko obraz. */
+function buildYard(scene, anisotropy) {
+  buildYardGround(scene, anisotropy);
+  const h = TERRAIN_SIZE / 2 - 10;
+  const { sizeM, heightM } = YARD_LOOK.direction;
+  for (const [t, x, z] of [['N', 0, -h], ['S', 0, h], ['E', h, 0], ['W', -h, 0]]) {
+    const s = yardLabelSprite(t);
+    s.material.fog = false;
+    s.scale.set(sizeM, sizeM, 1);
+    s.position.set(x, heightM, z);
+    scene.add(s);
+  }
+}
+
+/** Lądowisko H obszaru szkoleniowego – ten sam rozmiar, barwy według szkicu. */
+function paintYardPad(home, anisotropy) {
+  home.pad.material.map.dispose();
+  home.pad.material.dispose();
+  home.pad.material = new THREE.MeshLambertMaterial({ map: yardPadTexture(anisotropy), transparent: true, alphaTest: 0.5 });
+  home.pad.material.color.setScalar(YARD_LOOK.grass.gain);
+}
+
 /**
  * @param {THREE.WebGLRenderer} renderer
  * @param {object|null} [areaData] – wynik loadAreaData dla obszaru z danymi; null = płaska scena 1×1 km z przeszkodami
@@ -442,9 +465,11 @@ function buildAreaHome(scene, mesh) {
  */
 export function createWorld(renderer, areaData = null, objects = null) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(COLORS.sky);
   const real = !!areaData;
-  scene.fog = real ? new THREE.Fog(COLORS.sky, AREA_VIEW.fogNear, AREA_VIEW.fogFar) : new THREE.Fog(COLORS.sky, 350, 1400);
+  const yard = !real && !!objects?.pacholki; // obszar szkoleniowy – własny wygląd; pozostałe bez zmian
+  const sky = yard ? YARD_LOOK.sky.horizon : COLORS.sky; // tło i mgła w kolorze horyzontu
+  scene.background = new THREE.Color(sky);
+  scene.fog = real ? new THREE.Fog(sky, AREA_VIEW.fogNear, AREA_VIEW.fogFar) : new THREE.Fog(sky, 350, 1400);
 
   scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5a3a, 1.3));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -481,10 +506,16 @@ export function createWorld(renderer, areaData = null, objects = null) {
     };
   } else {
     if (!objects) throw new Error('Scena bez danych rastrowych wymaga pliku obiektów obszaru');
-    buildTerrain(scene);
+    const anisotropy = renderer.capabilities?.getMaxAnisotropy() ?? 8;
+    if (yard) buildYard(scene, anisotropy);
+    else buildTerrain(scene);
     obstacles = buildObstacles(scene, objects);
     coneLabels = buildConeLabels(scene, objects);
     home = buildHome(scene);
+    if (yard) {
+      paintYardPad(home, anisotropy);
+      home.limit.visible = home.edges.visible = false; // pokazuje updateDrone
+    }
   }
   const drone = buildDrone();
   scene.add(drone.root);
@@ -533,6 +564,7 @@ export function createWorld(renderer, areaData = null, objects = null) {
     const g = real ? groundAt(pos.x, pos.z) : 0; // powierzchnia obrazu pod dronem (układ sceny)
     const h = pos.y - g;
     updateLabelLift(h, dt);
+    if (yard) home.limit.visible = home.edges.visible = pos.y > YARD_LOOK.limitShownAboveM;
     drone.blob.position.set(pos.x, g + 0.05, pos.z);
     drone.blob.scale.setScalar(scale * (1 + Math.min(h, 60) / 30));
     drone.blob.material.opacity = 0.35 * Math.max(0.1, 1 - h / 80);

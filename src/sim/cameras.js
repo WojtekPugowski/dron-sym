@@ -15,6 +15,13 @@ export const DEFAULT_OBSERVER = Object.freeze({
 });
 
 /**
+ * Obszary płaskie (testowy, szkoleniowy): najmniejsza wysokość kamery nad ziemią, powyżej lądowiska – bez tego kamera
+ * „Gimbal (z drona)” stojącego drona jest pod powierzchnią. ILUSTRACYJNE, tylko obraz.
+ */
+export const FLAT_CLEARANCE_M = 0.15;
+const flatClearance = () => FLAT_CLEARANCE_M;
+
+/**
  * Kamery wg obszaru – wywoływane przy starcie i po każdej zmianie obszaru; ustawia WSZYSTKO, co zależy od obszaru,
  * więc nic nie zostaje z poprzedniego. Tylko obraz.
  * @param {CameraRig} rig
@@ -29,7 +36,7 @@ export function configureCameras(rig, { view = null, kamery = undefined, domElem
   const obs = kamery?.obserwator;
   const far = view ? view.cameraFar : 3000;
   rig.setFar(far); // obszar z danych: 4000 m (ILUSTRACYJNE, decyzja z 25.11.2026)
-  rig.setClearance(view ? view.clearanceAt : null); // kamery nigdy pod powierzchnią terenu i przeszkód (tylko obraz)
+  rig.setClearance(view ? view.clearanceAt : flatClearance); // kamery nigdy pod powierzchnią terenu i przeszkód (tylko obraz)
   if (view || obs) rig.enableObserver(domElement, { target: obs?.cel, position: obs?.pozycja, far }); // mysz; klawisz C / przycisk
   else rig.disableObserver();
 }

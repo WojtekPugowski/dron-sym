@@ -3,9 +3,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   formatNumber, formatDegrees, formatHeading, formatFlightTime, FlightTimer, homeMarker, barTop, stickPercent,
-  mapTransform, stateMessage, panelClosedAfter,
+  mapTransform, stateMessage, panelClosedAfter, sideCollapsedAtStart, profileFor,
 } from '../src/sim/screenLogic.js';
-import { CameraRig } from '../src/sim/cameras.js';
+import { CameraRig, configureCameras, FLAT_CLEARANCE_M } from '../src/sim/cameras.js';
+import { AREAS } from '../src/areas/loader.js';
+import { FlightModel } from '../src/sim/flightModel.js';
 import { FlightSession } from '../src/sim/session.js';
 import { handleSimKey } from '../src/sim/keys.js';
 import { PROFILES } from '../src/profiles.js';
@@ -14,12 +16,12 @@ import { PHYS_HZ } from '../src/sim/flightModel.js';
 const read = (f) => readFileSync(f, 'utf8');
 
 describe('formatowanie', () => {
-  it('przecinek dziesiętny, półpauza jako minus, bez „–0,0”', () => {
+  it('przecinek dziesiętny, minus U+2212, bez „−0,0”', () => {
     expect(formatNumber(12.34)).toBe('12,3');
-    expect(formatNumber(-1.5)).toBe('–1,5');
+    expect(formatNumber(-1.5)).toBe('\u22121,5');
     expect(formatNumber(-0.04)).toBe('0,0');
     expect(formatNumber(0)).toBe('0,0');
-    expect(formatDegrees(-10.2)).toBe('–10°');
+    expect(formatDegrees(-10.2)).toBe('\u221210°');
     expect(formatDegrees(-0.4)).toBe('0°');
   });
   it('kurs trzycyfrowy', () => {
@@ -119,6 +121,74 @@ describe('panel dolny', () => {
     }
     expect(html.match(/id="exercise"/g)).toHaveLength(1);
     expect(html).toMatch(/id="yard-map-toggle" checked \/> Mapa placu/);
+  });
+});
+
+describe('panele i profil przy starcie (P12 część 2)', () => {
+  it('rozbicie otwiera panel dolny – także zamknięty przy starcie', () => {
+    expect(panelClosedAfter(true, false, false, true)).toBe(false);
+    expect(panelClosedAfter(false, true, false, true)).toBe(false);
+    expect(panelClosedAfter(true, false, false, false)).toBe(true);
+    // app.js: boczny zostaje zwinięty, bez zmiany zapisanego wyboru
+    expect(read('src/sim/app.js')).toContain('if (crashedNow) setSideCollapsed(true, { remember: false });');
+  });
+  it('panel boczny: bez zapisu zwinięty, zapisany wybór zostaje', () => {
+    expect([undefined, true, false].map(sideCollapsedAtStart)).toEqual([true, true, false]);
+  });
+  it('profil: bez zapisu „4T” w obszarze szkoleniowym, „Mini4” w pozostałych; zapisany wybór zostaje', () => {
+    const p = (stored, areaId, category = 'otwarta') => profileFor({ stored, areaId, category });
+    expect(p(null, 'szkoleniowy')).toBe('m4t');
+    expect(p(null, 'test-1x1')).toBe('mini4pro');
+    expect(p(null, 'przybyslawice')).toBe('mini4pro');
+    expect(p('mini4pro', 'szkoleniowy')).toBe('mini4pro');
+    expect(p('m4t', 'test-1x1')).toBe('m4t');
+    expect(p('nie-ma', 'szkoleniowy')).toBe('m4t');
+    expect(p('mini4pro', 'szkoleniowy', 'szczegolna')).toBe('m4t');
+  });
+  it('brak danych trybu – w „Ustawieniach” przy profilu, nie na ekranie lotu; bez kafelka „kamera” i pola „wejście”', () => {
+    const html = read('index.html');
+    const screen = html.slice(html.indexOf('id="ekran"'), html.indexOf('<aside id="panel">'));
+    for (const t of ['data-k="fallback"', 'data-k="camera"', 'data-k="input"', 'kamera</b>', '<small>wejście</small>']) expect(screen, t).not.toContain(t);
+    expect(html.indexOf('id="spec-fallback"')).toBeGreaterThan(html.indexOf('id="spec"'));
+    expect(html.indexOf('id="spec-fallback"')).toBeLessThan(html.indexOf('id="spec-notes"'));
+    expect(read('src/sim/app.js')).toContain("$('spec-fallback').textContent = fallback;");
+  });
+  it('mapa placu: podpis nad rysunkiem', () => {
+    expect(read('src/sim/sim.css')).toMatch(/#yard-map span \{[^}]*top: auto; bottom: calc\(100% \+ 2px\);/);
+  });
+});
+
+describe('kamery nad ziemią w obszarach płaskich (P12 część 2)', () => {
+  const dom = () => {
+    const el = { style: {}, addEventListener() {}, removeEventListener() {} };
+    el.ownerDocument = el;
+    el.getRootNode = () => el;
+    return el;
+  };
+  it('dron stoi na ziemi: kamera gimbala i małe okno ≥ 0,15 m, powyżej lądowiska', () => {
+    expect(FLAT_CLEARANCE_M).toBe(0.15);
+    for (const areaId of ['szkoleniowy', 'test-1x1']) {
+      for (const id of ['m4t', 'mini4pro']) {
+        const rig = new CameraRig();
+        configureCameras(rig, { kamery: AREAS[areaId].kamery, domElement: dom() });
+        const model = new FlightModel({ profile: PROFILES[id] });
+        const offset = { x: 0, y: -0.04, z: -0.13 };
+        const vec = new (rig.fpv.position.constructor)(offset.x, offset.y, offset.z);
+        rig.mode = 'pilot'; // małe okno = widok z gimbala
+        rig.update(model, 0, PROFILES[id].visualScale, vec, 0.016);
+        expect(rig.fpv.position.y, `${areaId} ${id}`).toBe(0.15);
+        expect(rig.insetCamera().position.y).toBe(0.15);
+      }
+    }
+  });
+  it('w powietrzu bez zmian; obszar z danych – własna powierzchnia', () => {
+    const rig = new CameraRig();
+    configureCameras(rig, { domElement: dom() });
+    rig.update({ pos: { x: 0, y: 5, z: 0 }, heading: 0 }, 0, 1, new (rig.fpv.position.constructor)(0, -0.04, -0.13), 0.016);
+    expect(rig.fpv.position.y).toBeCloseTo(5 + 0.035 - 0.04, 12);
+    const clearanceAt = () => 3;
+    configureCameras(rig, { view: { cameraFar: 4000, clearanceAt }, domElement: dom() });
+    expect(rig.clearance).toBe(clearanceAt);
   });
 });
 

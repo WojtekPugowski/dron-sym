@@ -18,7 +18,6 @@
         <span class="st">—<small>GNSS</small></span>
         <span class="st">—<small>sygnał</small></span>
         <span class="st">— %<small>bateria</small></span>
-        <span class="st"><span data-k="input">—</span><small>wejście</small></span>
         <button id="btn-dock" aria-expanded="true" aria-controls="panel-dock panel">Zamknij panel ▾</button>
       </div>
 
@@ -32,7 +31,6 @@
         <b><strong data-k="zoom">1,0×</strong><span data-k="zoomLens">zoom</span></b>
         <b><strong data-k="gimbal">0°</strong><span data-k="gimbalNote">gimbal</span></b>
         <b><strong data-k="time">0:00</strong>czas lotu</b>
-        <b><strong class="long" data-k="camera">—</strong>kamera</b>
       </div>
       <div class="cel" data-k="reticle" hidden></div>
 
@@ -56,10 +54,9 @@
       <div class="okno" id="yard-map" hidden><canvas></canvas><span>Mapa placu</span></div>
       <div class="okno" id="pilot-window" hidden><span id="pilot-window-label">Widok pilota z ziemi</span></div>
 
-      <!-- jedna kolumna komunikatów (nie nachodzą na siebie): wysokość, brak danych trybu, obszar, rozbicie -->
+      <!-- jedna kolumna komunikatów (nie nachodzą na siebie): wysokość, obszar, rozbicie -->
       <div id="area-messages">
         <div class="hud-warn" data-k="warn" role="alert" hidden></div>
-        <div class="hud-note" data-k="fallback" hidden></div>
         <div id="area-loading" class="area-msg" role="status" hidden></div>
         <div id="area-notice" class="area-msg" role="status" hidden></div>
         <div id="area-error" class="area-msg" role="alert" hidden></div>
@@ -117,6 +114,7 @@
           <select id="profile"></select>
           <label class="check" id="acc-wrap"><input type="checkbox" id="accessories" /> z akcesoriami (wznoszenie/opadanie 6 m/s)</label>
           <dl class="spec" id="spec"></dl>
+          <p class="note small" id="spec-fallback" hidden></p>
           <p class="note small" id="spec-notes"></p>
         </section>
 

@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createWorld, buildObstacles, CONE_LOOK, CONE_LABEL_LOOK } from '../src/sim/scene.js';
+import { YARD_LOOK } from '../src/sim/yardLook.js';
 import { CameraRig, configureCameras, DEFAULT_PILOT_POS, DEFAULT_OBSERVER } from '../src/sim/cameras.js';
 import { AREAS, OBJECT_FILES } from '../src/areas/loader.js';
 import { FlightModel } from '../src/sim/flightModel.js';
@@ -13,8 +14,9 @@ import { conePositions, testAreaBoxes, trainingAreaObjects, trainingAreaWorld } 
 
 const training = OBJECT_FILES.szkoleniowy.data;
 
-// zastępnik DOM tylko dla tekstur z napisami (lądowisko H, litery kierunków)
-const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
+// zastępnik DOM tylko dla tekstur (lądowisko H, napisy, trawa i drzewa obszaru szkoleniowego)
+const noop = () => ({ addColorStop() {} });
+const ctx = new Proxy({}, { get: () => noop, set: () => true });
 let previousDocument;
 beforeAll(() => {
   previousDocument = globalThis.document;
@@ -108,7 +110,7 @@ describe('podpisy pachołków K1–K6', () => {
   it('6 podpisów z id z pliku (także jako tekst napisu), nad pachołkami z conePositions', () => {
     const texts = [];
     const stub = globalThis.document;
-    const recording = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (t) => texts.push(t) : () => {}), set: () => true });
+    const recording = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (t) => texts.push(t) : noop), set: () => true });
     globalThis.document = { createElement: () => ({ getContext: () => recording }) };
     const w = build(training);
     globalThis.document = stub;
@@ -126,14 +128,14 @@ describe('podpisy pachołków K1–K6', () => {
     w.dispose();
   });
 
-  it('napisy K: bok 0,8 m i krycie 0,6; litery kierunków bez zmian (bok 8 m, pełne krycie)', () => {
-    expect([CONE_LABEL_LOOK.sizeM, CONE_LABEL_LOOK.opacity]).toEqual([0.8, 0.6]);
+  it('napisy K: bok 0,8 m, litery w pełnym kryciu; litery kierunków: bok 14 m, 40 m nad ziemią', () => {
+    expect([CONE_LABEL_LOOK.sizeM, CONE_LABEL_LOOK.opacity]).toEqual([0.8, 1]);
     const w = build(training);
     for (const s of w.coneLabels) {
-      expect([s.scale.x, s.scale.y, s.material.opacity, s.material.transparent]).toEqual([0.8, 0.8, 0.6, true]);
+      expect([s.scale.x, s.scale.y, s.material.opacity, s.material.transparent]).toEqual([0.8, 0.8, 1, true]);
     }
     const directions = w.scene.children.filter((o) => o.isSprite && !o.name.startsWith('podpis-'));
-    expect(directions.map((s) => [s.scale.x, s.scale.y, s.material.opacity])).toEqual(Array(4).fill([8, 8, 1]));
+    expect(directions.map((s) => [s.scale.x, s.scale.y, s.position.y, s.material.opacity])).toEqual(Array(4).fill([14, 14, 40, 1]));
     w.dispose();
   });
 
@@ -297,6 +299,103 @@ describe('podpisy pachołków K1–K6', () => {
   });
 });
 
+// ---------- wygląd placu (P12 część 2) ----------
+describe('wygląd obszaru szkoleniowego', () => {
+  const build = (data) => createWorld({ shadowMap: {} }, null, data);
+  const byName = (w, name) => w.scene.children.find((o) => o.name === name);
+
+  it('niebo, trawa i drzewa w tle tylko w obszarze szkoleniowym; obszar testowy jak dotąd', () => {
+    const w = build(training);
+    for (const n of ['niebo', 'trawa', 'siatka', 'drzewa-w-tle']) expect(byName(w, n), n).toBeDefined();
+    expect(w.scene.background.getHex()).toBe(0xd5e4e8);
+    expect(w.scene.fog.color.getHex()).toBe(0xd5e4e8);
+    w.dispose();
+    const t = build(OBJECT_FILES['test-1x1'].data);
+    for (const n of ['niebo', 'trawa', 'siatka', 'drzewa-w-tle']) expect(byName(t, n), n).toBeUndefined();
+    expect(t.scene.background.getHex()).toBe(0xbfd4e6);
+    expect([t.home.limit.visible, t.home.edges.visible]).toEqual([true, true]);
+    t.dispose();
+  });
+
+  it('drzewa idą za kamerą w poziomie (każdy render osobno), niebo także w pionie; nie są bryłami', () => {
+    const w = build(training);
+    const trees = byName(w, 'drzewa-w-tle'), sky = byName(w, 'niebo');
+    const y = trees.position.y;
+    for (const [px, py, pz] of [[0, 1.7, 6], [250, 90, -400]]) {
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.set(px, py, pz);
+      trees.onBeforeRender(null, w.scene, camera);
+      sky.onBeforeRender(null, w.scene, camera);
+      expect(trees.position.toArray()).toEqual([px, y, pz]);
+      expect(sky.position.toArray()).toEqual([px, py, pz]);
+      expect([trees.matrixWorld.elements[12], trees.matrixWorld.elements[14]]).toEqual([px, pz]);
+    }
+    for (const m of [trees, sky]) {
+      expect([m.frustumCulled, m.castShadow, m.receiveShadow, m.material.depthWrite, m.material.depthTest]).toEqual([false, false, false, false, false]);
+    }
+    // kolejność: niebo, trawa, siatka, drzewa, a potem wszystko inne (renderOrder 0)
+    const order = ['niebo', 'trawa', 'siatka', 'drzewa-w-tle'].map((n) => byName(w, n).renderOrder);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order.at(-1)).toBeLessThan(0);
+    for (const n of ['trawa', 'siatka', 'drzewa-w-tle']) expect(byName(w, n).material.transparent, n).toBe(false);
+    expect(w.obstacles).toHaveLength(6);
+    w.dispose();
+  });
+
+  it('płaszczyzna 120 m i krawędzie widoczne dopiero powyżej 100 m nad startem', () => {
+    const w = build(training);
+    const seen = () => [w.home.limit.visible, w.home.edges.visible];
+    expect(seen()).toEqual([false, false]);
+    for (const [height, visible] of [[0, false], [100, false], [100.1, true], [125, true], [99, false]]) {
+      w.updateDrone({ pos: { x: 0, y: height, z: 0 }, heading: 0, tilt: { pitch: 0, roll: 0 }, landed: false }, 1, 0.016);
+      expect(seen(), `${height} m`).toEqual([visible, visible]);
+    }
+    w.dispose();
+  });
+
+  it('tekstury powtarzalne – dwa razy te same wywołania rysowania', () => {
+    const stub = globalThis.document;
+    const run = () => {
+      const calls = [];
+      const log = new Proxy({}, {
+        get: (_, k) => (...a) => {
+          calls.push(`${String(k)}(${a.join(',')})`);
+          return { addColorStop: (...s) => calls.push(s.join(',')) };
+        },
+        set: (_, k, v) => (calls.push(`${String(k)}=${typeof v === 'string' ? v : ''}`), true),
+      });
+      globalThis.document = { createElement: () => ({ getContext: () => log }) };
+      build(training).dispose();
+      globalThis.document = stub;
+      return calls;
+    };
+    const a = run();
+    expect(a.length).toBeGreaterThan(1000);
+    expect(run()).toEqual(a);
+  });
+
+  it('kamera gimbala na ziemi: pola napisów K5 i K6 nie nakładają się (oba profile)', () => {
+    const w = build(training);
+    const box = YARD_LOOK.label.box;
+    for (const scale of [1, 1.6]) {
+      w.updateDrone({ pos: { x: 0, y: 0, z: 0 }, heading: 0, tilt: { pitch: 0, roll: 0 }, landed: true }, scale, 0.016);
+      const rig = new CameraRig({ aspect: 1.6 });
+      configureCameras(rig, { kamery, domElement: dom() });
+      rig.update({ pos: { x: 0, y: 0, z: 0 }, heading: 0 }, 0, scale, new THREE.Vector3(0, -0.04, -0.13), 0.016);
+      rig.fpv.updateMatrixWorld(true);
+      const screenY = (id, row) => {
+        const s = w.coneLabels.find((o) => o.name === `podpis-${id}`);
+        const v = s.position.clone().applyMatrix4(rig.fpv.matrixWorldInverse);
+        v.y += (0.5 - row / 128) * s.scale.y;
+        return v.applyMatrix4(rig.fpv.projectionMatrix).y;
+      };
+      // K6 jest dalej, niżej na ekranie: górna krawędź jego pola pod dolną krawędzią pola K5
+      expect(screenY('K6', box.y), `skala ${scale}`).toBeLessThan(screenY('K5', box.y + box.h));
+    }
+    w.dispose();
+  });
+});
+
 // ---------- kamery ----------
 const dom = () => {
   const el = { style: {}, addEventListener() {}, removeEventListener() {} };
@@ -337,7 +436,7 @@ describe('kamery wg obszaru', () => {
     closeTo(rig.observer.position, kamery.obserwator.pozycja);
     closeTo(rig.controls.target, kamery.obserwator.cel);
     expect(rig.observer.far).toBe(3000);
-    expect(rig.clearance).toBeNull();
+    expect(rig.clearance(0, 0)).toBe(0.15); // płaska ziemia – nic z poprzedniego obszaru
     expect(rig.mode).toBe('observer');
     expect(rig.modes.filter((m) => m === 'observer')).toHaveLength(1);
 

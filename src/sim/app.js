@@ -43,7 +43,7 @@ import { crashMessage } from './crashNotice.js';
 import { CameraRig, configureCameras, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
 import { YardMap } from './yardMap.js';
-import { FlightTimer, panelClosedAfter } from './screenLogic.js';
+import { FlightTimer, panelClosedAfter, sideCollapsedAtStart, profileFor, fallbackText, MINUS } from './screenLogic.js';
 import { FixedStepClock } from './core/clock.js';
 import { PHYS_HZ, MAX_FRAME_DT } from './flightModel.js';
 import { ScenarioRun } from '../scenarios/autopilot.js';
@@ -77,15 +77,16 @@ const calibration = new Calibration(); // ta sama kalibracja co na stronie testu
 const rc = new RCN1WebSerial({ calibration, mode: 'poll' });
 const sources = { rc, gamepad: new GamepadSource(), keyboard: new KeyboardSource() };
 let sourceName = sources[settings.source] ? settings.source : 'keyboard';
-const SOURCE_LABELS = { rc: 'pilot USB', gamepad: 'gamepad', keyboard: 'klawiatura' };
 
 // ---------- profil, model, gimbal ----------
 // Kategoria lotu pochodzi wyłącznie z wyboru użytkownika (domyślnie otwarta); profil niedostępny w kategorii
 // → pierwszy dostępny. Zapisany tryb C z 1.0.0 → N.
 let category = FLIGHT_CATEGORIES.includes(settings.category) ? settings.category : 'otwarta';
-let profileId = resolveProfile(PROFILES[settings.profile] ? settings.profile : 'mini4pro', category);
+// Zapisywany jest tylko profil wybrany przez użytkownika; bez wyboru domyślny zależy od obszaru (profileFor).
+let storedProfile = PROFILES[settings.profile] ? settings.profile : null;
+let profileId = profileFor({ stored: storedProfile, areaId: null, category });
 settings.category = category;
-settings.profile = profileId;
+if (storedProfile) settings.profile = storedProfile = profileId;
 let fPosition = F_POSITIONS.includes(settings.fPosition) ? settings.fPosition : DEFAULT_F_POSITION;
 // Pozycja przełącznika (F/N/S, A/N/S) NIE jest zapamiętywana ani przenoszona między sesjami: każda nowa sesja
 // startuje w N (instr. s. 21; błąd z testu ręcznego 23.11.2026). Stare wartości w localStorage są usuwane i ignorowane.
@@ -270,6 +271,7 @@ let world;
     settings.area = areaId; // skrót z adresu nie zmienia zapisanego wyboru; powrót do obszaru testowego – zapisany
     save();
   }
+  profileId = profileFor({ stored: storedProfile, areaId, category });
   startSession();
   applyAreaMessages(first.sel);
 }
@@ -580,9 +582,13 @@ async function applyArea(requestedId) {
   renderConeLabels();
   renderYard();
   renderCamera(); // kamera obserwatora znika z obszaru testowego (jeśli była aktywna → pościgowa)
+  const nextProfile = profileFor({ stored: storedProfile, areaId, category });
+  const profileChanged = nextProfile !== profileId;
+  profileId = nextProfile;
   startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
   applyAreaMessages(r.sel);
+  if (profileChanged) renderProfile();
   renderModeButtons();
   renderLocks();
 }
@@ -607,7 +613,8 @@ function applyTraining(change) {
  * Zmiana = reset na punkt startu i nowa sesja (poprzednia zamknięta).
  */
 function applyExercise(newCategory, newProfileId) {
-  const id = resolveProfile(newProfileId, newCategory);
+  const chosen = storedProfile !== null || newProfileId !== profileId; // wybór z listy „Profil” (teraz albo wcześniej)
+  const id = chosen ? resolveProfile(newProfileId, newCategory) : profileFor({ stored: null, areaId, category: newCategory });
   if (!session.canChangeExercise() || id === null) {
     $('category').value = category; // w locie – bez zmiany
     $('profile').value = profileId;
@@ -617,15 +624,20 @@ function applyExercise(newCategory, newProfileId) {
   category = newCategory;
   profileId = id;
   settings.category = category;
-  settings.profile = id;
+  if (chosen) settings.profile = storedProfile = id;
   save();
   $('category').value = category;
-  renderProfileOptions();
   startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
   renderModeButtons();
   renderLocks();
-  rig.setFov(PROFILES[id].fovDeg);
+  renderProfile();
+}
+
+/** Wszystko, co zależy od profilu (po rozpoczęciu jego sesji). */
+function renderProfile() {
+  renderProfileOptions();
+  rig.setFov(PROFILES[profileId].fovDeg);
   renderSpec();
   renderParams();
 }
@@ -655,9 +667,12 @@ function renderSpec() {
     <dt>poziomo</dt><dd${v('horizontal')}>${MODES.map((m) => `${m}:${h(p.horizontal[m])}`).join(' ')} m/s</dd>
     <dt>teraz (${model().mode})</dt><dd>${L.forward}/${L.backward}/${L.sideways} ↑${L.up} ↓${L.down} m/s</dd>
     <dt>max pochylenie</dt><dd${v('maxTiltDeg')}>${p.maxTiltDeg}°</dd>
-    <dt>gimbal</dt><dd${v('gimbalTilt')}>${p.gimbalTilt[0]}…${p.gimbalTilt[1]}°, ${p.gimbalRateDeg}°/s</dd>
+    <dt>gimbal</dt><dd${v('gimbalTilt')}>${String(p.gimbalTilt[0]).replace('-', MINUS)}…${p.gimbalTilt[1]}°, ${p.gimbalRateDeg}°/s</dd>
     <dt>FOV</dt><dd${v('fovDeg')}>${p.fovDeg}°</dd>
     <dt>wiatr</dt><dd${v('maxWind')}>${p.maxWind} m/s</dd>`;
+  const fallback = fallbackText(model().mode, L.fallback);
+  $('spec-fallback').textContent = fallback;
+  $('spec-fallback').hidden = !fallback;
   const notes = Object.values(p.notes);
   $('spec-notes').innerHTML =
     `<span class="muted">Źródło: ${SPEC_SOURCE}. Poziomo: przód/tył/bok. Żółte = verified: false.</span>` +
@@ -772,8 +787,10 @@ function setDockClosed(closed) {
   }
 }
 const toggleDock = () => setDockClosed(!dockClosed);
-function setSideCollapsed(collapsed) {
+/** `remember: false` – zwinięcie bez zmiany zapisanego wyboru (rozbicie). */
+function setSideCollapsed(collapsed, { remember = true } = {}) {
   document.body.classList.toggle('panel-collapsed', collapsed);
+  if (!remember) return;
   settings.panelCollapsed = collapsed;
   save();
 }
@@ -790,7 +807,7 @@ for (const [id, tab] of [['btn-open-exercise', 'exercise'], ['btn-open-settings'
     e.currentTarget.blur();
   });
 }
-document.body.classList.toggle('panel-collapsed', !!settings.panelCollapsed);
+document.body.classList.toggle('panel-collapsed', sideCollapsedAtStart(settings.panelCollapsed));
 setDockClosed(!!settings.dockClosed);
 
 const isTyping = (el) =>
@@ -955,8 +972,10 @@ function frame(t) {
   // rozbicie (P5 etap 4A): rdzeń zamknął sesję – dziennik już w session.logs, savedAt – metadana z tej strony;
   // komunikat o rozbiciu (4B) pod kursem i kompasem do resetu (nowa sesja – model bez rozbicia, komunikat znika)
   if (session.lastAutoFinished && session.lastAutoFinished.meta.savedAt === null) session.lastAutoFinished.meta.savedAt = nowIso();
+  let crashedNow = false;
   if (m.crash !== shownCrash) {
     shownCrash = m.crash;
+    crashedNow = shownCrash !== null;
     if (shownCrash) showMsg(msgNotice, crashMessage(shownCrash));
     else msgNotice.hidden = true;
   }
@@ -967,7 +986,10 @@ function frame(t) {
 
   const scale = PROFILES[profileId].visualScale;
   world.updateDrone(m, scale, dt);
-  if (!dockClosed && panelClosedAfter(dockClosed, wasLanded, m.landed)) setDockClosed(true); // start zamyka panel
+  // start zamyka panel dolny; rozbicie go otwiera (Reset), a boczny zostaje zwinięty
+  if (crashedNow) setSideCollapsed(true, { remember: false });
+  const closed = panelClosedAfter(dockClosed, wasLanded, m.landed, crashedNow);
+  if (closed !== dockClosed) setDockClosed(closed);
   wasLanded = m.landed;
   const zoom = session.zoom;
   if (zoom.factor !== opticsFactor || profileId !== opticsProfile) {
@@ -986,9 +1008,7 @@ function frame(t) {
   screen.zoomEnabled = zoom.enabled;
   screen.lensId = optics.lensId;
   screen.profileId = profileId;
-  screen.cameraLabel = CAMERA_LABELS[rig.mode];
   screen.cameraMode = rig.mode;
-  screen.inputLabel = SOURCE_LABELS[sourceName];
   screen.exerciseNumber = exerciseNumber;
   screen.flightTicks = flightTimer.ticks(session.loop.log, session.loop.tick);
   screen.sticks = deviceRaw;

@@ -220,8 +220,8 @@ describe('położenie komunikatów i napisu źródła (CSS, ekran lotu P12)', ()
   it('komunikaty: poniżej paska stanu (6 u) i etykiety obiektywu (7 u), między kafelkami bocznymi (1 + 8 u)', () => {
     expect(css).toMatch(/#area-messages \{[^}]*top: calc\(var\(--u\) \* 11\); left: calc\(var\(--u\) \* 10\); right: calc\(var\(--u\) \* 10\);/);
     expect(css).toMatch(/\.area-msg \{ max-width: min\(560px, 100%\)/);
-    // ostrzeżenie o wysokości i brak danych trybu w tej samej kolumnie (bez nachodzenia)
-    expect(screen).toMatch(/id="area-messages">\s*<div class="hud-warn"[^>]*><\/div>\s*<div class="hud-note"/);
+    // ostrzeżenie o wysokości w tej samej kolumnie co komunikaty obszaru (bez nachodzenia)
+    expect(screen).toMatch(/id="area-messages">\s*<div class="hud-warn"[^>]*><\/div>\s*<div id="area-loading"/);
   });
   it('napis źródła: u dołu (0,3 u), telemetria i okna wyżej (2,6 u)', () => {
     expect(css).toMatch(/#area-source \{[^}]*bottom: calc\(var\(--u\) \* 0\.3\);/);

@@ -1,8 +1,10 @@
 // Ekran lotu (P12, część 1) – logika bez DOM: formatowanie liczb, kompas i kierunek do H, skala mapy placu, teksty
-// stanu, czas lotu z kroków symulacji, zamykanie panelu przy starcie. Poza SIM_PATHS – tylko obraz.
+// stanu, czas lotu z kroków symulacji, panele (start, rozbicie, pierwsze uruchomienie), profil domyślny. Poza SIM_PATHS.
+import { PROFILES, resolveProfile } from '../profiles.js';
+import { TRAINING_AREA_ID } from '../training/cwiczenia.js';
 
-/** Kreska przed liczbą ujemną: półpauza typograficzna (polecenie z 31.12.2026). */
-export const MINUS = '–';
+/** Znak przed liczbą ujemną: minus U+2212 (decyzja z 31.12.2026, P12 część 2). */
+export const MINUS = '−';
 
 /** Liczba z jednym miejscem po przecinku, przecinek dziesiętny; bliska zeru – „0,0” (bez „–0,0”). */
 export function formatNumber(v) {
@@ -10,7 +12,7 @@ export function formatNumber(v) {
   return v.toFixed(1).replace('.', ',').replace('-', MINUS);
 }
 
-/** Kąt w pełnych stopniach, np. „–10°”. */
+/** Kąt w pełnych stopniach, np. „−10°”. */
 export function formatDegrees(v) {
   const r = Math.round(v) || 0; // Math.round(−0,4) = −0
   return `${String(r).replace('-', MINUS)}°`;
@@ -125,5 +127,20 @@ export function fallbackText(mode, fields) {
 /** Podpis kafelka zoomu: obiektyw albo „do uzupełnienia” (profil bez danych zoomu – „Mini4”). */
 export const zoomCaption = (enabled, lensName) => `zoom · ${enabled ? lensName : 'do uzupełnienia'}`;
 
-/** Panel zamyka się sam przy każdym starcie (przejście z ziemi do lotu); po lądowaniu zostaje zamknięty. */
-export const panelClosedAfter = (closed, wasLanded, landed) => closed || (wasLanded && !landed);
+/**
+ * Panel dolny zamyka się sam przy każdym starcie (przejście z ziemi do lotu), po lądowaniu zostaje zamknięty;
+ * rozbicie go otwiera (przycisk Reset).
+ */
+export const panelClosedAfter = (closed, wasLanded, landed, crashedNow = false) => !crashedNow && (closed || (wasLanded && !landed));
+
+/** Panel boczny przy starcie strony: bez zapisanego wyboru – zwinięty. */
+export const sideCollapsedAtStart = (stored) => stored !== false;
+
+/**
+ * Profil: zapisany wybór, a bez niego „4T” w obszarze szkoleniowym i „Mini4” w pozostałych; profil niedostępny
+ * w kategorii → pierwszy dostępny (resolveProfile).
+ */
+export function profileFor({ stored, areaId, category }) {
+  const wanted = PROFILES[stored] ? stored : areaId === TRAINING_AREA_ID ? 'm4t' : 'mini4pro';
+  return resolveProfile(wanted, category);
+}

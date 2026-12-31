@@ -38,7 +38,7 @@ Uwagi:
 
 **Stan na 31.12.2026.** Układ według szkicu [../szkice/ekran-lotu-4t.html](../szkice/ekran-lotu-4t.html); **zastępuje układ makiety P2** (kafelki, opisy wyżej i niżej dotyczące makiety zostają jako zapis P2). Kod: `src/sim/hud.js`, `src/sim/screenLogic.js`.
 
-Dół ekranu, pośrodku: **WS, SPD, D** | pasek pochylenia drona | kompas | pasek prędkości pionowej | **VS, ALT, AMSL**. Pod każdym skrótem polski opis; SPD i ALT duże, zielone. Przecinek dziesiętny, minus jako „–”. WS i AMSL – „—” (symulator ich nie liczy).
+Dół ekranu, pośrodku: **WS, SPD, D** | pasek pochylenia drona | kompas | pasek prędkości pionowej | **VS, ALT, AMSL**. Pod każdym skrótem polski opis; SPD i ALT duże, zielone. Przecinek dziesiętny, minus „−” (U+2212; P12 część 2). Na ekranie nie ma już nazwy kamery ani źródła wejścia. WS i AMSL – „—” (symulator ich nie liczy).
 
 - **Pochylenie drona** (źródło: Wojtek, 31.12.2026): żółte stopnie przy lewym pasku to pochylenie korpusu drona (w modelu `tilt.pitch`, + nos w górę), nie gimbala. Skala paska (1,8 % wysokości na stopień) i kierunek znacznika (nos w dół – znacznik w górę, jak w szkicu) – ILUSTRACYJNE.
 - **Pasek prędkości pionowej:** wznoszenie – znacznik w górę; 20 % wysokości na 1 m/s – ILUSTRACYJNE.

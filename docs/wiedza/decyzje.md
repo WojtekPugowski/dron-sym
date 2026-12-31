@@ -595,6 +595,19 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 31.12.2026 | Kamera przy pierwszym uruchomieniu (brak zapisanego wyboru): „Gimbal (z drona)”; zapisany wybór zostaje. | |
 | 31.12.2026 | Rozruch silników drążkami i dźwięk – osobne, następne zadanie. | |
 
+## 31.12.2026 – P12 część 2: kolory placu i poprawki ekranu (decyzje Wojtka)
+
+| Data | Decyzja | Uwagi |
+|---|---|---|
+| 31.12.2026 | Obszar szkoleniowy w kolorach według szkicu: niebo z gradientem, trawa w plamach, lekka siatka co 10 m (bez linii co 100 m), **drzewa w tle** na horyzoncie, pomarańczowe lądowisko H, mocniejszy pomarańcz pachołków z białymi pasami, białe napisy na ciemnym tle. | **Zmienia „czysty plac” z 05.12.2026 tylko w obrazie**: układ, wymiary i kolizje bez zmian. Drzewa to tło przesuwane z kamerą – nie da się do nich dolecieć. Wartości ILUSTRACYJNE (`src/sim/yardLook.js`). Obszar testowy i obszar 1 – wygląd bez zmian. |
+| 31.12.2026 | Płaszczyzna 120 m w obszarze szkoleniowym widoczna dopiero powyżej 100 m nad startem; ostrzeżenie o wysokości bez zmian. | 100 m – ILUSTRACYJNE, tylko obraz. |
+| 31.12.2026 | Bez zapisanego wyboru profil w obszarze szkoleniowym to „4T”; zapisany wybór zostaje. | Poza obszarem szkoleniowym – jak dotąd „Mini4”. Zapisywany jest tylko profil wybrany z listy (profil zapisany przez wcześniejsze wersje liczy się jako wybór). |
+| 31.12.2026 | „Brak danych trybu …” – w zakładce „Ustawienia” przy danych profilu, nie na ekranie lotu. | |
+| 31.12.2026 | Z ekranu lotu usunięte: kafelek „kamera” i pole „wejście” paska stanu (nazwa kamery – na przycisku w panelu dolnym, źródło wejścia – w „Ustawieniach”). | |
+| 31.12.2026 | Panel boczny przy pierwszym uruchomieniu zamknięty; rozbicie otwiera panel dolny, boczny zostaje zwinięty (bez zmiany zapisanego wyboru). | |
+| 31.12.2026 | Liczby ujemne na ekranie ze znakiem minus „−” (U+2212). | Zastępuje półpauzę z polecenia do części 1. |
+| 31.12.2026 | **Realizacja (Claude Code):** w obszarach płaskich (testowy, szkoleniowy) kamery nie schodzą poniżej 0,15 m (ILUSTRACYJNE) – na ziemi kamera „Gimbal (z drona)” była pod powierzchnią. Napisy K1–K6: krycie 0,6 → 1, półprzezroczyste jest tło; litery o około połowę niższe, żeby z kamery gimbala na ziemi pola K5 i K6 się nie nakładały. Litery N/E/S/W: bok 8 → 14 m, wysokość 6 → 40 m, nad linią drzew. Siatka w obszarze szkoleniowym 400 × 400 m zamiast 1 × 1 km. | Do akceptacji. |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

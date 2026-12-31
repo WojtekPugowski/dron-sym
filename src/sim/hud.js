@@ -6,7 +6,7 @@ import { PROFILES, modeDisplay } from '../profiles.js';
 import { LENS_LABELS } from './optics.js';
 import {
   formatNumber, formatDegrees, formatZoom, formatHeading, formatFlightTime, homeMarker, barTop, TILT_BAR_PER_DEG,
-  VSPEED_BAR_PER_MS, stickPercent, stateMessage, fallbackText, zoomCaption,
+  VSPEED_BAR_PER_MS, stickPercent, stateMessage, zoomCaption,
 } from './screenLogic.js';
 
 /** Pierścień kompasu: podziałka co 10°, co 30° litery stron świata albo kurs / 10. */
@@ -54,7 +54,7 @@ export class Hud {
 
   /**
    * @param {object} s – stan z app.js (jeden obiekt używany w każdej klatce): model, gimbalPitch, gimbalError,
-   *   zoomFactor, zoomEnabled, lensId, profileId, cameraLabel, cameraMode, inputLabel, exerciseNumber, flightTicks,
+   *   zoomFactor, zoomEnabled, lensId, profileId, cameraMode, exerciseNumber, flightTicks,
    *   hz, sticks ({ roll, pitch, yaw, throttle })
    */
   update(s) {
@@ -104,12 +104,6 @@ export class Hud {
       this.el.modeTile.textContent = md.code;
       this.el.profile.textContent = PROFILES[s.profileId].label;
     }
-    const fallbackChanged = this._changed('fallback', m.limits.fallback);
-    if (fallbackChanged || modeChanged) {
-      const text = fallbackText(m.mode, m.limits.fallback);
-      this.el.fallback.textContent = text;
-      this.el.fallback.hidden = !text;
-    }
     if (this._changed('over', alt > ALT_LIMIT)) {
       const over = alt > ALT_LIMIT;
       this.el.warn.hidden = !over;
@@ -132,9 +126,7 @@ export class Hud {
       this.el.gimbalNote.textContent = s.gimbalError ? 'gimbal – błąd' : 'gimbal';
     }
     if (this._changed('second', Math.floor(s.flightTicks / s.hz))) this.el.time.textContent = formatFlightTime(s.flightTicks, s.hz);
-    this._text('camera', s.cameraLabel);
     if (this._changed('cameraMode', s.cameraMode)) this.el.reticle.hidden = s.cameraMode !== 'fpv';
-    this._text('input', s.inputLabel);
 
     this._stick('stickL', sticks.yaw, sticks.throttle);
     this._stick('stickR', sticks.roll, sticks.pitch);
