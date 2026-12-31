@@ -40,6 +40,21 @@ Sam start (wznoszenie po uruchomieniu silników) – instrukcja nie opisuje osob
 
 Czas przytrzymania drążka – **brak w instrukcji**.
 
+## Co odwzorowuje symulator (P12 część 3, stan na 31.12.2026)
+
+Kod: `src/input/engines.js` (warstwa wejścia, poza modelem lotu). Dotyczy pada i pilota USB; klawiatura i scenariusze lotu startują bez kombinacji (decyzja Wojtka, 31.12.2026). Model „Mini4” korzysta z tej samej blokady – jego procedura jest nadal **do uzupełnienia** (uproszczenie symulatora).
+
+| Zachowanie | W symulatorze | Podstawa |
+|---|---|---|
+| Uruchomienie kombinacją (oba warianty) | próg 60 % w każdej z czterech osi, przytrzymanie 1 s bez przerwy | kombinacje – s. 22 (z rysunków); próg i czas – **ILUSTRACYJNE** |
+| Bez uruchomienia sam gaz w górę nie startuje | tak | s. 22–23 |
+| Start po uruchomieniu | gaz w górę | s. 23 |
+| Zatrzymanie po wylądowaniu (sposób 1) | gaz poniżej −50 % przez 1 s; po rozruchu liczone dopiero po powrocie gazu do środka | s. 22; próg i czas – **ILUSTRACYJNE** |
+| Po lądowaniu z puszczonym drążkiem | silniki pracują, można wystartować bez kombinacji | **ILUSTRACYJNE** – instrukcja nie opisuje |
+| Silniki wyłączone po resecie, nowej sesji, rozbiciu, zmianie źródła wejścia, utracie kontrolera na ziemi | tak | zachowanie symulatora |
+
+**Zostaje do P9 i dalej:** zatrzymanie kombinacją (sposób 2) jako osobna droga (dziś kombinacja działa tylko o tyle, że zawiera gaz w dół), samoczynne wyłączenie silników na biegu jałowym, zatrzymanie w locie przy błędzie krytycznym, sygnalizacja diodami, blokada w strefach, stan silników w modelu lotu i dzienniku.
+
 ## Zatrzymanie silników w locie
 
 - Zatrzymanie silników w locie powoduje upadek drona. [s. 23]

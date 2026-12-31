@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { buildTerrainMesh } from './terrainMesh.js';
 import { trainingAreaObjects } from './terrain.js';
+import { SPIN } from './motorSpin.js';
 import { YARD_LOOK, buildYardGround, yardPadTexture, yardLabelSprite } from './yardLook.js';
 
 export const TERRAIN_SIZE = 1000;
@@ -282,6 +283,9 @@ function buildHome(scene, { size = TERRAIN_SIZE } = {}) {
   return { pad, limit, edges };
 }
 
+/** Krycie tarczy wirnika: silniki stoją (widać łopaty) i pracują – ILUSTRACYJNE, tylko obraz. */
+const ROTOR_DISC = Object.freeze({ stopped: 0.08, spinning: 0.55 });
+
 /** Prosty dron: korpus, 4 ramiona, wirniki; przód (ramiona, wirniki, dziób) pomarańczowy. Przód = −z. */
 export function buildDrone() {
   const root = new THREE.Group(); // pozycja + kurs
@@ -298,6 +302,8 @@ export function buildDrone() {
   body.add(nose);
 
   const rotorGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.006, 24);
+  const bladeGeo = new THREE.BoxGeometry(0.125, 0.007, 0.014); // łopaty – bez nich obrotu gładkiej tarczy nie widać
+  const bladeMat = mat(COLORS.body);
   const rotors = [];
   for (const [sx, sz] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) {
     const front = sz < 0;
@@ -305,10 +311,13 @@ export function buildDrone() {
     arm.position.set(sx * 0.07, 0.01, sz * 0.06);
     arm.rotation.y = Math.atan2(sz * 0.06, sx * 0.07) * -1;
     body.add(arm);
-    const rotor = new THREE.Mesh(
+    const disc = new THREE.Mesh(
       rotorGeo,
-      new THREE.MeshLambertMaterial({ color: front ? COLORS.front : COLORS.rear, transparent: true, opacity: 0.55 }),
+      new THREE.MeshLambertMaterial({ color: front ? COLORS.front : COLORS.rear, transparent: true, opacity: ROTOR_DISC.stopped }),
     );
+    const rotor = new THREE.Group();
+    rotor.add(disc, new THREE.Mesh(bladeGeo, bladeMat));
+    rotor.userData.disc = disc;
     rotor.position.set(sx * 0.13, 0.03, sz * 0.11);
     body.add(rotor);
     rotors.push(rotor);
@@ -551,16 +560,19 @@ export function createWorld(renderer, areaData = null, objects = null) {
   }
   resetLabelLift();
 
-  /** Ustawia model drona wg stanu modelu lotu. */
-  function updateDrone(model, scale, dt) {
-    const { pos, heading, tilt, landed } = model;
+  /** Ustawia model drona wg stanu modelu lotu; `rpm` 0…1 – obroty śmigieł (domyślnie: w locie pracują). */
+  function updateDrone(model, scale, dt, rpm = model.landed ? 0 : 1) {
+    const { pos, heading, tilt } = model;
     drone.root.position.set(pos.x, pos.y + 0.035 * scale, pos.z);
     drone.root.rotation.y = -heading * DEG;
     drone.root.scale.setScalar(scale);
     drone.body.rotation.x = tilt.pitch * DEG; // + nos w górę
     drone.body.rotation.z = -tilt.roll * DEG; // + prawe ramię w dół
-    spin += (landed ? 0 : 60) * dt;
-    for (const r of drone.rotors) r.rotation.y = spin;
+    spin += SPIN.radPerS * rpm * dt;
+    for (const r of drone.rotors) {
+      r.rotation.y = spin;
+      r.userData.disc.material.opacity = ROTOR_DISC.stopped + (ROTOR_DISC.spinning - ROTOR_DISC.stopped) * rpm;
+    }
     const g = real ? groundAt(pos.x, pos.z) : 0; // powierzchnia obrazu pod dronem (układ sceny)
     const h = pos.y - g;
     updateLabelLift(h, dt);

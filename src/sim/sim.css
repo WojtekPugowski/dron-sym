@@ -35,8 +35,11 @@ a { color: var(--accent); }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .bar, .lens-tag, .side, .cel, .hud, .okno { position: absolute; pointer-events: none; user-select: none; }
 .bar { inset: 0 0 auto; height: calc(var(--u) * 6); display: flex; align-items: center; gap: calc(var(--u) * 1.3); padding: 0 calc(var(--u) * 1.2); font-size: calc(var(--u) * 1.75); font-weight: 700; white-space: nowrap; background: rgba(0, 0, 0, 0.78); }
-.bar .alert { width: calc(var(--u) * 27); overflow: hidden; text-overflow: ellipsis; padding: calc(var(--u) * 0.55) calc(var(--u)); border-radius: calc(var(--u) * 0.3); background: #d98324; color: #160d02; }
-.bar .alert[data-kind='lot'] { background: #1f7a3a; color: #fff; }
+.bar .alert { width: calc(var(--u) * 30); overflow: hidden; text-overflow: ellipsis; padding: calc(var(--u) * 0.55) calc(var(--u)); border-radius: calc(var(--u) * 0.3); background: #d98324; color: #160d02; }
+.bar .alert[data-kind='lot'], .bar .alert[data-kind='silniki'] { background: #1f7a3a; color: #fff; }
+/* rozruch drążkami: pasek postępu przytrzymania u dołu pola (--p ustawia hud.js) */
+.bar .alert[data-kind='rozruch'] { background: linear-gradient(#160d02, #160d02) left bottom / var(--p, 0%) calc(var(--u) * 0.5) no-repeat, #d98324; }
+.engine-hint { padding: 4px 12px; border-radius: 6px; background: var(--hud-bg); color: #fff; font-size: max(12px, calc(var(--u) * 1.4)); font-weight: 600; text-align: center; text-shadow: 0 1px 2px #000; }
 .bar .alert[data-kind='rozbicie'] { background: #b3261e; color: #fff; }
 .bar .tryb { flex: 1; min-width: 0; overflow: hidden; text-align: center; font-size: calc(var(--u) * 2); }
 .bar .st { text-align: center; line-height: 1.1; }

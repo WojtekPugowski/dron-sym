@@ -60,6 +60,8 @@
         <div id="area-loading" class="area-msg" role="status" hidden></div>
         <div id="area-notice" class="area-msg" role="status" hidden></div>
         <div id="area-error" class="area-msg" role="alert" hidden></div>
+        <!-- pad i pilot USB, na ziemi przy wyłączonych silnikach (P12, część 3) -->
+        <div class="engine-hint" data-k="engineHint" hidden>Rozruch: oba drążki w dół i do środka, przytrzymaj</div>
       </div>
       <!-- scenariusz lotu z konsoli (__sim.scenariusz): pod paskiem stanu, po lewej -->
       <div id="scenario-label" role="status" hidden></div>
@@ -221,6 +223,7 @@
           <button id="btn-open-exercise">Ćwiczenie</button>
           <button id="btn-open-settings">Ustawienia</button>
         </div>
+        <label class="volume"><span>Dźwięk</span> <input type="range" id="volume" min="0" max="100" step="1" value="60" /></label>
       </div>
       <div class="stick"><div class="pad"><i data-k="stickR"></i></div>Prawy: przód/tył i boki</div>
     </div>

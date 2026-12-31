@@ -104,12 +104,21 @@ export function mapTransform(points, w, h, margin) {
   return { k, X: (x) => w / 2 + (x - cx) * k, Z: (z) => h / 2 + (z - cz) * k };
 }
 
+/** Silniki na ziemi przy padzie i pilocie USB (bez numeru ćwiczenia – nie mieści się na pasku; jest w kafelku). */
+const ENGINE_MESSAGES = Object.freeze({
+  off: Object.freeze({ kind: 'ziemia', text: 'Silniki wyłączone' }),
+  arming: Object.freeze({ kind: 'rozruch', text: 'Trzymaj drążki…' }),
+  on: Object.freeze({ kind: 'silniki', text: 'Silniki włączone – gaz w górę' }),
+});
+
 /**
  * Komunikat stanu na pasku u góry (tłumaczenie robocze, komunikaty.md „P12 – ekran lotu”).
- * @param {{ landed: boolean, crashed: boolean, exerciseNumber: number|null }} o
- * @returns {{ text: string, kind: 'ziemia'|'lot'|'rozbicie' }}
+ * @param {{ landed: boolean, crashed: boolean, exerciseNumber: number|null, engine?: 'off'|'arming'|'on'|null }} o –
+ *   `engine`: stan silników przy padzie i pilocie USB; null (klawiatura, scenariusz) – bez komunikatów o silnikach
+ * @returns {{ text: string, kind: 'ziemia'|'rozruch'|'silniki'|'lot'|'rozbicie' }}
  */
-export function stateMessage({ landed, crashed, exerciseNumber }) {
+export function stateMessage({ landed, crashed, exerciseNumber, engine = null }) {
+  if (landed && !crashed && engine) return { ...ENGINE_MESSAGES[engine] };
   const kind = crashed ? 'rozbicie' : landed ? 'ziemia' : 'lot';
   const head = { ziemia: 'Na ziemi', lot: 'W locie', rozbicie: 'Rozbicie' }[kind];
   return { kind, text: exerciseNumber === null ? head : `${head} – ćwiczenie ${exerciseNumber}` };

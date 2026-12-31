@@ -44,6 +44,8 @@ Dół ekranu, pośrodku: **WS, SPD, D** | pasek pochylenia drona | kompas | pase
 - **Pasek prędkości pionowej:** wznoszenie – znacznik w górę; 20 % wysokości na 1 m/s – ILUSTRACYJNE.
 - **Kompas:** kurs trzycyfrowy nad kompasem, pierścień N / E / S / W z podziałką obraca się, strzałka drona stała, żółte „H” w kierunku punktu startu (środek = dron); wychylenie 1,1 jednostki na metr, najwyżej 26, ukryte poniżej 1 m od startu – ILUSTRACYJNE. Bez niebieskiej kropki kontrolera (makieta P2).
 
+**P12 część 3 (31.12.2026):** ekran zajmuje zawsze całe okno, panele leżą na wierzchu (telemetria przesuwa się nad panel dolny, wielkości się nie zmieniają). Pasek stanu przy padzie i pilocie USB na ziemi pokazuje stan silników (teksty – [komunikaty.md](komunikaty.md)). To funkcja symulatora, nie odwzorowanie aplikacji producenta.
+
 ## Wskaźnik położenia (kompas) – elementy
 
 W makiecie P2 (decyzje z 22.11.2026): kompas mniejszy, na środku dolnego pasa na widoku kamery; **środek bez danych**; **ikona drona stała, zawsze grotem w górę** (sylwetka X, cztery kółka-śmigła, z przodu grot strzałki, przód w kolorze akcentu); **obraca się pierścień** ze stronami świata i podziałką, jak w aplikacji, a znaczniki punktu startu „H” i kontrolera obracają się razem z nim. Kurs liczbowy (trzy cyfry) jest nad kompasem. Kurs w makiecie 265° (ILUSTRACYJNY): u góry W, N po prawej, E na dole, S po lewej – jak na zrzucie. Elementy związane z przeszkodami – **poza makietą P2 – P11**.

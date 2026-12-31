@@ -26,6 +26,9 @@ import { padStatus, padHint } from '../input/padUi.js';
 import { WizardPanel } from '../input/wizardPanel.js';
 import { zeroState } from '../input/mapping.js';
 import { combineInputs } from '../input/combine.js';
+import { EngineGate } from '../input/engines.js';
+import { DroneSound, soundLoad, DEFAULT_VOLUME } from './sound.js';
+import { stepRpm } from './motorSpin.js';
 import { zoomOptics } from './optics.js';
 import {
   PROFILES, SPEC_SOURCE, DEFAULT_F_POSITION, F_POSITIONS, FLIGHT_CATEGORIES, CATEGORY_LABELS,
@@ -77,6 +80,9 @@ const calibration = new Calibration(); // ta sama kalibracja co na stronie testu
 const rc = new RCN1WebSerial({ calibration, mode: 'poll' });
 const sources = { rc, gamepad: new GamepadSource(), keyboard: new KeyboardSource() };
 let sourceName = sources[settings.source] ? settings.source : 'keyboard';
+// Silniki (P12, część 3): pad i pilot USB – rozruch drążkami (src/input/engines.js); klawiatura i scenariusze – bez.
+const engines = new EngineGate();
+let rpm = 0; // obroty do obrazu i dźwięku (0…1)
 
 // ---------- profil, model, gimbal ----------
 // Kategoria lotu pochodzi wyłącznie z wyboru użytkownika (domyślnie otwarta); profil niedostępny w kategorii
@@ -154,6 +160,8 @@ function startSession(przyczyna = 'reset') {
   );
   exerciseNumber = exerciseById(currentExercise().exerciseId)?.numer ?? null;
   wasLanded = true; // nowa sesja – dron na ziemi
+  engines.off(); // nowa sesja (reset, zmiana ustawień) – silniki wyłączone, od razu cisza
+  rpm = 0;
   world.resetLabelLift(); // nowa sesja (reset, zmiana ustawień) – napis K6 od razu wyżej
   renderExercise();
 }
@@ -372,6 +380,7 @@ function renderViews() {
 $('source').value = sourceName;
 $('source').addEventListener('change', (e) => {
   sourceName = e.target.value;
+  engines.off(); // zmiana źródła wejścia – silniki wyłączone (w locie następna klatka utrzymuje je włączone)
   settings.source = sourceName;
   save();
   session.setController(CONTROLLER_OF_SOURCE[sourceName]); // format 3: wpis `settings` od następnego kroku
@@ -776,6 +785,19 @@ for (const b of $('zoom-buttons').children) {
 }
 addEventListener('blur', () => { screenZoom = 0; });
 
+// ---------- dźwięk (P12, część 3) – tylko prezentacja ----------
+const sound = new DroneSound();
+// przeglądarka pozwala na dźwięk dopiero po kliknięciu albo klawiszu (przycisk pada się nie liczy)
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => sound.unlock(), { capture: true });
+let volume = Number.isFinite(settings.volume) ? Math.min(100, Math.max(0, settings.volume)) : DEFAULT_VOLUME;
+$('volume').value = String(volume);
+$('volume').addEventListener('input', (e) => {
+  volume = Number(e.target.value);
+  settings.volume = volume;
+  save();
+});
+$('volume').addEventListener('change', (e) => e.target.blur()); // klawisze wracają do sterowania
+
 // ---------- reset, panel, klawisze ----------
 function reset() {
   startSession('reset'); // zamyka sesję (dziennik, gdy był start) i zaczyna nową na punkcie startu (przełącznik w N)
@@ -967,7 +989,12 @@ function frame(t) {
   // Blokada startu na czas ładowania obszaru (blokada obszaru 1 „w przygotowaniu” usunięta w P5 etapie 4B): na ziemi gaz co najwyżej 0 – próg startu
   // (TAKEOFF_THROTTLE = 0,5) nie zostaje przekroczony, więc model się nie unosi. Bez zmian w flightModel.js;
   // zablokowany gaz trafia też do dziennika (dziennik zapisuje wejście po blokadzie).
-  const device = flightBlocked() && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
+  const unblocked = flightBlocked() && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
+  // Silniki (P12, część 3): przy padzie i pilocie USB ta sama warstwa wejścia blokuje gaz do czasu rozruchu drążkami.
+  const comboSource = !scenario && sourceName !== 'keyboard';
+  const device = comboSource
+    ? engines.update(unblocked, dt, { landed: model().landed, crashed: model().crash !== null, connected: sources[sourceName].connected })
+    : unblocked;
   if (sourceName === 'gamepad' && !padPanel.blocksPad) {
     const pad = sources.gamepad;
     runActions(padActions.update(pad.connected && pad.mapping ? pad.getActions() : null), scenario ? cameraOnlyActions : actions);
@@ -1000,7 +1027,13 @@ function frame(t) {
   }
 
   const scale = PROFILES[profileId].visualScale;
-  world.updateDrone(m, scale, dt);
+  // silniki w obrazie i dźwięku: pad / pilot USB – stan rozruchu; klawiatura i scenariusz – stan lotu
+  const motorsOn = !m.crash && (comboSource ? engines.running : !m.landed);
+  rpm = m.crash ? 0 : stepRpm(rpm, motorsOn, dt);
+  const airborne = !m.landed && !m.crash;
+  const gas = scenario ? m.vel.y / m.limits.up : device.throttle;
+  sound.update({ rpm, load: soundLoad({ airborne, throttle: gas, speed: Math.sqrt(m.vel.x * m.vel.x + m.vel.z * m.vel.z) }), volume });
+  world.updateDrone(m, scale, dt, rpm);
   // start zamyka panel dolny; rozbicie go otwiera (Reset), a boczny zostaje zwinięty
   if (crashedNow) setSideCollapsed(true, { remember: false });
   const closed = panelClosedAfter(dockClosed, wasLanded, m.landed, crashedNow);
@@ -1026,7 +1059,9 @@ function frame(t) {
   screen.cameraMode = rig.mode;
   screen.exerciseNumber = exerciseNumber;
   screen.flightTicks = flightTimer.ticks(session.loop.log, session.loop.tick);
-  screen.sticks = deviceRaw;
+  screen.sticks = deviceRaw; // prawdziwe położenie drążków, nie wejście po blokadzie
+  screen.engine = !comboSource ? null : engines.running ? 'on' : engines.progress > 0 ? 'arming' : 'off';
+  screen.engineProgress = engines.progress;
   hud.update(screen);
   if (!$('yard-map').hidden) yardMap.draw(m.pos.x, m.pos.z, m.heading);
   if (t - lastUi > 500) {

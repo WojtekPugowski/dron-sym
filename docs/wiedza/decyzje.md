@@ -608,6 +608,15 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 31.12.2026 | Liczby ujemne na ekranie ze znakiem minus „−” (U+2212). | Zastępuje półpauzę z polecenia do części 1. |
 | 31.12.2026 | **Realizacja (Claude Code):** w obszarach płaskich (testowy, szkoleniowy) kamery nie schodzą poniżej 0,15 m (ILUSTRACYJNE) – na ziemi kamera „Gimbal (z drona)” była pod powierzchnią. Napisy K1–K6: krycie 0,6 → 1, półprzezroczyste jest tło; litery o około połowę niższe, żeby z kamery gimbala na ziemi pola K5 i K6 się nie nakładały. Litery N/E/S/W: bok 8 → 14 m, wysokość 6 → 40 m, nad linią drzew. Siatka w obszarze szkoleniowym 400 × 400 m zamiast 1 × 1 km. | Do akceptacji. |
 
+## 31.12.2026 – P12 część 3: ekran, rozruch drążkami, dźwięk (decyzje Wojtka)
+
+| Data | Decyzja | Uwagi |
+|---|---|---|
+| 31.12.2026 | Ekran i obraz 3D zawsze wypełniają okno; panele leżą na wierzchu i nie zmieniają wielkości elementów. Czcionka systemowa zamiast „Arial Narrow”. Podpis małego okna zgodny z zawartością; etykieta obiektywu tylko w kamerze „Gimbal (z drona)”. | **Zmienia** wcześniejszą realizację „ekran = okno bez paneli” (P12 część 1). |
+| 31.12.2026 | Pad i pilot USB: silniki uruchamia kombinacja drążków (oba warianty, instr. s. 22); klawiatura i scenariusze lotu bez kombinacji. Blokada w warstwie wejścia – model i format dziennika bez zmian. | Szczegóły i wartości ILUSTRACYJNE – [start-ladowanie.md](start-ladowanie.md). |
+| 31.12.2026 | Dźwięk drona: synteza Web Audio według szkicu (brzmienie zaakceptowane), suwak „Dźwięk” 0–100, domyślnie 60. | Bez wpływu na model, dziennik i ocenę. |
+| 31.12.2026 | **Realizacja (Claude Code):** (1) pasek stanu przy klawiaturze i scenariuszu – jak dotąd („Na ziemi …”), teksty o silnikach tylko przy padzie i pilocie USB, bez numeru ćwiczenia (nie mieści się; numer w kafelku); pole komunikatu poszerzone z 27 u do 30 u. (2) Po zatrzymaniu gazem w dół nowy rozruch dopiero po powrocie gazu do środka (próg −20 %, ILUSTRACYJNE) – inaczej trzymana kombinacja włączałaby silniki z powrotem. (3) Śmigła dostały widoczne łopaty – obrotu gładkiej tarczy nie było widać. (4) Telemetria przesuwa się w lewo tylko wtedy, gdy panel boczny by ją zasłonił. | Do akceptacji. |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -644,6 +653,8 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 23.11.2026 | Komunikat dla pilota przy odrzuconej zmianie pozycji F w locie – brak w źródłach. | [komunikaty.md](komunikaty.md) | nieaktualne – zmiana pozycji F w locie przy F jest przyjmowana, w N/S zmiana ignorowana bez komunikatu (decyzje z 23.11.2026) |
 | 05.12.2026 | P17 do potwierdzenia: (a) ćw. 5 – kolejność pętli (najpierw bliższa); (b) ćw. 1 – zatrzymania w narożnikach; (c) ćw. 2 – obrót w narożniku na zawisie czy w ruchu. | [../plan-szkolenie.md](../plan-szkolenie.md) §k | **zamknięte 05.12.2026** – sekcja „05.12.2026 – P17 etap 1”, A1–A3 |
 | 05.12.2026 | STS-01: dosłowne brzmienie UAS.STS-01.010(1) i UAS.STS-01.020(1) – do potwierdzenia w EUR-Lex. | [przepisy.md](przepisy.md) | **zamknięte 05.12.2026** – sprawdzone w tekście przepisu (EUR-Lex, wersja skonsolidowana 01.05.2025, polska; odczyt w czacie projektu) |
+| 31.12.2026 | P12 część 3: w oknach węższych niż ok. 1200 px (z rachunku) przy otwartym panelu bocznym telemetria może zachodzić na mapę placu. | `src/sim/sim.css` (`.hud`) | otwarte |
+| 31.12.2026 | Po odłączeniu pilota USB **w locie** symulator nadal widzi ostatnie położenie drążków (z kodu, zachowanie sprzed P12 części 3) – czy naprawić. | `src/input/rcn1-webserial.js` | otwarte |
 
 ## Źródła
 

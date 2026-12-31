@@ -55,7 +55,8 @@ export class Hud {
   /**
    * @param {object} s – stan z app.js (jeden obiekt używany w każdej klatce): model, gimbalPitch, gimbalError,
    *   zoomFactor, zoomEnabled, lensId, profileId, cameraMode, exerciseNumber, flightTicks,
-   *   hz, sticks ({ roll, pitch, yaw, throttle })
+   *   hz, sticks ({ roll, pitch, yaw, throttle } – prawdziwe położenie drążków), engine ('off' | 'arming' | 'on' |
+   *   null), engineProgress (0…1)
    */
   update(s) {
     const { model: m, sticks } = s;
@@ -90,8 +91,13 @@ export class Hud {
     const landedChanged = this._changed('landed', m.landed);
     const crashedChanged = this._changed('crashed', crashed);
     const exerciseChanged = this._changed('exerciseNumber', s.exerciseNumber);
-    if (landedChanged || crashedChanged || exerciseChanged) {
-      const msg = stateMessage({ landed: m.landed, crashed, exerciseNumber: s.exerciseNumber });
+    const engineChanged = this._changed('engine', s.engine);
+    // podpowiedź rozruchu: pad i pilot USB, na ziemi, silniki wyłączone
+    if (landedChanged || crashedChanged || engineChanged) this.el.engineHint.hidden = !(m.landed && !crashed && (s.engine === 'off' || s.engine === 'arming'));
+    const percent = Math.round((s.engineProgress ?? 0) * 100);
+    if (this._changed('engineProgress', percent)) this.el.state.style.setProperty('--p', `${percent}%`);
+    if (landedChanged || crashedChanged || exerciseChanged || engineChanged) {
+      const msg = stateMessage({ landed: m.landed, crashed, exerciseNumber: s.exerciseNumber, engine: s.engine });
       this.el.state.textContent = msg.text;
       this.el.state.dataset.kind = msg.kind;
       this._text('exerciseTile', s.exerciseNumber === null ? '—' : `Ćw. ${s.exerciseNumber}`);

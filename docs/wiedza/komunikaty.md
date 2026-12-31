@@ -157,6 +157,11 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 |---|---|
 | pasek stanu – na ziemi | „Na ziemi” albo „Na ziemi – ćwiczenie {numer}” |
 | pasek stanu – w locie | „W locie” albo „W locie – ćwiczenie {numer}” |
+| pasek stanu – pad / pilot USB na ziemi, silniki wyłączone (P12 część 3; bez numeru ćwiczenia) | „Silniki wyłączone” |
+| pasek stanu – trwa przytrzymanie kombinacji (z paskiem postępu) | „Trzymaj drążki…” |
+| pasek stanu – silniki pracują na ziemi | „Silniki włączone – gaz w górę” |
+| nad obrazem – pad / pilot USB na ziemi, silniki wyłączone | „Rozruch: oba drążki w dół i do środka, przytrzymaj” |
+| panel dolny – suwak głośności (0 = wyłączony) | „Dźwięk” |
 | pasek stanu – po rozbiciu | „Rozbicie” albo „Rozbicie – ćwiczenie {numer}” |
 | pasek stanu – tryb | „Tryb {kod} – {nazwa}” (nazwy trybów jak wyżej) |
 | pasek stanu – podpisy | „GNSS”, „sygnał”, „bateria” (wartości „—” i „— %”) |

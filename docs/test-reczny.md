@@ -40,7 +40,7 @@ Lewy drążek / prawy drążek – Mode 2. Klawisz daje pełne wychylenie (±1),
 | → / ← | lot w prawo / w lewo | prawy drążek w prawo / w lewo | `src/input/keyboard.js` |
 | R / F | gimbal w górę / w dół (tryb „prędkość”: kąt zostaje po puszczeniu; tryb „kąt”: wraca do środka) | kółko gimbala (RC-N1: kółko CAM; RC Plus 2 – do sprawdzenia) | `src/input/keyboard.js` |
 | Z / X | powiększenie kamery „Gimbal (z drona)”: przybliża / oddala (przytrzymanie = ciągły zoom, ×2 na sekundę – ILUSTRACYJNE); działa przy każdym źródle wejścia; Cmd/Ctrl/Alt + Z/X – ignorowane | kółko zoomu (RC Plus 2 – do sprawdzenia; RC-N1 nie steruje zoomem) | `src/input/keyboard.js`, `src/sim/zoom.js` |
-| W (przytrzymany, na ziemi) | start: gaz > 0,5 podnosi drona (bez kombinacji drążków) | w dronie: kombinacja drążków (CSC), potem gaz w górę | `src/sim/flightModel.js` |
+| W (przytrzymany, na ziemi) | start: gaz > 0,5 podnosi drona (klawiatura – bez kombinacji drążków; pad i pilot USB – od P12 części 3 najpierw rozruch) | w dronie: kombinacja drążków (CSC), potem gaz w górę | `src/sim/flightModel.js` |
 | S (przytrzymany, przy ziemi) | lądowanie: poniżej 0,3 m i gaz < −0,5 → dron siada i staje | gaz w dół do zatrzymania silników | `src/sim/flightModel.js` |
 | 1 / 2 / 3 | pozycja przełącznika: **F / N / S** („4T”) albo **A / N / S** („Mini4”) – także w locie | przełącznik trybów F / N / S | `src/sim/app.js` |
 | T | pozycja F: **T ↔ A** („4T”; domyślnie A) – tylko przy przełączniku w F (na ziemi i w locie), od następnego kroku; w N / S i w „Mini4” klawisz nic nie robi | ustawienie pozycji F w aplikacji | `src/sim/app.js` |
@@ -52,7 +52,7 @@ Przyciski na ekranie (bez klawisza): „+ przybliż” / „− oddal” (powię
 **Klawisze, które istnieją w kodzie, ale nic nie robią:**
 - W/S/A/D, strzałki, R/F – gdy wybrane źródło to „Pilot USB” albo „Pad”: klawiatura nadal przechwytuje te klawisze, ale symulator czyta tylko wybrane źródło.
 
-**Brak w tej wersji** (nie ma klawisza ani przycisku): RTH, pauza lotu, kombinacja drążków (CSC), reset z klawiatury.
+**Brak w tej wersji** (nie ma klawisza ani przycisku): RTH, pauza lotu, kombinacja drążków (CSC) z klawiatury (pad i pilot USB – od P12 części 3), reset z klawiatury.
 
 ## Kroki testu – symulator (po P3)
 
@@ -605,7 +605,7 @@ W Chrome na Macu otwórz <http://localhost:5173/>. Klawiatura. Od tej wersji „
 | E-15 | Uderz w pachołek (niski lot). | Komunikat o rozbiciu, pasek czerwony „Rozbicie …”; **panel dolny otwiera się sam** z przyciskiem Reset, panel boczny zostaje zwinięty; Reset działa. |
 | E-16 | (Opcjonalnie) wznieś się ponad 120 m; konsola `__sim.scenariusz.uruchom('P5-7a')` w obszarze 1. | Ostrzeżenie o wysokości i ALT na czerwono; napis „Scenariusz: P5-7a” pod paskiem, po lewej, niezasłonięty. |
 
-**Znane ograniczenia P12 część 1:** układ sprawdzony tylko testami i rachunkiem, **nie w przeglądarce**; czcionka systemowa (Arial Narrow) zamiast czcionek ze szkicu; GNSS, sygnał, bateria, WS i AMSL – „—”; bez rozruchu silników drążkami i dźwięku; bardzo małe okna (poniżej ok. 1100×650) – tekst może być nieczytelny albo panel dolny przewijany; liczby skali pasków, wskaźnika „H”, mapy i okien – ILUSTRACYJNE.
+**Znane ograniczenia P12 część 1:** układ sprawdzony tylko testami i rachunkiem, **nie w przeglądarce**; czcionka systemowa zamiast czcionek ze szkicu (od części 3); GNSS, sygnał, bateria, WS i AMSL – „—”; rozruch drążkami i dźwięk – od części 3; bardzo małe okna (poniżej ok. 1100×650) – tekst może być nieczytelny albo panel dolny przewijany; liczby skali pasków, wskaźnika „H”, mapy i okien – ILUSTRACYJNE.
 
 ## P12 część 2 – kolory placu i poprawki ekranu (31.12.2026)
 
@@ -638,6 +638,34 @@ Uruchomienie jak w części 1; obszar „Obszar szkoleniowy (pachołki)”.
 
 **Znane ograniczenia 3a:** sprawdzone tylko testami i rachunkiem, **nie w przeglądarce**; w oknach węższych niż ok. 1200 px przy otwartym panelu bocznym telemetria przesuwa się w lewo i może zachodzić na mapę placu.
 
+### Rozruch i dźwięk (część 3b) – klawiatura
+
+| Krok | Czynność | Oczekiwany wynik |
+|---|---|---|
+| R-K1 | Obszar szkoleniowy, źródło „Klawiatura”, na ziemi. | Pasek „Na ziemi …” jak dotąd, bez podpowiedzi rozruchu; śmigła stoją (widać łopaty), cisza. |
+| R-K2 | Kliknij w scenę, przytrzymaj **W**. | Start bez kombinacji; śmigła się rozkręcają; dźwięk narasta, ton i głośność rosną z gazem i prędkością. |
+| R-K3 | **S** do przyziemienia. | Śmigła płynnie stają, dźwięk cichnie. |
+| R-K4 | Start, potem przełącz kartę i wróć; potem „Reset na punkt startu”; potem uderz w pachołek. | W tle cisza, po powrocie dźwięk wraca; po resecie i po rozbiciu cisza. |
+| R-K5 | Suwak „Dźwięk” w panelu dolnym: 0, 100, odśwież stronę. | 0 – cisza; wartość zapamiętana; po odświeżeniu dźwięk dopiero po kliknięciu lub klawiszu. |
+| R-K6 | `__sim.scenariusz.uruchom('P5-7a')` (obszar 1). | Scenariusz startuje bez kombinacji. |
+
+### Rozruch i dźwięk (część 3b) – pilot USB RC-N1
+
+| Krok | Czynność | Oczekiwany wynik |
+|---|---|---|
+| R-P1 | Źródło „Pilot USB”, „Połącz”, obszar szkoleniowy, na ziemi. Kliknij raz w scenę (włącza dźwięk). | Pasek „Silniki wyłączone”, nad obrazem „Rozruch: oba drążki w dół i do środka, przytrzymaj”. |
+| R-P2 | Sam lewy drążek (gaz) w górę. | Dron nie startuje; kropka na podglądzie drążków w górze. |
+| R-P3 | Oba drążki w dół i do środka przez ok. 1 s; w innej próbie – w dół i na zewnątrz. | „Trzymaj drążki…” z rosnącym paskiem, potem zielone „Silniki włączone – gaz w górę”; śmigła i dźwięk (bieg jałowy). |
+| R-P4 | Puść drążki w trakcie przytrzymania (przed upływem 1 s). | Pasek postępu wraca do zera, silniki stoją. |
+| R-P5 | Po rozruchu puść drążki, gaz w górę, lot, lądowanie; po przyziemieniu od razu puść gaz. | Start gazem; lot bez różnic; po lądowaniu silniki pracują; ponowny start bez kombinacji. |
+| R-P6 | Na ziemi gaz do końca w dół przez ok. 1 s. | Silniki stają (płynnie), „Silniki wyłączone”; trzymanie dalej nie włącza ich z powrotem. |
+| R-P7 | Po rozruchu: (a) „Reset”, (b) zmiana źródła na klawiaturę i z powrotem, (c) „Rozłącz” albo odłączenie kabla na ziemi i ponowne połączenie, (d) rozbicie. | Za każdym razem silniki wyłączone i potrzebny nowy rozruch. |
+| R-P8 | Lot po rozruchu, „Reset”, w konsoli `copy(__sim.logJson(0))`, odtworzenie jak w kroku 14. | Skróty zgodne. |
+
+**Stan (31.12.2026):** test ręczny na pilocie USB zaliczony (Wojtek): gimbal w trybie „prędkość” płynny, sam gaz nie uruchamia silników, rozruch drążkami działa.
+
+**Znane ograniczenia 3b:** poza punktami wyżej sprawdzone tylko testami (bez osobnego potwierdzenia m.in. dźwięk, obraz śmigieł, pasek postępu, zatrzymanie silników); próg 60 %, czasy 1 s, brzmienie i obroty ILUSTRACYJNE; przycisk pada nie włącza dźwięku (wymóg przeglądarki – potrzebne kliknięcie albo klawisz); po odłączeniu pilota USB **w locie** symulator nadal widzi ostatnie położenie drążków (zachowanie sprzed tej zmiany).
+
 ## Znane ograniczenia
 
 - **Uwagi instruktora (P17 etap 3):** są tylko w dzienniku w pamięci karty – odświeżenie strony kasuje dzienniki razem z uwagami (do P13). Zamknięcie karty zapisuje je do dziennika, który ginie razem ze stroną.
@@ -656,7 +684,7 @@ Uruchomienie jak w części 1; obszar „Obszar szkoleniowy (pachołki)”.
 - **Tryb A** (ATTI): w P3 tylko nazwa i limity – bez dryfu i samoczynnego hamowania (P8). Limity A: „4T” – wartość S (**ILUSTRACYJNE**), „Mini4” – 12 / 5 / 5 m/s (**ILUSTRACYJNE**).
 - **„4T” w trybie N** i **pion w trybie T** – brak danych w instrukcji i na stronie spec. (**do uzupełnienia**): w symulatorze wartość S z informacją w HUD.
 - **Lądowanie bez zwalniania przy ziemi** (zgłoszenie z 22.11.2026): dron uderza w ziemię z pełną prędkością opadania („Mini4”, N: ok. 4,8 m/s) i staje w jednym kroku; brak twardego lądowania i rozbicia. Poprawa w P9 (przypadek bez zmian po P3).
-- Model nie ma stanu silników – „na ziemi” oznacza zatrzymane silniki (stan silników osobno – P9).
+- Model nie ma stanu silników – „na ziemi” oznacza zatrzymane silniki (stan silników osobno – P9). Od P12 części 3 stan silników dla pada i pilota USB jest w warstwie wejścia, poza modelem i dziennikiem.
 - **Dziennik format 4 (P17 etap 1, 05.12.2026):** dzienniki formatu 1, 2 i 3 (także stare pliki w `~/lot-p3.json`, `~/lot-p4.json`, `~/lot-p5.json`) nie odtwarzają się – nagraj lot ponownie. Wzorzec `test/fixtures/dziennik-chrome.json` – format 4, Z-6 z 05.12.2026 (dawny wzorzec formatu 3 – `test/fixtures/dziennik-format3.json`, tylko test odrzucenia). Aplikacja liczy sumę SHA-256 pliku obiektów przed pierwszą sesją (Web Crypto) – wymaga bezpiecznego kontekstu (localhost albo HTTPS), także w obszarze testowym (znane ograniczenie, decyzja Wojtka 05.12.2026). DJI RC Plus 2 nie ma identyfikatora kontrolera (brak obsługi).
 - **Dziennik lotu tylko w pamięci karty** (ostatnie 5 sesji z lotem, ILUSTRACYJNE) – ginie po odświeżeniu strony; dostęp tylko z konsoli (`__sim.logs`, `__sim.logJson(i)`). **Bez pobierania w interfejsie (P13) i bez odtwarzania w interfejsie (P14).**
 - **Kontrola determinizmu odtwarzania** – test, nie funkcja interfejsu; sprawdzona tylko dla dzienników z **Chrome** (Safari i Firefox mogą liczyć funkcje matematyczne inaczej).
@@ -666,7 +694,7 @@ Uruchomienie jak w części 1; obszar „Obszar szkoleniowy (pachołki)”.
 - **RC-N1 – przełącznik trybu lotu i przycisk RTH / pauzy nie są obsługiwane** (uwaga Wojtka z 24.11.2026; nie regresja – nigdy nie działały; zgodnie z planem P4: „tylko drążki i gimbal”). W repozytorium nie ma opisu bajtów ramki 06/01 poza pięcioma kanałami (RX, RY, LY, LX, CAM – [pilot-rcn1.md](wiedza/pilot-rcn1.md)) – czy ramka przekazuje pozycję przełącznika i stan przycisku, **do sprawdzenia zrzutem ramek** (`python3 tools/rcn1_probe.py --raw` przy zmianie przełącznika i naciskaniu przycisku). Odłożone razem z padem i RC Plus 2 (pkt 9 planu działania). Przełącznik – przez te same polecenia co klawisze **1 / 2 / 3** (4T: F / N / S, Mini4: A / N / S); RTH / pauza – logika dopiero w P11.
 - **Pad – dodatkowe akcje przycisków** (np. RTH / pauza): do ustalenia po podłączeniu pada (pkt 9 planu działania); RTH i pauza – po P11. Teraz: przełącznik 1 / 2 / 3, pozycja F (T / A), następna kamera.
 - **Pad:** bez mapowania nie steruje (stan docelowy – kreator w interfejsie jest od P4 etapu 2); **kreator nie sprawdzony na sprzęcie** (brak pada u właściciela – kroki P4-7…P4-12 odłożone do pkt 9 planu działania).
-- Brak RTH, pauzy, CSC, baterii, wiatru, czujników, komunikatów 4T.
+- Brak RTH, pauzy, CSC z klawiatury, baterii, wiatru, czujników, komunikatów 4T.
 - Teren: scena testowa 1×1 km bez georeferencji; dane obszaru 1 Przybysławice przygotowane (P5 etap 1, poza gitem); od P5 etapu 3A – scena obszaru 1, od etapu 4B – **lot w obszarze 1 z kolizjami** (lista „Obszar” albo `?obszar=przybyslawice`). Obraz przeszkód: słupy 2 m z pionowymi ścianami (próg 2 m – ILUSTRACYJNY; drzewa jako pełne bryły bez pni i prześwitów, cienkie obiekty – linie, maszty – mogą nie występować; stan danych 2023).
 - Dane obszaru 1 (P5 etap 1, 24.11.2026): styk NMPT – pierwszeństwo arkuszy 1 m (697 pikseli, różnica ok. 0,7–1,1 m); NMPT b-1-3 `-r max` – przeszkody poszerzone do ok. 0,25 m (strona bezpieczna); styk NMT w miejscu B – zmiana faktury na cieniowaniu przy skoku w granicach szumu (0,06–0,10 m); ortofotomapa – ciemny blok lasu na północ od prostej granicy zdjęć w arkuszu źródłowym b-1-2 – linia przy northing ok. 255744,5, easting ok. 565925–566125 (szer., dł.: 50.1652512, 19.9233305 – 50.1652289, 19.9261313; odczyt z podglądu źródła 0,5 m/px, ok. ±1 m); w kwadracie obszar ok. 135 × 120 m (narożniki: 50.1652287, 19.9233301; 50.1652136, 19.9252276; 50.1662975, 19.9252485; 50.1663126, 19.9233509; środek 50.1657631, 19.9242893) – cecha arkusza źródłowego.
 - Stałe czasowe, prędkość obrotu i progi startu/lądowania – **ilustracyjne**.
