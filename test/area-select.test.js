@@ -206,23 +206,27 @@ describe('identyfikator obszaru 1 w makiecie P2', () => {
   });
 });
 
-describe('położenie komunikatów i napisu źródła (CSS)', () => {
+describe('położenie komunikatów i napisu źródła (CSS, ekran lotu P12)', () => {
   const css = read('src/sim/sim.css');
-  it('komunikaty: 112 px od góry, wolna część ekranu do panelu (316 px) albo 16 px po zwinięciu', () => {
-    expect(css).toMatch(/#area-messages \{[^}]*top: 112px;[^}]*left: 16px;[^}]*right: 316px;/);
-    expect(css).toMatch(/body\.panel-collapsed #area-messages \{ right: 16px; \}/);
+  const html = read('index.html');
+  const screen = html.slice(html.indexOf('id="ekran"'), html.indexOf('<aside id="panel">'));
+  it('komunikaty i napisy leżą wewnątrz ekranu, a ekran to okno bez paneli – panele ich nie zasłaniają', () => {
+    for (const id of ['area-messages', 'area-loading', 'area-notice', 'area-error', 'scenario-label', 'area-source']) expect(screen, id).toContain(`id="${id}"`);
+    expect(css).toMatch(/#ekran \{[^}]*right: var\(--side\); bottom: var\(--dock\);/);
+    expect(css).toMatch(/body\.panel-collapsed \{ --side: 0px; \}/);
+    expect(css).toMatch(/body\.panel-closed \{ --side: 0px; --dock: 0px; \}/);
+    expect(css).toMatch(/#panel \{[^}]*width: var\(--side-w\);/);
+  });
+  it('komunikaty: poniżej paska stanu (6 u) i etykiety obiektywu (7 u), między kafelkami bocznymi (1 + 8 u)', () => {
+    expect(css).toMatch(/#area-messages \{[^}]*top: calc\(var\(--u\) \* 11\); left: calc\(var\(--u\) \* 10\); right: calc\(var\(--u\) \* 10\);/);
     expect(css).toMatch(/\.area-msg \{ max-width: min\(560px, 100%\)/);
-    expect(css).toMatch(/#panel \{[^}]*width: 300px;/); // 300 + 16 = 316
+    // ostrzeżenie o wysokości i brak danych trybu w tej samej kolumnie (bez nachodzenia)
+    expect(screen).toMatch(/id="area-messages">\s*<div class="hud-warn"[^>]*><\/div>\s*<div class="hud-note"/);
   });
-  it('komunikaty poniżej kursu i kompasu (.hud-top: 14 px) i ostrzeżenia o wysokości (.hud-warn: 60 px)', () => {
-    expect(css).toMatch(/\.hud-top \{[^}]*top: 14px;/);
-    expect(css).toMatch(/\.hud-warn \{[^}]*top: 60px;/);
-  });
-  it('napis źródła: u dołu, od lewej do panelu; panele HUD wyżej (46 px)', () => {
-    expect(css).toMatch(/#area-source \{[^}]*bottom: 8px;[^}]*max-width: calc\(100vw - 332px\)/);
-    expect(css).toMatch(/body\.panel-collapsed #area-source \{ max-width: calc\(100vw - 32px\); \}/);
-    expect(css).toMatch(/\.hud-left \{[^}]*bottom: 46px;/);
-    expect(css).toMatch(/\.hud-right \{[^}]*bottom: 46px;/);
+  it('napis źródła: u dołu (0,3 u), telemetria i okna wyżej (2,6 u)', () => {
+    expect(css).toMatch(/#area-source \{[^}]*bottom: calc\(var\(--u\) \* 0\.3\);/);
+    expect(css).toMatch(/\.hud \{ bottom: calc\(var\(--u\) \* 2\.6\);/);
+    expect(css).toMatch(/\.okno \{ bottom: calc\(var\(--u\) \* 2\.6\);/);
   });
 });
 

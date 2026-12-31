@@ -8,21 +8,70 @@
     <link rel="stylesheet" href="/src/sim/sim.css" />
   </head>
   <body>
-    <canvas id="view"></canvas>
-    <div id="hud"></div>
-    <!-- komunikaty obszaru: pod kursem i kompasem (112 px od góry), środek wolnej części ekranu (poza panelem) -->
-    <div id="area-messages">
-      <div id="area-loading" class="area-msg" role="status" hidden></div>
-      <div id="area-notice" class="area-msg" role="status" hidden></div>
-      <div id="area-error" class="area-msg" role="alert" hidden></div>
+    <!-- ekran lotu (P12, część 1; układ: docs/szkice/ekran-lotu-4t.html): obraz z kamery i telemetria -->
+    <div id="ekran" role="group" aria-label="Ekran lotu z telemetrią">
+      <canvas id="view"></canvas>
+
+      <div class="bar">
+        <span class="alert" data-k="state" role="status">—</span>
+        <span class="tryb" data-k="modeBar">—</span>
+        <span class="st">—<small>GNSS</small></span>
+        <span class="st">—<small>sygnał</small></span>
+        <span class="st">— %<small>bateria</small></span>
+        <span class="st"><span data-k="input">—</span><small>wejście</small></span>
+        <button id="btn-dock" aria-expanded="true" aria-controls="panel-dock panel">Zamknij panel ▾</button>
+      </div>
+
+      <div class="lens-tag" data-k="tag">—</div>
+      <div class="side left">
+        <b><strong data-k="exerciseTile">—</strong>ćwiczenie</b>
+        <b><strong data-k="modeTile">—</strong>tryb lotu</b>
+        <b><strong class="long" data-k="profile">—</strong>profil</b>
+      </div>
+      <div class="side right">
+        <b><strong data-k="zoom">1,0×</strong><span data-k="zoomLens">zoom</span></b>
+        <b><strong data-k="gimbal">0°</strong><span data-k="gimbalNote">gimbal</span></b>
+        <b><strong data-k="time">0:00</strong>czas lotu</b>
+        <b><strong class="long" data-k="camera">—</strong>kamera</b>
+      </div>
+      <div class="cel" data-k="reticle" hidden></div>
+
+      <div class="hud">
+        <div class="kol l">
+          <div>WS —<small>wiatr</small></div>
+          <div class="duze"><em>SPD</em> <span data-k="spd">0,0</span><small>prędkość pozioma, m/s</small></div>
+          <div>D <span data-k="dist">0,0</span><small>od punktu startu, m</small></div>
+        </div>
+        <div class="pas tilt"><u data-k="tilt">0°</u><i data-k="tiltBar"></i></div>
+        <div class="komp"><span data-k="hdg">000</span><svg viewBox="-60 -60 120 120" data-k="compass" aria-hidden="true"></svg></div>
+        <div class="pas vspeed"><i data-k="vsBar"></i></div>
+        <div class="kol">
+          <div><span data-k="vs">0,0</span> VS<small>prędkość pionowa, m/s</small></div>
+          <div class="duze"><span data-k="alt">0,0</span> <em>ALT</em><small>nad punktem startu, m</small></div>
+          <div>— AMSL<small>nad poziomem morza, m</small></div>
+        </div>
+      </div>
+
+      <!-- tylko w obszarze szkoleniowym: mapa placu (docelowo dla instruktora) i drugi widok sceny -->
+      <div class="okno" id="yard-map" hidden><canvas></canvas><span>Mapa placu</span></div>
+      <div class="okno" id="pilot-window" hidden><span id="pilot-window-label">Widok pilota z ziemi</span></div>
+
+      <!-- jedna kolumna komunikatów (nie nachodzą na siebie): wysokość, brak danych trybu, obszar, rozbicie -->
+      <div id="area-messages">
+        <div class="hud-warn" data-k="warn" role="alert" hidden></div>
+        <div class="hud-note" data-k="fallback" hidden></div>
+        <div id="area-loading" class="area-msg" role="status" hidden></div>
+        <div id="area-notice" class="area-msg" role="status" hidden></div>
+        <div id="area-error" class="area-msg" role="alert" hidden></div>
+      </div>
+      <!-- scenariusz lotu z konsoli (__sim.scenariusz): pod paskiem stanu, po lewej -->
+      <div id="scenario-label" role="status" hidden></div>
+      <!-- napis źródła danych obszaru: zawsze widoczny, u dołu obrazu pod telemetrią -->
+      <div id="area-source" role="note"></div>
     </div>
-    <!-- scenariusz lotu z konsoli (__sim.scenariusz): lewy górny róg – nie zasłania kursu, kompasu ani komunikatów -->
-    <div id="scenario-label" role="status" hidden></div>
-    <!-- napis źródła danych obszaru: zawsze widoczny, u dołu ekranu pod panelami HUD -->
-    <div id="area-source" role="note"></div>
 
     <aside id="panel">
-      <button id="panel-toggle" title="Zwiń / rozwiń panel">⟨</button>
+      <button id="panel-toggle" title="Zamknij panel boczny" aria-label="Zamknij panel boczny">⟩</button>
       <div class="panel-body">
         <h1>dron-sym <span class="muted">v1</span></h1>
 
@@ -54,11 +103,7 @@
           <h2>Obszar</h2>
           <select id="area" aria-label="Obszar"></select>
           <label class="check" id="cone-labels-wrap" hidden><input type="checkbox" id="cone-labels" checked /> Podpisy pachołków</label>
-        </section>
-
-        <section id="exercise-select-wrap" hidden>
-          <h2>Ćwiczenie</h2>
-          <select id="exercise" aria-label="Ćwiczenie"></select>
+          <label class="check" id="yard-map-wrap" hidden><input type="checkbox" id="yard-map-toggle" checked /> Mapa placu</label>
         </section>
 
         <section>
@@ -88,11 +133,6 @@
             <p class="muted small" id="fpos-note" hidden>Dostępne tylko w pozycji F przełącznika</p>
           </div>
           <p class="muted small">Przycisk pada dla przełącznika, pozycji F i kamery przypisuje kreator mapowania (źródło „Pad”).</p>
-        </section>
-
-        <section>
-          <h2>Kamera <span class="muted small">(C)</span></h2>
-          <button id="btn-camera" class="wide">—</button>
         </section>
 
         <section>
@@ -169,12 +209,23 @@
             <button id="btn-demo" class="wide" disabled>Pokaż przelot wzorcowy</button>
           </section>
         </div>
-
-        <section>
-          <button id="btn-reset" class="wide">Reset na punkt startu</button>
-        </section>
       </div>
     </aside>
+
+    <!-- panel dolny, chowany razem z bocznym (przycisk na pasku stanu albo klawisz M) -->
+    <div id="panel-dock">
+      <div class="stick"><div class="pad"><i data-k="stickL"></i></div>Lewy: gaz i obrót</div>
+      <div class="dock-mid">
+        <label id="exercise-select-wrap" hidden><span>Ćwiczenie</span> <select id="exercise" aria-label="Ćwiczenie"></select></label>
+        <div class="row">
+          <button id="btn-reset">Reset na punkt startu</button>
+          <button id="btn-camera" title="Następna kamera (C)">—</button>
+          <button id="btn-open-exercise">Ćwiczenie</button>
+          <button id="btn-open-settings">Ustawienia</button>
+        </div>
+      </div>
+      <div class="stick"><div class="pad"><i data-k="stickR"></i></div>Prawy: przód/tył i boki</div>
+    </div>
 
     <script type="module" src="/src/sim/app.js"></script>
   </body>

@@ -1,0 +1,129 @@
+// Ekran lotu (P12, część 1) – logika bez DOM: formatowanie liczb, kompas i kierunek do H, skala mapy placu, teksty
+// stanu, czas lotu z kroków symulacji, zamykanie panelu przy starcie. Poza SIM_PATHS – tylko obraz.
+
+/** Kreska przed liczbą ujemną: półpauza typograficzna (polecenie z 31.12.2026). */
+export const MINUS = '–';
+
+/** Liczba z jednym miejscem po przecinku, przecinek dziesiętny; bliska zeru – „0,0” (bez „–0,0”). */
+export function formatNumber(v) {
+  if (Math.abs(v) < 0.05) return '0,0';
+  return v.toFixed(1).replace('.', ',').replace('-', MINUS);
+}
+
+/** Kąt w pełnych stopniach, np. „–10°”. */
+export function formatDegrees(v) {
+  const r = Math.round(v) || 0; // Math.round(−0,4) = −0
+  return `${String(r).replace('-', MINUS)}°`;
+}
+
+/** Krotność z przecinkiem dziesiętnym, np. „2,0×”. */
+export const formatZoom = (f) => `${f.toFixed(1).replace('.', ',')}×`;
+
+/** Kurs trzycyfrowy, np. „007”; 359,6° → „000”. */
+export const formatHeading = (deg) => String(((Math.round(deg) % 360) + 360) % 360).padStart(3, '0');
+
+/** Czas lotu „m:ss” z liczby kroków symulacji (nie z zegara). */
+export function formatFlightTime(ticks, hz) {
+  const s = Math.floor(ticks / hz);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Czas lotu w krokach z dziennika: suma odcinków od `lot.start` do przyziemienia albo rozbicia (i trwający). */
+export class FlightTimer {
+  constructor() {
+    this._reset(null);
+  }
+
+  _reset(log) {
+    this.log = log;
+    this.next = 0; // pierwsze nieprzeczytane zdarzenie
+    this.start = null;
+    this.done = 0;
+  }
+
+  /** @returns {number} kroki w powietrzu od początku sesji; nowy dziennik (nowa sesja) – od zera */
+  ticks(log, tick) {
+    if (log !== this.log) this._reset(log);
+    for (; this.next < log.events.length; this.next++) {
+      const e = log.events[this.next];
+      if (e.type === 'lot.start') this.start = e.t;
+      else if ((e.type === 'lot.przyziemienie' || e.type === 'lot.rozbicie') && this.start !== null) {
+        this.done += e.t - this.start;
+        this.start = null;
+      }
+    }
+    return this.done + (this.start === null ? 0 : tick - this.start);
+  }
+}
+
+/** Największe wychylenie znacznika „H” od środka kompasu (jednostki SVG) i jednostki na metr – ILUSTRACYJNE. */
+export const HOME_MARKER = Object.freeze({ maxR: 26, perMeter: 1.1, hideBelowM: 1 });
+
+/**
+ * Znacznik punktu startu na kompasie. Środek kompasu = dron, góra = kierunek dziobu.
+ * @param {number} x, z – położenie drona względem punktu startu (x – wschód, z – południe) [m]
+ * @param {number} heading – kurs drona [°], 0 = północ
+ * @returns {{ visible: boolean, bearing: number, x: number, y: number }} bearing – kierunek do H względem dziobu
+ *   [0, 360); x, y – przesunięcie w SVG (y w dół)
+ */
+export function homeMarker(x, z, heading) {
+  const d = Math.sqrt(x * x + z * z);
+  const bearing = (((Math.atan2(-x, z) * 180) / Math.PI - heading) % 360 + 360) % 360;
+  const r = Math.min(HOME_MARKER.maxR, d * HOME_MARKER.perMeter);
+  const a = (bearing * Math.PI) / 180;
+  return { visible: d >= HOME_MARKER.hideBelowM, bearing, x: Math.sin(a) * r, y: -Math.cos(a) * r };
+}
+
+/** Położenie znacznika na pasku [% od góry]: środek 50 %, `perUnit` procent na jednostkę, przycięte do paska. */
+export const barTop = (value, perUnit) => Math.min(100, Math.max(0, 50 + value * perUnit));
+/** Pasek pochylenia drona: nos w górę (+) – znacznik niżej (jak w szkicu). ILUSTRACYJNE. */
+export const TILT_BAR_PER_DEG = 1.8;
+/** Pasek prędkości pionowej: wznoszenie – znacznik wyżej. ILUSTRACYJNE. */
+export const VSPEED_BAR_PER_MS = -20;
+
+/** Wychylenie drążka (−1…1) → położenie kropki w podglądzie [%]; `up` – oś pionowa (w górę = mniejsze %). */
+export const stickPercent = (v, up = false) => 50 + (up ? -1 : 1) * Math.max(-1, Math.min(1, v || 0)) * 35;
+
+/**
+ * Skala i przesunięcie mapy placu: wszystkie punkty mieszczą się w płótnie w×h z marginesem, ta sama skala w obu
+ * osiach, północ u góry (z rośnie w dół).
+ * @returns {{ k: number, X: (x: number) => number, Z: (z: number) => number }}
+ */
+export function mapTransform(points, w, h, margin) {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const p of points) {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minZ = Math.min(minZ, p.z);
+    maxZ = Math.max(maxZ, p.z);
+  }
+  const k = Math.min(w / (maxX - minX + 2 * margin), h / (maxZ - minZ + 2 * margin));
+  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+  return { k, X: (x) => w / 2 + (x - cx) * k, Z: (z) => h / 2 + (z - cz) * k };
+}
+
+/**
+ * Komunikat stanu na pasku u góry (tłumaczenie robocze, komunikaty.md „P12 – ekran lotu”).
+ * @param {{ landed: boolean, crashed: boolean, exerciseNumber: number|null }} o
+ * @returns {{ text: string, kind: 'ziemia'|'lot'|'rozbicie' }}
+ */
+export function stateMessage({ landed, crashed, exerciseNumber }) {
+  const kind = crashed ? 'rozbicie' : landed ? 'ziemia' : 'lot';
+  const head = { ziemia: 'Na ziemi', lot: 'W locie', rozbicie: 'Rozbicie' }[kind];
+  return { kind, text: exerciseNumber === null ? head : `${head} – ćwiczenie ${exerciseNumber}` };
+}
+
+/** Polskie nazwy pól limitów prędkości (flightModel.resolveLimits). */
+export const FALLBACK_NAMES = Object.freeze({ horizontal: 'pozioma', ascent: 'wznoszenie', descent: 'opadanie' });
+
+/** „Brak danych trybu …” albo pusty tekst (tekst własny symulatora, komunikaty.md). */
+export function fallbackText(mode, fields) {
+  if (!fields.length) return '';
+  return `Brak danych trybu ${mode} (${fields.map((f) => FALLBACK_NAMES[f] ?? f).join(', ')}) – użyto wartości S (max)`;
+}
+
+/** Podpis kafelka zoomu: obiektyw albo „do uzupełnienia” (profil bez danych zoomu – „Mini4”). */
+export const zoomCaption = (enabled, lensName) => `zoom · ${enabled ? lensName : 'do uzupełnienia'}`;
+
+/** Panel zamyka się sam przy każdym starcie (przejście z ziemi do lotu); po lądowaniu zostaje zamknięty. */
+export const panelClosedAfter = (closed, wasLanded, landed) => closed || (wasLanded && !landed);

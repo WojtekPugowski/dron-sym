@@ -1,9 +1,10 @@
 // P4 etap 3: powiększenie kamery gimbala – ZoomController (src/sim/zoom.js), obiektyw i FOV (src/sim/optics.js),
-// zoom w sesji i odtwarzaniu (src/sim/session.js), klawisze Z / X, HUD.
+// zoom w sesji i odtwarzaniu (src/sim/session.js), klawisze Z / X, ekran lotu.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ZoomController } from '../src/sim/zoom.js';
 import { zoomOptics, LENS_LABELS } from '../src/sim/optics.js';
+import { formatZoom, zoomCaption } from '../src/sim/screenLogic.js';
 import { PROFILES } from '../src/profiles.js';
 import { DT, PHYS_HZ } from '../src/sim/flightModel.js';
 import { FlightSession, zoomFromLog, gimbalFromLog } from '../src/sim/session.js';
@@ -250,16 +251,12 @@ describe('wejście zoomu: klawisze Z / X i łączenie źródeł', () => {
   });
 });
 
-describe('HUD: „Powiększenie 2,0×”', () => {
-  it('etykieta po polsku, przecinek dziesiętny, bez „ZOOM”', () => {
-    const hud = readFileSync('src/sim/hud.js', 'utf8');
-    expect(hud).toContain('<span>Powiększenie</span>');
-    expect(hud).not.toMatch(/>ZOOM</);
-    expect(hud).toContain("f.toFixed(1).replace('.', ',')");
-    // ta sama formuła co formatZoom (hud.js importuje three.js – sprawdzenie bez importu)
-    const formatZoom = (f) => `${f.toFixed(1).replace('.', ',')}×`;
+describe('ekran lotu: powiększenie „2,0×” z obiektywem', () => {
+  it('przecinek dziesiętny, po polsku, bez „ZOOM”; „Mini4” – „do uzupełnienia”', () => {
     expect(formatZoom(2)).toBe('2,0×');
     expect(formatZoom(112)).toBe('112,0×');
-    expect(hud).toContain("'do uzupełnienia'");
+    expect(zoomCaption(true, LENS_LABELS.tele)).toBe('zoom · tele');
+    expect(zoomCaption(false, LENS_LABELS.szeroka)).toBe('zoom · do uzupełnienia');
+    for (const f of ['src/sim/hud.js', 'index.html']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/>ZOOM</);
   });
 });

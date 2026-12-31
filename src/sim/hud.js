@@ -1,65 +1,151 @@
-// HUD nad canvasem (własny układ, nie wzorowany na interfejsie DJI).
+// Ekran lotu (P12, część 1) – układ według szkicu docs/szkice/ekran-lotu-4t.html: pasek stanu, kafelki boczne,
+// telemetria z kompasem na dole i podgląd drążków w panelu dolnym. Znaczniki są w index.html (data-k); tu tylko
+// aktualizacja. Tekst i atrybuty zmieniane wyłącznie przy zmianie wartości.
 import { ALT_LIMIT } from './scene.js';
 import { PROFILES, modeDisplay } from '../profiles.js';
 import { LENS_LABELS } from './optics.js';
+import {
+  formatNumber, formatDegrees, formatZoom, formatHeading, formatFlightTime, homeMarker, barTop, TILT_BAR_PER_DEG,
+  VSPEED_BAR_PER_MS, stickPercent, stateMessage, fallbackText, zoomCaption,
+} from './screenLogic.js';
 
-/** Krotność z przecinkiem dziesiętnym, np. „2,0×”. */
-export const formatZoom = (f) => `${f.toFixed(1).replace('.', ',')}×`;
-
-const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const compass = (deg) => COMPASS[Math.round(deg / 45) % 8];
+/** Pierścień kompasu: podziałka co 10°, co 30° litery stron świata albo kurs / 10. */
+function compassSvg() {
+  let ring = '';
+  for (let i = 0; i < 36; i++) {
+    const major = i % 3 === 0;
+    ring += `<line y1="-50" y2="${major ? -43 : -46}" stroke="#fff" transform="rotate(${i * 10})"/>`;
+    if (!major) continue;
+    const letter = i % 9 === 0;
+    ring += `<text transform="rotate(${i * 10}) translate(0 -33)" text-anchor="middle" font-size="${letter ? 11 : 8}" font-weight="700" fill="#fff">${letter ? 'NESW'[i / 9] : i}</text>`;
+  }
+  return `<circle r="51" fill="#0b0d0ed9" stroke="#8b9490"/><g data-ring>${ring}</g><circle r="17" fill="none" stroke="#ffffff30"/>`
+    + '<g data-home><circle r="6" fill="#ffd84a"/><text y="3.2" text-anchor="middle" font-size="9" font-weight="700" fill="#1a1206">H</text></g>'
+    + '<path d="M0-10 7 8 0 4-7 8Z" fill="#fff"/><path d="M0-59V-50" stroke="#7ff08c" stroke-width="2.5"/>';
+}
 
 export class Hud {
+  /** @param {ParentNode} root – element z polami [data-k] (ekran i panel dolny) */
   constructor(root) {
-    this.root = root;
-    root.innerHTML = `
-      <div class="hud-warn" data-k="warn" hidden>WYSOKOŚĆ &gt; ${ALT_LIMIT} m NAD STARTEM</div>
-      <div class="hud-panel hud-left">
-        <div class="hud-row big"><span>ALT</span><b data-k="alt">0.0</b><i>m</i></div>
-        <div class="hud-row"><span>DIST</span><b data-k="dist">0</b><i>m</i></div>
-        <div class="hud-row"><span>H.SPD</span><b data-k="hs">0.0</b><i>m/s</i></div>
-        <div class="hud-row"><span>V.SPD</span><b data-k="vs">0.0</b><i>m/s</i></div>
-      </div>
-      <div class="hud-panel hud-top">
-        <div class="hud-heading"><b data-k="hdg">000°</b> <span data-k="hdgc">N</span></div>
-      </div>
-      <div class="hud-panel hud-right">
-        <div class="hud-row"><span>GIMBAL</span><b data-k="gim">0.0</b><i>°</i></div>
-        <div class="hud-row wide-label"><span>Powiększenie</span><b data-k="zoom">1,0×</b><i data-k="lens">—</i></div>
-        <div class="hud-row"><span>TRYB</span><b data-k="mode">N</b><i data-k="modeName">normalny</i></div>
-        <div class="hud-row"><span>PROFIL</span><b data-k="prof" class="small">—</b></div>
-        <div class="hud-row"><span>KAMERA</span><b data-k="cam" class="small">—</b></div>
-        <div class="hud-row"><span>STAN</span><b data-k="state" class="small">—</b></div>
-        <div class="hud-note" data-k="fallback" hidden></div>
-      </div>`;
     this.el = {};
     for (const n of root.querySelectorAll('[data-k]')) this.el[n.dataset.k] = n;
+    this.el.compass.innerHTML = compassSvg();
+    this.ring = this.el.compass.querySelector('[data-ring]');
+    this.home = this.el.compass.querySelector('[data-home]');
+    this.el.warn.textContent = `WYSOKOŚĆ > ${ALT_LIMIT} m NAD STARTEM`;
+    this.last = new Map();
   }
 
-  update({ telemetry: t, gimbalPitch, gimbalError, zoom, profileId, profileLabel, cameraLabel, inputLabel }) {
-    const e = this.el;
-    e.alt.textContent = t.altitude.toFixed(1);
-    e.dist.textContent = t.distance.toFixed(0);
-    e.hs.textContent = t.hSpeed.toFixed(1);
-    e.vs.textContent = (t.vSpeed >= 0 ? '+' : '') + t.vSpeed.toFixed(1);
-    e.hdg.textContent = `${String(Math.round(t.heading) % 360).padStart(3, '0')}°`;
-    e.hdgc.textContent = compass(t.heading);
-    e.gim.textContent = gimbalError ? '—' : gimbalPitch.toFixed(1);
-    // Powiększenie kamery gimbala (P4 etap 3): krotność i obiektyw; profil bez danych zoomu („Mini4”) – stałe 1×
-    e.zoom.textContent = formatZoom(zoom?.factor ?? 1);
-    e.lens.textContent = zoom?.enabled ? (LENS_LABELS[zoom.lensId] ?? '—') : 'do uzupełnienia';
-    const md = modeDisplay(PROFILES[profileId], t.mode);
-    e.mode.textContent = md.code;
-    e.modeName.textContent = md.name;
-    e.prof.textContent = profileLabel;
-    e.cam.textContent = cameraLabel;
-    e.state.textContent = `${t.landed ? 'na ziemi' : 'w locie'} · ${inputLabel}`;
-    const over = t.altitude > ALT_LIMIT;
-    e.warn.hidden = !over;
-    this.root.classList.toggle('over-limit', over);
-    if (t.fallback.length) {
-      e.fallback.hidden = false;
-      e.fallback.textContent = `Brak danych trybu ${t.mode} (${t.fallback.join(', ')}) – użyto wartości S (max)`;
-    } else e.fallback.hidden = true;
+  /** Czy wartość pod kluczem się zmieniła (i zapamiętuje ją). */
+  _changed(key, value) {
+    if (this.last.get(key) === value) return false;
+    this.last.set(key, value);
+    return true;
+  }
+
+  _text(key, text) {
+    if (this._changed(key, text)) this.el[key].textContent = text;
+  }
+
+  /** Liczba z dokładnością 0,1 – napis budowany tylko przy zmianie. */
+  _number(key, v, format = formatNumber) {
+    if (this._changed(key, Math.round(v * 10))) this.el[key].textContent = format(Math.round(v * 10) / 10);
+  }
+
+  /**
+   * @param {object} s – stan z app.js (jeden obiekt używany w każdej klatce): model, gimbalPitch, gimbalError,
+   *   zoomFactor, zoomEnabled, lensId, profileId, cameraLabel, cameraMode, inputLabel, exerciseNumber, flightTicks,
+   *   hz, sticks ({ roll, pitch, yaw, throttle })
+   */
+  update(s) {
+    const { model: m, sticks } = s;
+    const x = m.pos.x - m.home.x, z = m.pos.z - m.home.z;
+    const alt = m.pos.y - m.home.y;
+
+    this._number('spd', Math.sqrt(m.vel.x * m.vel.x + m.vel.z * m.vel.z));
+    this._number('dist', Math.sqrt(x * x + z * z));
+    this._number('vs', m.vel.y);
+    this._number('alt', alt);
+    if (this._changed('vsBar', Math.round(m.vel.y * 20))) this.el.vsBar.style.top = `${barTop(m.vel.y, VSPEED_BAR_PER_MS)}%`;
+    if (this._changed('tiltBar', Math.round(m.tilt.pitch * 10))) {
+      this.el.tiltBar.style.top = `${barTop(m.tilt.pitch, TILT_BAR_PER_DEG)}%`;
+    }
+    if (this._changed('tilt', Math.round(m.tilt.pitch) || 0)) this.el.tilt.textContent = formatDegrees(m.tilt.pitch);
+
+    const hdg = Math.round(m.heading * 10);
+    const turned = this._changed('hdgRing', hdg);
+    if (turned) {
+      this.ring.setAttribute('transform', `rotate(${-hdg / 10})`);
+      this._text('hdg', formatHeading(m.heading));
+    }
+    const movedX = this._changed('homeX', Math.round(x * 10));
+    const movedZ = this._changed('homeZ', Math.round(z * 10));
+    if (turned || movedX || movedZ) {
+      const h = homeMarker(x, z, m.heading);
+      this.home.setAttribute('transform', `translate(${h.x.toFixed(2)} ${h.y.toFixed(2)})`);
+      this.home.style.display = h.visible ? '' : 'none';
+    }
+
+    const crashed = m.crash !== null;
+    const landedChanged = this._changed('landed', m.landed);
+    const crashedChanged = this._changed('crashed', crashed);
+    const exerciseChanged = this._changed('exerciseNumber', s.exerciseNumber);
+    if (landedChanged || crashedChanged || exerciseChanged) {
+      const msg = stateMessage({ landed: m.landed, crashed, exerciseNumber: s.exerciseNumber });
+      this.el.state.textContent = msg.text;
+      this.el.state.dataset.kind = msg.kind;
+      this._text('exerciseTile', s.exerciseNumber === null ? '—' : `Ćw. ${s.exerciseNumber}`);
+    }
+    const modeChanged = this._changed('mode', m.mode);
+    const profileChanged = this._changed('profileId', s.profileId);
+    if (modeChanged || profileChanged) {
+      const md = modeDisplay(PROFILES[s.profileId], m.mode);
+      this.el.modeBar.textContent = `Tryb ${md.code} – ${md.name}`;
+      this.el.modeTile.textContent = md.code;
+      this.el.profile.textContent = PROFILES[s.profileId].label;
+    }
+    const fallbackChanged = this._changed('fallback', m.limits.fallback);
+    if (fallbackChanged || modeChanged) {
+      const text = fallbackText(m.mode, m.limits.fallback);
+      this.el.fallback.textContent = text;
+      this.el.fallback.hidden = !text;
+    }
+    if (this._changed('over', alt > ALT_LIMIT)) {
+      const over = alt > ALT_LIMIT;
+      this.el.warn.hidden = !over;
+      this.el.alt.classList.toggle('over', over);
+    }
+
+    // Powiększenie kamery gimbala: krotność i obiektyw; profil bez danych zoomu („Mini4”) – stałe 1×
+    const zoomChanged = this._changed('zoomKey', Math.round(s.zoomFactor * 10));
+    const lensChanged = this._changed('lensId', s.lensId);
+    if (zoomChanged || lensChanged || profileChanged) {
+      const lens = LENS_LABELS[s.lensId] ?? '—';
+      const factor = formatZoom(s.zoomFactor);
+      this.el.zoom.textContent = factor;
+      this.el.zoomLens.textContent = zoomCaption(s.zoomEnabled, lens);
+      this.el.tag.textContent = `${lens.toUpperCase()} ${factor}`;
+    }
+    const gimbalKey = s.gimbalError ? 'błąd' : Math.round(s.gimbalPitch);
+    if (this._changed('gimbalKey', gimbalKey)) {
+      this.el.gimbal.textContent = s.gimbalError ? '—' : formatDegrees(s.gimbalPitch);
+      this.el.gimbalNote.textContent = s.gimbalError ? 'gimbal – błąd' : 'gimbal';
+    }
+    if (this._changed('second', Math.floor(s.flightTicks / s.hz))) this.el.time.textContent = formatFlightTime(s.flightTicks, s.hz);
+    this._text('camera', s.cameraLabel);
+    if (this._changed('cameraMode', s.cameraMode)) this.el.reticle.hidden = s.cameraMode !== 'fpv';
+    this._text('input', s.inputLabel);
+
+    this._stick('stickL', sticks.yaw, sticks.throttle);
+    this._stick('stickR', sticks.roll, sticks.pitch);
+  }
+
+  _stick(key, h, v) {
+    const left = stickPercent(h), top = stickPercent(v, true);
+    const moved = this._changed(`${key}x`, Math.round(left));
+    if (this._changed(`${key}y`, Math.round(top)) || moved) {
+      this.el[key].style.left = `${left}%`;
+      this.el[key].style.top = `${top}%`;
+    }
   }
 }

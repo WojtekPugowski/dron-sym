@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szkic ekranu lotu 4T</title>
+<meta name="claude:search" content="Działający szkic ekranu lotu symulatora drona po polsku: widok kamery na plac z pachołkami, kompas, prędkości, wysokość, pasek stanu. Panel z drążkami i menu można zamknąć. Pozwala uruchomić silniki drążkami, polecieć myszą lub klawiaturą i posłuchać dźwięku silników. Ciemny ekran kontrolera drona, makieta telemetrii.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#1c2023;color:#eef1ee;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:22px;line-height:1.2;margin:0 0 12px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:8px 16px;border:1px solid #59625f;border-radius:6px;background:#2c3235;color:#fff;cursor:pointer}
+button.main{background:#7ff08c;color:#0b1a0e;border-color:#7ff08c}
+:focus-visible{outline:3px solid #ffc94a;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Szkic ekranu lotu – profil 4T, obszar z pachołkami</h1>
+<style>
+.wrap{overflow-x:auto}
+#ekran{position:relative;aspect-ratio:16/10;width:min(100%,calc((100vh - 250px)*1.6));min-width:640px;margin:auto;container-type:inline-size;overflow:hidden;background:#000;font-family:"Roboto Condensed",sans-serif;font-variant-numeric:tabular-nums;user-select:none}
+#ekran canvas{position:absolute;display:block}
+#kam{left:0;top:6.4cqw;width:100%;height:calc(100% - 6.4cqw)}
+.bar{position:absolute;inset:0 0 auto;height:6cqw;display:flex;align-items:center;gap:1.8cqw;padding:0 2cqw;font-size:1.75cqw;font-weight:700}
+.bar .alert{width:29cqw;padding:.55cqw 1cqw;border-radius:.3cqw;background:#d98324;color:#160d02;white-space:nowrap}
+.bar .alert.ok{background:#1f7a3a;color:#fff}
+.bar .tryb{flex:1;text-align:center;font-size:2cqw}
+.bar .st{text-align:center;line-height:1.1}.bar small,.hud small{display:block;font-size:1.25cqw;font-weight:500;color:#c5ccc8}
+.line{position:absolute;top:6cqw;left:0;width:100%;height:.4cqw;background:#3a4340}
+.line i{display:block;height:100%;width:0;background:#7ff08c}
+.tag{position:absolute;top:8cqw;left:50%;translate:-50%;border:1px solid #7ff08c;color:#7ff08c;background:#0007;padding:.2cqw .9cqw;font-size:1.5cqw;font-weight:700}
+.side{position:absolute;top:9cqw;display:grid;gap:.7cqw}
+.side b{width:7.4cqw;padding:.7cqw 0;text-align:center;background:#000a;border-radius:.5cqw;font-size:1.3cqw;font-weight:500;line-height:1.15}
+.side b strong{display:block;font-size:1.9cqw}
+.cel{position:absolute;left:50%;top:45%;width:10cqw;height:6cqw;translate:-50% -50%;opacity:.8;background:linear-gradient(#7ff08c,#7ff08c) 0 0/1.6cqw 2px,linear-gradient(#7ff08c,#7ff08c) 0 0/2px 1.6cqw,linear-gradient(#7ff08c,#7ff08c) 100% 0/1.6cqw 2px,linear-gradient(#7ff08c,#7ff08c) 100% 0/2px 1.6cqw,linear-gradient(#7ff08c,#7ff08c) 0 100%/1.6cqw 2px,linear-gradient(#7ff08c,#7ff08c) 0 100%/2px 1.6cqw,linear-gradient(#7ff08c,#7ff08c) 100% 100%/1.6cqw 2px,linear-gradient(#7ff08c,#7ff08c) 100% 100%/2px 1.6cqw;background-repeat:no-repeat}
+.okno{position:absolute;bottom:1.2cqw;width:19cqw;height:12.4cqw;border-radius:.6cqw;overflow:hidden;background:#23302a}
+.okno canvas{inset:0;width:100%;height:100%}
+.okno span{position:absolute;left:.6cqw;top:.3cqw;font-size:1.25cqw;text-shadow:0 0 3px #000}
+.hud{position:absolute;bottom:1cqw;left:50%;translate:-50%;width:56cqw;display:grid;grid-template-columns:1fr 1.6cqw 15.5cqw 1.6cqw 1fr;gap:1cqw;align-items:center;padding:.8cqw 1cqw;background:radial-gradient(closest-side,#000b,#0008 55%,#0000);text-shadow:0 0 .4cqw #000}
+.kol{display:grid;gap:.5cqw;font-weight:700;font-size:1.8cqw;line-height:1.05}
+.kol.l{text-align:right}
+.kol .duze{color:#7ff08c;font-size:4.2cqw;line-height:.95;white-space:nowrap}
+.kol .duze em{font-style:normal;font-size:1.7cqw}
+.pas{position:relative;height:11cqw;background:#ffffff38;width:.9cqw;justify-self:center}
+.pas::after{content:"";position:absolute;left:-.3cqw;right:-.3cqw;top:50%;height:2px;background:#fff}
+.pas i{position:absolute;left:-.4cqw;width:1.7cqw;height:.7cqw;margin-top:-.35cqw;top:50%;background:#58c7ff}
+.pas u{position:absolute;bottom:101%;left:50%;translate:-50%;color:#ffd84a;text-decoration:none;font-size:1.5cqw;font-weight:700}
+.komp{text-align:center;color:#7ff08c;font-weight:700;font-size:2.1cqw;line-height:1}
+.komp svg{display:block;width:100%}
+.kom{position:absolute;top:24%;left:50%;translate:-50%;padding:.9cqw 1.8cqw;border-radius:.5cqw;background:#000c;font-size:2.2cqw;font-weight:700;text-align:center;transition:opacity .3s;opacity:0}
+.kom.on{opacity:1}
+#bpanel{font:700 max(13px,1.4cqw) "Roboto Condensed",sans-serif;min-height:0;height:4.4cqw;padding:0 1.2cqw;white-space:nowrap}
+.lot main{max-width:none;padding:0}.lot h1,.lot .ster{display:none}.lot{background:#000}
+.lot #ekran{width:min(100%,160vh)}
+</style>
+<div class="wrap"><div id="ekran" role="group" aria-label="Ekran lotu z telemetrią">
+  <canvas id="kam"></canvas>
+  <div class="bar"><span style="font-size:3cqw">‹</span><span class="alert" id="alert">Silniki wyłączone</span><span class="tryb" id="tryb">Tryb N – gotowość</span>
+    <span class="st">—<small>GNSS</small></span><span class="st">—<small>sygnał</small></span><span class="st">— %<small>bateria</small></span><button id="bpanel" aria-expanded="true" aria-controls="panel">Zamknij panel ▾</button></div>
+  <div class="line"><i id="post"></i></div>
+  <div class="tag">SZEROKI 1,0×</div>
+  <div class="side" style="left:1cqw"><b><strong>Ćw. 1</strong>ćwiczenie</b><b><strong>N</strong>tryb lotu</b><b><strong>4T</strong>profil</b></div>
+  <div class="side" style="right:1cqw"><b><strong>1,0×</strong>zoom</b><b><strong id="gim">−10°</strong>gimbal</b><b><strong id="czas">0:00</strong>czas lotu</b></div>
+  <div class="cel"></div>
+  <div class="kom" id="kom"></div>
+  <div class="okno" id="omapa" style="left:1.2cqw"><canvas id="mapa"></canvas><span>Mapa placu</span></div>
+  <div class="hud">
+    <div class="kol l"><div>WS —<small>wiatr</small></div><div class="duze"><em>SPD</em> <span id="spd">0,0</span><small>prędkość pozioma, m/s</small></div><div>D <span id="d">0,0</span><small>od punktu startu, m</small></div></div>
+    <div class="pas"><u id="poch">0°</u><i id="pochs"></i></div>
+    <div class="komp"><span id="kurs">000</span><svg viewBox="-60 -60 120 120" id="komp"></svg></div>
+    <div class="pas"><i id="vss" style="background:#7ff08c"></i></div>
+    <div class="kol"><div><span id="vs">0,0</span> VS<small>prędkość pionowa, m/s</small></div><div class="duze"><span id="alt">0,0</span> <em>ALT</em><small>nad punktem startu, m</small></div><div>— AMSL<small>nad poziomem morza, m</small></div></div>
+  </div>
+  <div class="okno" style="right:1.2cqw"><canvas id="ziem"></canvas><span>Widok pilota z ziemi</span></div>
+</div></div>
+
+<style>
+.ster{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;margin:18px 0}
+.dr{width:150px;text-align:center;font-size:14px}
+.pad{position:relative;width:150px;height:150px;border-radius:50%;background:#101314;border:2px solid #59625f;touch-action:none;cursor:grab;margin-bottom:6px;background-image:linear-gradient(#59625f,#59625f),linear-gradient(#59625f,#59625f);background-size:1px 70%,70% 1px;background-position:center;background-repeat:no-repeat}
+.pad i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#d7ddd9;box-shadow:0 3px 8px #000}
+.akc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.akc label{display:flex;gap:8px;align-items:center}
+.akc input{width:130px;height:44px;accent-color:#7ff08c}
+.akc p{flex-basis:100%;text-align:center;margin:0;font-size:15px;color:#c5ccc8}
+@media(max-width:700px){.ster{grid-template-columns:1fr 1fr;justify-items:center}.akc{grid-column:1/-1;order:3}}
+</style>
+<section class="ster" id="panel">
+  <div class="dr"><div class="pad" id="L"><i></i></div>Lewy: gaz i obrót</div>
+  <div class="akc">
+    <button class="main" id="bdemo">Pokaz: start, lot, lądowanie</button>
+    <button id="bcsc">Uruchom silniki drążkami</button>
+    <button id="breset">Reset</button>
+    <label for="glos">Dźwięk <input type="range" id="glos" min="0" max="100" value="60"></label>
+    <label for="cmapa"><input type="checkbox" id="cmapa" checked style="width:22px"> Mapa placu (włącza instruktor)</label>
+    <p>Klawiatura: W/S gaz, A/D obrót, strzałki – lot, M – panel. Drążki przeciągniesz myszą lub palcem.</p>
+    <p>Wartości lotu i brzmienie są umowne. „—” oznacza dane, których symulator jeszcze nie liczy.</p>
+  </div>
+  <div class="dr"><div class="pad" id="P"><i></i></div>Prawy: przód/tył i boki</div>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.PI/180,f1=v=>(Math.abs(v)<.05?0:v).toFixed(1).replace('.',',').replace('-','−');
+const K={K1:[-10,-5],K2:[-10,-25],K3:[10,-25],K4:[10,-5],K5:[0,-10],K6:[0,-20]};
+const HOLD=1,PROG=.6;
+let s,demo=null,keys={},st={L:[0,0],P:[0,0]},held={},au=null,komT=0;
+const nowy=()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,h:0,wh:0,tp:0,sil:false,rpm:0,wLocie:false,csc:0,neutral:true,czas:0});
+s=nowy();
+const kom=(t,sek=2.5)=>{$('kom').textContent=t;$('kom').classList.add('on');komT=sek};
+
+// ---- dźwięk: synteza w przeglądarce, bez plików
+function dzwiek(){
+  if(au){au.c.resume();return}
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  const c=new A(),out=c.createGain(),mix=c.createGain(),lp=c.createBiquadFilter();
+  out.gain.value=0;mix.gain.value=.16;lp.type='lowpass';lp.frequency.value=900;
+  const comp=c.createDynamicsCompressor();mix.connect(lp).connect(out).connect(comp).connect(c.destination);
+  // cztery wirniki lekko rozstrojone, każdy z tonem podstawowym i wyższym
+  const osc=[[1,'sawtooth',.5],[1.013,'sawtooth',.5],[.988,'sawtooth',.5],[1.024,'triangle',.7],[2.01,'triangle',.45],[4.03,'sine',.12]].map(([k,t,g])=>{const o=c.createOscillator(),n=c.createGain();o.type=t;n.gain.value=g;o.connect(n).connect(mix);o.start();return[o,k]});
+  const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const n=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();n.buffer=b;n.loop=true;bp.type='bandpass';bp.frequency.value=1400;bp.Q.value=.6;ng.gain.value=0;n.connect(bp).connect(ng).connect(out);n.start();
+  au={c,out,lp,osc,ng,bp};
+}
+function graj(moc){
+  if(!au)return;const t=au.c.currentTime,r=s.rpm,f=35+r*105+moc*45;
+  for(const[o,k]of au.osc)o.frequency.setTargetAtTime(f*k,t,.05);
+  au.lp.frequency.setTargetAtTime(400+r*900+moc*900,t,.06);
+  au.ng.gain.setTargetAtTime(r*r*(.05+moc*.09),t,.08);
+  au.out.gain.setTargetAtTime(Math.min(1,r*1.4)*($('glos').value/100)*(.65+moc*.35),t,.05);
+}
+
+// ---- drążki
+for(const id of['L','P']){const p=$(id),set=e=>{const b=p.getBoundingClientRect(),q=b.width/2;let x=(e.clientX-b.left-q)/(q*.75),y=-(e.clientY-b.top-q)/(q*.75);st[id]=[Math.max(-1,Math.min(1,x)),Math.max(-1,Math.min(1,y))]};
+  p.addEventListener('pointerdown',e=>{demo=null;dzwiek();p.setPointerCapture(e.pointerId);held[id]=1;set(e)});
+  p.addEventListener('pointermove',e=>held[id]&&set(e));
+  for(const n of['pointerup','pointercancel'])p.addEventListener(n,()=>{held[id]=0;st[id]=[0,0]})}
+const ST=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+addEventListener('keydown',e=>{if(!ST.includes(e.code)||e.target.id==='glos')return;e.preventDefault();demo=null;keys[e.code]=1;dzwiek()});
+addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>keys={});
+const CSC=[1,-1,-1,-1];// [obrót, gaz, bok, przód]
+$('bcsc').onclick=()=>{dzwiek();if(!s.sil)demo={t:0,p:[[1.25,CSC],[.2,[0,0,0,0]]]}};
+$('bdemo').onclick=()=>{dzwiek();s=nowy();demo={t:0,p:[[.4,[0,0,0,0]],[1.3,CSC],[1.4,[0,0,0,0]],[1.5,[0,.8,0,0]],[.7,[0,0,0,0]],[2.4,[0,0,-.75,.35]],[1,[0,0,0,0]],[3,[0,0,0,.75]],[.8,[0,0,0,0]],[1.8,[.55,0,0,0]],[2.6,[0,0,0,.8]],[.8,[0,0,0,0]],[1.7,[0,.6,0,0]],[1,[0,0,0,0]],[4.5,[0,-.8,0,0]],[.3,[0,0,0,0]]]}};
+$('breset').onclick=()=>{demo=null;s=nowy()};
+
+const panel=()=>{const z=document.body.classList.toggle('lot'),b=$('bpanel');b.textContent=z?'Otwórz panel ▴':'Zamknij panel ▾';b.setAttribute('aria-expanded',!z);b.blur();scrollTo(0,0)};
+$('bpanel').onclick=panel;addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)panel()});
+$('cmapa').onchange=e=>$('omapa').hidden=!e.target.checked;
+function krok(dt){
+  let a=[st.L[0],st.L[1],st.P[0],st.P[1]],kl=false;
+  const k=n=>keys[n]?1:0,kb=[k('KeyD')-k('KeyA'),k('KeyW')-k('KeyS'),k('ArrowRight')-k('ArrowLeft'),k('ArrowUp')-k('ArrowDown')];
+  if(kb.some(v=>v)){a=kb;kl=true}
+  if(demo){demo.t+=dt;let t=demo.t,i=0;while(i<demo.p.length&&t>demo.p[i][0])t-=demo.p[i++][0];if(i<demo.p.length)a=demo.p[i][1];else demo=null}
+  const[y,g,r,p]=a,H=Math.hypot;
+  $('L').firstChild.style.transform=`translate(${y*46}px,${-g*46}px)`;$('P').firstChild.style.transform=`translate(${r*46}px,${-p*46}px)`;
+  if(Math.abs(g)<.2)s.neutral=true;
+  const dol=g<-PROG&&p<-PROG,poza=dol&&((y>PROG&&r<-PROG)||(y<-PROG&&r>PROG));
+  if(!s.sil){s.csc=poza?s.csc+dt:0;
+    if(s.csc>=HOLD||(kl&&g>.5)){s.sil=true;s.neutral=false;s.csc=0;s.wLocie=false;kom('Silniki włączone')}}
+  else if(s.y<=0&&g<-.5&&s.neutral&&!s.wLocie){s.sil=false;s.czas=0;kom('Silniki wyłączone')}
+  $('post').style.width=Math.min(100,s.csc/HOLD*100)+'%';
+  s.rpm+=((s.sil?1:0)-s.rpm)*(1-Math.exp(-dt/(s.sil?.45:.6)));if(!s.sil&&s.rpm<.004)s.rpm=0;
+  if(s.sil&&s.rpm>.85&&s.y<=0&&g>.5)s.wLocie=true;
+  const lot=s.wLocie,q=t=>1-Math.exp(-dt/t);let af=0;
+  if(lot){s.czas+=dt;s.wh+=(y*70-s.wh)*q(.2);s.h=(s.h+s.wh*dt+360)%360;const c=Math.cos(s.h*R),n=Math.sin(s.h*R),F=p*5,B=r*5,q5=q(.55);
+    const tx=F*n+B*c,tz=-F*c+B*n,ox=s.vx,oz=s.vz;s.vx+=(tx-s.vx)*q5;s.vz+=(tz-s.vz)*q5;s.vy+=(g*(g>0?2:1.5)-s.vy)*q(.35);
+    af=((s.vx-ox)*n-(s.vz-oz)*c)/dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;
+    if(s.y<=0){s.y=0;s.vx=s.vy=s.vz=s.wh=0;if(g<-.5){s.wLocie=false;s.neutral=true}else s.y=0}}
+  s.tp+=((lot?Math.max(-25,Math.min(25,-Math.atan2(af,9.81)/R)):0)-s.tp)*q(.15);
+  graj(lot?Math.min(1,Math.max(0,.35+g*.45)+H(s.vx,s.vz)*.05):0);
+}
+
+// ---- obraz
+function plotno(c){const b=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(b.width*d),h=Math.round(b.height*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}return[c.getContext('2d'),w,h]}
+function scena(id,cx,cy,cz,kurs,poch,fov,dron){
+  const[g,W,H]=plotno($(id)),foc=W/2/Math.tan(fov/2*R),sh=Math.sin(kurs*R),ch=Math.cos(kurs*R),sp=Math.sin(poch*R),cp=Math.cos(poch*R);
+  const T=(x,y,z)=>{const dx=x-cx,dy=y-cy,dz=z-cz,f=dx*sh-dz*ch,r=dx*ch+dz*sh;return[r,dy*cp-f*sp,f*cp+dy*sp]};
+  const E=([r,u,f])=>[W/2+r/f*foc,H/2-u/f*foc],N=.15;
+  const wiel=(pts,kol)=>{const t=pts.map(p=>T(...p)),o=[];t.forEach((a,i)=>{const b=t[(i+1)%t.length];if(a[2]>N)o.push(a);if((a[2]>N)!==(b[2]>N)){const k=(N-a[2])/(b[2]-a[2]);o.push(a.map((v,j)=>v+(b[j]-v)*k))}});if(o.length<3)return;g.beginPath();o.forEach((p,i)=>g[i?'lineTo':'moveTo'](...E(p)));g.closePath();g.fillStyle=kol;g.fill()};
+  const hy=H/2+Math.tan(poch*R)*foc;
+  let gr=g.createLinearGradient(0,hy-H*.7,0,hy);gr.addColorStop(0,'#6fa6cf');gr.addColorStop(1,'#d5e4e8');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  gr=g.createLinearGradient(0,hy,0,H);gr.addColorStop(0,'#7d9468');gr.addColorStop(1,'#4f6b3d');g.fillStyle=gr;g.fillRect(0,hy,W,H-hy+1);
+  for(let i=0;i<150;i++){const a=(i*2.4)*R,d=95+(i*37%30),x=Math.sin(a)*d,z=-15-Math.cos(a)*d,t=T(x,0,z);if(t[2]<5)continue;const[X,Y]=E(t),h=(7+(i*53%6))/t[2]*foc;g.fillStyle=i%3?'#3f5c3a':'#4c6a41';g.beginPath();g.ellipse(X,Y-h/2,h*.42,h/2,0,0,7);g.fill()}
+  for(let i=-5;i<=5;i++){const w=.05;wiel([[i*5-w,0,20],[i*5+w,0,20],[i*5+w,0,-40],[i*5-w,0,-40]],'#ffffff2e')}
+  for(let i=-8;i<=4;i++){const w=.05;wiel([[-25,0,i*5-w],[25,0,i*5-w],[25,0,i*5+w],[-25,0,i*5+w]],'#ffffff2e')}
+  const kolo=(r,k)=>wiel([...Array(20)].map((_,i)=>[r*Math.sin(i*18*R),.01,r*Math.cos(i*18*R)]),k);kolo(1,'#f2f2ec');kolo(.86,'#d4631c');
+  for(const[a,b,c,d]of[[-.42,-.5,-.24,.5],[.24,-.5,.42,.5],[-.3,-.09,.3,.09]])wiel([[a,.02,b],[c,.02,b],[c,.02,d],[a,.02,d]],'#fff');
+  const el=Object.entries(K).map(([n,[x,z]])=>({n,x,z,f:T(x,0,z)[2]}));if(dron)el.push({d:1,f:T(s.x,s.y,s.z)[2]});
+  el.sort((a,b)=>b.f-a.f).forEach(o=>{if(o.f<.4)return;
+    if(o.d){const[X,Y]=E(T(s.x,s.y+.12,s.z)),m=Math.max(foc/o.f*.45,9);g.fillStyle='#0004';const[a,b]=E(T(s.x,0,s.z));g.beginPath();g.ellipse(a,b,m*.7,m*.16,0,0,7);g.fill();
+      g.strokeStyle='#23282b';g.lineWidth=m*.13;g.beginPath();g.moveTo(X-m*.8,Y-m*.12);g.lineTo(X+m*.8,Y-m*.12);g.stroke();g.fillStyle='#d9dedb';g.fillRect(X-m*.3,Y-m*.25,m*.6,m*.36);
+      g.fillStyle=s.rpm>.3?'#23282b66':'#23282b';for(const q of[-.8,.8]){g.beginPath();g.ellipse(X+q*m,Y-m*.2,m*(s.rpm>.3?.48:.4),m*.05,0,0,7);g.fill()}return}
+    const v=(h,r)=>{const[a,b]=E(T(o.x,h,o.z)),q=r/o.f*foc;return[a,b,q]},cz=(h0,r0,h1,r1,k)=>{const a=v(h0,r0),b=v(h1,r1);g.fillStyle=k;g.beginPath();g.moveTo(a[0]-a[2],a[1]);g.lineTo(b[0]-b[2],b[1]);g.lineTo(b[0]+b[2],b[1]);g.lineTo(a[0]+a[2],a[1]);g.fill()};
+    cz(0,.17,.04,.17,'#a9430c');cz(.04,.13,.5,.03,'#f26a1b');cz(.17,.101,.26,.082,'#eef0ee');cz(.34,.065,.41,.05,'#eef0ee');
+    if(id==='kam'){const[a,b]=v(o.n==='K6'&&s.y<2?1.5:.62,0);g.font=`700 ${Math.round(W*.014)}px "Roboto Condensed",sans-serif`;g.textAlign='center';g.fillStyle='#000a';g.fillRect(a-W*.014,b-W*.016,W*.028,W*.02);g.fillStyle='#fff';g.fillText(o.n,a,b)}});
+}
+function mapa(){if($('omapa').hidden)return;const[g,W,H]=plotno($('mapa')),k=H/38,X=x=>W/2+x*k,Z=z=>H*.86+z*k;g.fillStyle='#33462f';g.fillRect(0,0,W,H);
+  g.strokeStyle='#ffffff55';g.lineWidth=1.5;g.strokeRect(X(-10),Z(-25),20*k,20*k);
+  for(const[x,z]of Object.values(K)){g.fillStyle='#ff7a26';g.beginPath();g.arc(X(x),Z(z),H*.027,0,7);g.fill()}
+  g.fillStyle='#ffd84a';g.font=`700 ${H*.12}px "Roboto Condensed"`;g.textAlign='center';g.textBaseline='middle';g.fillText('H',X(0),Z(0));
+  g.save();g.translate(X(s.x),Z(s.z));g.rotate(s.h*R);g.fillStyle='#fff';g.strokeStyle='#000';g.beginPath();const q=H*.06;g.moveTo(0,-q*1.2);g.lineTo(q*.8,q);g.lineTo(0,q*.5);g.lineTo(-q*.8,q);g.closePath();g.fill();g.stroke();g.restore()}
+const t0=[...Array(36)].map((_,i)=>`<line y1="-50" y2="${i%3?-46:-43}" stroke="#fff" transform="rotate(${i*10})"/>`+(i%3?'':`<text transform="rotate(${i*10}) translate(0 -33)" text-anchor="middle" font-size="${i%9?8:11}" font-weight="700" fill="#fff">${i%9?i:'NESW'[i/9]}</text>`)).join('');
+$('komp').innerHTML=`<circle r="51" fill="#0b0d0ed9" stroke="#8b9490"/><g id="ring">${t0}</g><circle r="17" fill="none" stroke="#ffffff30"/><g id="hz"><circle r="6" fill="#ffd84a"/><text y="3.2" text-anchor="middle" font-size="9" font-weight="700" fill="#1a1206">H</text></g><path d="M0-10 7 8 0 4-7 8Z" fill="#fff"/><path d="M0-59V-50" stroke="#7ff08c" stroke-width="2.5"/>`;
+function hud(){const v=Math.hypot(s.vx,s.vz),D=Math.hypot(s.x,s.z),lot=s.wLocie;
+  $('spd').textContent=f1(v);$('vs').textContent=f1(s.vy);$('alt').textContent=f1(s.y);$('d').textContent=f1(D);
+  $('kurs').textContent=String(Math.round(s.h)%360).padStart(3,'0');$('ring').setAttribute('transform',`rotate(${-s.h})`);
+  const b=Math.atan2(s.x,-s.z)/R+180-s.h,r=Math.min(26,D*1.1);$('hz').setAttribute('transform',`translate(${Math.sin(b*R)*r} ${-Math.cos(b*R)*r})`);$('hz').style.opacity=D<1?0:1;
+  $('poch').textContent=(Math.round(s.tp)||0).toString().replace('-','−')+'°';$('pochs').style.top=50+s.tp*1.8+'%';$('vss').style.top=50-s.vy*20+'%';
+  $('tryb').textContent='Tryb N – '+(lot?'lot':s.sil?'silniki pracują':'gotowość');
+  $('alert').textContent=s.csc?'Trzymaj drążki…':s.sil?(lot?'Lot – ćwiczenie 1':'Silniki włączone – gaz w górę'):'Silniki wyłączone';$('alert').classList.toggle('ok',s.sil);
+  $('czas').textContent=Math.floor(s.czas/60)+':'+String(Math.floor(s.czas%60)).padStart(2,'0')}
+let last=performance.now();
+function klatka(t){const dt=Math.min(.1,(t-last)/1000);last=t;for(let r=dt;r>0;r-=.01)krok(Math.min(r,.01));
+  if(komT>0&&(komT-=dt)<=0)$('kom').classList.remove('on');
+  scena('kam',s.x,s.y+.35,s.z,s.h,-10,78);const d=Math.max(4,Math.hypot(s.x,s.z-6));scena('ziem',0,1.7,6,Math.atan2(s.x,6-s.z)/R,Math.atan2(s.y-1.4,d)/R*.8,46,true);
+  mapa();hud();requestAnimationFrame(klatka)}
+requestAnimationFrame(klatka);
+}
+</script>
+</body>
+</html>

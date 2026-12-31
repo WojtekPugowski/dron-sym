@@ -1,3 +1,5 @@
+// P12 część 1 (31.12.2026): ekran lotu według szkicu (hud.js, screenLogic.js), panel dolny chowany (M) i zamykany przy
+// starcie, mapa placu (yardMap.js) i małe okno z drugim widokiem sceny – oba tylko w obszarze szkoleniowym.
 // P17 etap 3: lista „Ćwiczenie” i zakładka ćwiczenia (src/training/, src/sim/exercisePanel.js); exerciseId, wariant i ocenaFn
 // przez opcje sesji (ExerciseSession), uwagi instruktora w meta.exercise.ocena.
 // P17 etap 4: miary oceny na żywo (ExerciseSession – opakowanie stepTick pętli, src/training/ocena.js), wynik w zakładce
@@ -38,13 +40,15 @@ import {
 } from './areaSelect.js';
 import { createTerrainConsole } from './terrainConsole.js';
 import { crashMessage } from './crashNotice.js';
-import { CameraRig, configureCameras, CAMERA_MODES, CAMERA_LABELS } from './cameras.js';
+import { CameraRig, configureCameras, CAMERA_LABELS } from './cameras.js';
 import { Hud } from './hud.js';
+import { YardMap } from './yardMap.js';
+import { FlightTimer, panelClosedAfter } from './screenLogic.js';
 import { FixedStepClock } from './core/clock.js';
 import { PHYS_HZ, MAX_FRAME_DT } from './flightModel.js';
 import { ScenarioRun } from '../scenarios/autopilot.js';
 import { findScenario, scenarioList } from '../scenarios/p5.js';
-import { TRAINING_AREA_ID, exerciseOptions, resolveExercise, cwiczeniaSha256 } from '../training/cwiczenia.js';
+import { TRAINING_AREA_ID, exerciseById, exerciseOptions, resolveExercise, cwiczeniaSha256 } from '../training/cwiczenia.js';
 import { ExerciseSession } from '../training/sesja.js';
 import { renderExercisePanel, renderExerciseResult, renderGrades } from './exercisePanel.js';
 
@@ -120,6 +124,8 @@ let areaId = TEST_AREA_ID; // ustawiany niżej, po wyborze i załadowaniu obszar
 /** Trwający scenariusz lotu (__sim.scenariusz): { scn, run, resolve, clock } albo null. */
 let scenario = null;
 let scenarioStarting = false; // nowa sesja na start scenariusza – bez przerywania go
+let exerciseNumber = null; // numer ćwiczenia bieżącej sesji (pasek stanu i kafelek)
+let wasLanded = true; // stan z poprzedniej klatki – start zamyka panel
 /**
  * Nowa sesja; poprzednia (jeśli trwa) zamykana z przyczyną `przyczyna` (END_REASONS: 'reset' – przycisk,
  * 'zmiana-ustawien' – profil, kategoria, obszar). Format 3: rodzaj kontrolera i sumy SHA-256 siatek obszaru w nagłówku;
@@ -145,6 +151,8 @@ function startSession(przyczyna = 'reset') {
     { savedAt: nowIso(), przyczyna },
     currentExercise(),
   );
+  exerciseNumber = exerciseById(currentExercise().exerciseId)?.numer ?? null;
+  wasLanded = true; // nowa sesja – dron na ziemi
   world.resetLabelLift(); // nowa sesja (reset, zmiana ustawień) – napis K6 od razu wyżej
   renderExercise();
 }
@@ -161,6 +169,7 @@ function renderTabs() {
     $(`tab-btn-${t}`).classList.toggle('on', t === tab);
     $(`tab-btn-${t}`).setAttribute('aria-selected', String(t === tab));
   }
+  $('btn-open-exercise').disabled = !has; // zakładka istnieje tylko przy wybranym ćwiczeniu
 }
 /** Stan listy, panelu i pola uwag po nowej sesji. */
 function renderExercise() {
@@ -278,18 +287,73 @@ function renderConeLabels() {
   world.setConeLabels(on);
 }
 renderConeLabels();
-if (CAMERA_MODES.includes(settings.camera)) rig.mode = settings.camera;
+// pierwsze uruchomienie (brak zapisanego wyboru): „Gimbal (z drona)”
+rig.mode = rig.modes.includes(settings.camera) ? settings.camera : 'fpv';
 rig.setFov(PROFILES[profileId].fovDeg);
-const hud = new Hud($('hud'));
+const hud = new Hud(document.body);
+
+// ---------- mapa placu i małe okno z drugim widokiem (tylko obszar szkoleniowy) ----------
+const stage = $('ekran');
+const yardMap = new YardMap($('yard-map').querySelector('canvas'), OBJECT_FILES[TRAINING_AREA_ID].data);
+/** Prostokąt małego okna w układzie renderera (piksele CSS, od lewego dolnego rogu); liczony przy zmianie rozmiaru. */
+const inset = { shown: false, x: 0, y: 0, w: 0, h: 0 };
+const size = { w: 1, h: 1 };
 
 function resize() {
-  const w = innerWidth;
-  const h = innerHeight;
-  renderer.setSize(w, h, false);
-  rig.setAspect(w / h);
+  size.w = Math.max(1, stage.clientWidth);
+  size.h = Math.max(1, stage.clientHeight);
+  renderer.setSize(size.w, size.h, false);
+  rig.setAspect(size.w / size.h);
+  const el = $('pilot-window');
+  inset.shown = !el.hidden && el.offsetWidth > 0;
+  if (inset.shown) {
+    inset.x = el.offsetLeft;
+    inset.y = size.h - el.offsetTop - el.offsetHeight;
+    inset.w = el.offsetWidth;
+    inset.h = el.offsetHeight;
+    rig.setInsetAspect(inset.w / inset.h);
+  }
+  yardMap.resize();
 }
-addEventListener('resize', resize);
-resize();
+
+/** Mapa placu i małe okno: tylko w obszarze szkoleniowym; mapę można wyłączyć (domyślnie włączona). */
+function renderYard() {
+  const yard = areaId === TRAINING_AREA_ID;
+  const map = settings.yardMap !== false;
+  $('yard-map-wrap').hidden = !yard;
+  $('yard-map-toggle').checked = map;
+  $('yard-map').hidden = !yard || !map;
+  $('pilot-window').hidden = !yard;
+  resize();
+}
+renderYard();
+// także po zamknięciu i otwarciu panelu; rysowanie od razu – zmiana rozmiaru czyści płótno
+new ResizeObserver(() => {
+  resize();
+  renderViews();
+}).observe(stage);
+$('yard-map-toggle').addEventListener('change', (e) => {
+  settings.yardMap = e.target.checked;
+  save();
+  renderYard();
+  e.target.blur();
+});
+
+/** Obraz: kamera główna na całym ekranie i – w obszarze szkoleniowym – drugi render tej samej sceny w małym oknie. */
+function renderViews() {
+  renderer.render(world.scene, rig.active);
+  if (!inset.shown) return;
+  world.setConeLabels(false); // podpisy pachołków w małym oknie byłyby nieczytelnymi plamami
+  renderer.shadowMap.autoUpdate = false; // mapa cieni z pierwszego renderu
+  renderer.setScissorTest(true);
+  renderer.setViewport(inset.x, inset.y, inset.w, inset.h);
+  renderer.setScissor(inset.x, inset.y, inset.w, inset.h);
+  renderer.render(world.scene, rig.insetCamera());
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, size.w, size.h);
+  renderer.shadowMap.autoUpdate = true;
+  world.setConeLabels(settings.coneLabels !== false);
+}
 
 // ---------- UI: wejście ----------
 $('source').value = sourceName;
@@ -323,7 +387,7 @@ rc.addEventListener('state', renderInput);
 const HINTS = {
   rc: 'Układ drążków: Mode 2. Kalibracja i odwracanie osi: strona testu wejścia. Powiększenie: klawisze Z / X albo przyciski ekranowe.',
   keyboard:
-    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, Z/X – powiększenie (przybliż / oddal), 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A.',
+    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, Z/X – powiększenie (przybliż / oddal), 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A. M – panel.',
 };
 const hintText = () => (sourceName === 'gamepad' ? padHint(sources.gamepad.mapping, sources.gamepad.connected) : HINTS[sourceName]);
 
@@ -514,6 +578,7 @@ async function applyArea(requestedId) {
   $('area').value = areaId;
   configureRig();
   renderConeLabels();
+  renderYard();
   renderCamera(); // kamera obserwatora znika z obszaru testowego (jeśli była aktywna → pościgowa)
   startSession('zmiana-ustawien'); // zamyka poprzednią sesję, nowa sesja = reset na punkt startu
   rig.snap();
@@ -692,16 +757,41 @@ function reset() {
 }
 $('btn-reset').addEventListener('click', reset);
 
-$('panel-toggle').addEventListener('click', () => {
-  const c = document.body.classList.toggle('panel-collapsed');
-  $('panel-toggle').textContent = c ? '⟩' : '⟨';
-  settings.panelCollapsed = c;
-  save();
-});
-if (settings.panelCollapsed) {
-  document.body.classList.add('panel-collapsed');
-  $('panel-toggle').textContent = '⟩';
+// Panel dolny („dock”) chowany razem z bocznym; osobno zapamiętane: zamknięcie całości (dockClosed) i zwinięcie panelu
+// bocznego (panelCollapsed – przycisk ⟩ w panelu; otwierają go „Ćwiczenie” i „Ustawienia”).
+let dockClosed = false;
+function setDockClosed(closed) {
+  dockClosed = closed;
+  document.body.classList.toggle('panel-closed', closed);
+  $('btn-dock').textContent = closed ? 'Otwórz panel ▴' : 'Zamknij panel ▾';
+  $('btn-dock').setAttribute('aria-expanded', String(!closed));
+  if (closed && document.activeElement?.closest?.('#panel, #panel-dock')) document.activeElement.blur();
+  if (!!settings.dockClosed !== closed) {
+    settings.dockClosed = closed;
+    save();
+  }
 }
+const toggleDock = () => setDockClosed(!dockClosed);
+function setSideCollapsed(collapsed) {
+  document.body.classList.toggle('panel-collapsed', collapsed);
+  settings.panelCollapsed = collapsed;
+  save();
+}
+$('btn-dock').addEventListener('click', (e) => {
+  toggleDock();
+  e.currentTarget.blur();
+});
+$('panel-toggle').addEventListener('click', () => setSideCollapsed(true));
+for (const [id, tab] of [['btn-open-exercise', 'exercise'], ['btn-open-settings', 'settings']]) {
+  $(id).addEventListener('click', (e) => {
+    activeTab = tab;
+    renderTabs();
+    setSideCollapsed(false);
+    e.currentTarget.blur();
+  });
+}
+document.body.classList.toggle('panel-collapsed', !!settings.panelCollapsed);
+setDockClosed(!!settings.dockClosed);
 
 const isTyping = (el) =>
   !!el && ((el.tagName === 'INPUT' && el.type === 'number') || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
@@ -711,7 +801,7 @@ const isTyping = (el) =>
 addEventListener(
   'keydown',
   (e) => {
-    handleSimKey(e, { KeyC: nextCamera, KeyT: toggleFPosition, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }, isTyping(e.target));
+    handleSimKey(e, { KeyC: nextCamera, KeyM: toggleDock, KeyT: toggleFPosition, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }, isTyping(e.target));
   },
   { capture: true },
 );
@@ -830,6 +920,12 @@ let last = performance.now();
 let lastUi = 0;
 let shownMode = null;
 let shownCrash = null;
+const flightTimer = new FlightTimer();
+/** Stan dla ekranu lotu – jeden obiekt, uzupełniany w każdej klatce. */
+const screen = { hz: PHYS_HZ };
+let optics = null;
+let opticsFactor = NaN;
+let opticsProfile = '';
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.25);
   last = t;
@@ -871,22 +967,33 @@ function frame(t) {
 
   const scale = PROFILES[profileId].visualScale;
   world.updateDrone(m, scale, dt);
+  if (!dockClosed && panelClosedAfter(dockClosed, wasLanded, m.landed)) setDockClosed(true); // start zamyka panel
+  wasLanded = m.landed;
   const zoom = session.zoom;
-  const optics = zoomOptics(PROFILES[profileId].camera, zoom.factor);
+  if (zoom.factor !== opticsFactor || profileId !== opticsProfile) {
+    opticsFactor = zoom.factor;
+    opticsProfile = profileId;
+    optics = zoomOptics(PROFILES[profileId].camera, zoom.factor);
+  }
   rig.setFov(optics.fovDiagDeg); // tylko kamera „Gimbal (z drona)”
   rig.update(m, gimbal.pitch, scale, world.drone.cameraOffset, dt);
-  renderer.render(world.scene, rig.active);
+  renderViews();
 
-  hud.update({
-    telemetry: m.telemetry(),
-    gimbalPitch: gimbal.pitch,
-    gimbalError: gimbal.error,
-    zoom: { factor: zoom.factor, enabled: zoom.enabled, lensId: optics.lensId },
-    profileId,
-    profileLabel: PROFILES[profileId].label,
-    cameraLabel: CAMERA_LABELS[rig.mode],
-    inputLabel: SOURCE_LABELS[sourceName],
-  });
+  screen.model = m;
+  screen.gimbalPitch = gimbal.pitch;
+  screen.gimbalError = gimbal.error;
+  screen.zoomFactor = zoom.factor;
+  screen.zoomEnabled = zoom.enabled;
+  screen.lensId = optics.lensId;
+  screen.profileId = profileId;
+  screen.cameraLabel = CAMERA_LABELS[rig.mode];
+  screen.cameraMode = rig.mode;
+  screen.inputLabel = SOURCE_LABELS[sourceName];
+  screen.exerciseNumber = exerciseNumber;
+  screen.flightTicks = flightTimer.ticks(session.loop.log, session.loop.tick);
+  screen.sticks = deviceRaw;
+  hud.update(screen);
+  if (!$('yard-map').hidden) yardMap.draw(m.pos.x, m.pos.z, m.heading);
   if (t - lastUi > 500) {
     lastUi = t;
     if (exercises.ocena) renderResult();

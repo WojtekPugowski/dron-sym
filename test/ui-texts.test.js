@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PROFILES, modeDisplay } from '../src/profiles.js';
+import { fallbackText } from '../src/sim/screenLogic.js';
 
 const read = (f) => readFileSync(f, 'utf8');
 // Komentarze i identyfikatory są dozwolone (nazwy producenta tylko jako opis źródła) – sprawdzamy kod bez komentarzy.
@@ -13,11 +14,12 @@ const forbidden = /DJI|Matrice|Mavic|Mini ?4 ?Pro|Pilot ?2|RC ?Plus|RC-N1|Enterp
 const literals = (code) => [...code.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
 const files = { 'index.html': stripHtml(read('index.html')), 'src/sim/app.js': stripJs(read('src/sim/app.js')), 'src/sim/hud.js': stripJs(read('src/sim/hud.js')) };
+for (const f of ['src/sim/screenLogic.js', 'src/sim/yardMap.js']) files[f] = stripJs(read(f));
 for (const f of ['src/sim/exercisePanel.js', 'src/training/cwiczenia.js', 'src/training/sesja.js', 'src/training/schemat.js']) files[f] = stripJs(read(f));
 files['src/training/cwiczenia.json'] = read('src/training/cwiczenia.json');
 
 describe('teksty interfejsu symulatora (P3 etap 3)', () => {
-  it('brak nazw producenta w index.html, app.js i hud.js (kod i teksty bez komentarzy)', () => {
+  it('brak nazw producenta w index.html, app.js, hud.js i modułach ekranu lotu (kod i teksty bez komentarzy)', () => {
     for (const [f, code] of Object.entries(files)) {
       // identyfikatory: nazwa profilu „mini4pro” to identyfikator, nie tekst interfejsu
       const text = f === 'index.html' || f.endsWith('.json') ? code : literals(code).filter((l) => l !== 'mini4pro').join('\n');
@@ -76,12 +78,18 @@ describe('teksty interfejsu symulatora (P3 etap 3)', () => {
     const hud = files['src/sim/hud.js'];
     for (const old of ['Cine', 'Normal', 'Sport']) expect(hud).not.toContain(old);
     // informacja o braku danych (wartość S) – bez zmian
-    expect(read('src/sim/hud.js')).toContain('Brak danych trybu ${t.mode} (${t.fallback.join(\', \')}) – użyto wartości S (max)');
+    expect(fallbackText('T', ['horizontal', 'ascent', 'descent'])).toBe('Brak danych trybu T (pozioma, wznoszenie, opadanie) – użyto wartości S (max)');
+    expect(fallbackText('N', [])).toBe('');
   });
 
-  it('pozostałe etykiety HUD bez zmian (P12): ALT, DIST, H.SPD, V.SPD', () => {
-    const hud = read('src/sim/hud.js');
-    for (const l of ['ALT', 'DIST', 'H.SPD', 'V.SPD']) expect(hud).toContain(`<span>${l}</span>`);
+  it('ekran lotu (P12): skróty WS, SPD, D, VS, ALT, AMSL z polskimi opisami; WS, AMSL, GNSS, sygnał i bateria „—”', () => {
+    const html = files['index.html'];
+    for (const t of ['WS —<small>wiatr</small>', '<em>SPD</em>', 'prędkość pozioma, m/s', '<div>D <span', 'od punktu startu, m',
+      ' VS<small>prędkość pionowa, m/s</small>', '<em>ALT</em><small>nad punktem startu, m</small>',
+      '— AMSL<small>nad poziomem morza, m</small>', '—<small>GNSS</small>', '—<small>sygnał</small>', '— %<small>bateria</small>']) {
+      expect(html, t).toContain(t);
+    }
+    for (const old of ['DIST', 'H.SPD', 'V.SPD']) expect(html + read('src/sim/hud.js')).not.toContain(old);
   });
 
   it('obejście z etapu 2 usunięte: kategoria tylko z wyboru użytkownika', () => {
@@ -194,7 +202,7 @@ describe('powiększenie (zoom) w interfejsie (P4 etap 3)', () => {
   it('FOV z powiększenia tylko dla kamery „Gimbal (z drona)”; HUD dostaje krotność i obiektyw', () => {
     const app = read('src/sim/app.js');
     expect(app).toContain('rig.setFov(optics.fovDiagDeg)');
-    expect(app).toContain('zoom: { factor: zoom.factor, enabled: zoom.enabled, lensId: optics.lensId }');
+    for (const t of ['screen.zoomFactor = zoom.factor', 'screen.zoomEnabled = zoom.enabled', 'screen.lensId = optics.lensId']) expect(app, t).toContain(t);
     const cams = read('src/sim/cameras.js');
     expect(cams).toMatch(/_applyFov\(\) \{\s*this\.fpv\.fov =/);
   });

@@ -583,6 +583,18 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 08.12.2026 | **Wylot z zawisu (start oceny toru) – wariant A.** Wylot następuje przy pierwszym z warunków: (a) prędkość ≥ 0,3 m/s (ta sama prędkość co przy zatrzymaniu) utrzymana nieprzerwanie co najmniej 1 s; (b) odległość pozioma od punktu startu większa niż 1 m (promień punktu). Start oceny (czas, miary, kurs odniesienia w ćw. 1) cofnięty do pierwszego kroku, od którego prędkość była nieprzerwanie ≥ 0,3 m/s; przy wylocie z (b) bez takiej serii – krok przekroczenia 1 m. Krótsze serie ≥ 0,3 m/s (korekty w zawisie) nic nie uruchamiają i nie zostawiają śladu w miarach. Warunki zawisu bez zmian (do 1 m w poziomie, wysokość ±1 m, prędkość < 0,3 m/s przez co najmniej 1 s). Zamyka otwartą kwestię z 08.12.2026 i „znany problem” wyżej. **Wersja miar 3.** Wartości (0,3 m/s, 1 s, 1 m) – **ILUSTRACYJNE**, jak reszta liczb oceny. | Wojtek |
 | 08.12.2026 | **Realizacja (Claude Code):** `src/training/ocena.js` – w fazie „zawis” obiekt oceny pamięta stan kroków trwającej serii prędkości ≥ progu (położenie, prędkość, kurs, ramka wejścia; najwyżej czas zatrzymania × 120 Hz kroków) i `prev` sprzed jej początku; seria przerwana – porzucona. Przy wylocie kroki serii (albo sam krok przekroczenia promienia) są liczone po kolei tym samym kodem co lot (`_lot`), więc czas i miary obejmują początek wylotu. Liczby z istniejących pól `cwiczenia.json`: `ocena.zatrzymanie.predkoscMs` i `ocena.zatrzymanie.czasS` (warunek a), `ocena.punkt.promienM` (warunek b) – **plik bez zmian** (suma `cwiczeniaSha256` ta sama). Ten sam kod na żywo (`obserwujKroki`) i z odtworzenia (`onStep`); bez zmian w SIM_PATHS, dzienniku i pliku pachołków (rewizja `6b8c16b`). `OCENA_WERSJA` 2 → 3; dzienniki wersji 2 – w Node ostrzeżenie zamiast porównania (mechanizm `test/replay-file.test.js` jak przy 1 → 2). Testy: `test/szkolenie-etap4.test.js` („wylot z zawisu”), `test/szkolenie-etap4-loty.test.js` (dawny `it.fails` – zwykły test). | Claude Code (do akceptacji) |
 
+## 31.12.2026 – P12 część 1: ekran lotu (decyzje Wojtka)
+
+| Data | Decyzja | Uwagi |
+|---|---|---|
+| 31.12.2026 | Ekran lotu według szkicu [../szkice/ekran-lotu-4t.html](../szkice/ekran-lotu-4t.html): pasek stanu, kafelki boczne, telemetria na dole pośrodku, mapa placu i widok pilota z ziemi w rogach. | **Zastępuje układ makiety P2** (makieta `/makieta-p2.html` zostaje jako zapis historyczny). Szkic to wzór układu, wielkości i kolorów – bez jego fizyki, sceny i dźwięku. |
+| 31.12.2026 | Panel dolny (drążki, lista „Ćwiczenie”, Reset, kamera, „Ćwiczenie”, „Ustawienia”) chowany przyciskiem i klawiszem M razem z bocznym; **zamyka się sam przy każdym starcie**, po lądowaniu zostaje zamknięty. Stan zapamiętywany. | |
+| 31.12.2026 | Mapa placu (tylko obszar szkoleniowy), bez toru zadanego; przełącznik „Mapa placu”, domyślnie włączona – **wyłącza instruktor**; docelowo tylko dla instruktora (panel instruktora, P13). | |
+| 31.12.2026 | Żółte stopnie przy lewym pasku = **pochylenie drona** (nie gimbala). | [telemetria-4t.md](telemetria-4t.md) |
+| 31.12.2026 | Do startu kursu praca tylko nad obszarem szkoleniowym. | Pozostałe obszary zostają w symulatorze bez zmian; mapa i małe okno – tylko w szkoleniowym. |
+| 31.12.2026 | Kamera przy pierwszym uruchomieniu (brak zapisanego wyboru): „Gimbal (z drona)”; zapisany wybór zostaje. | |
+| 31.12.2026 | Rozruch silników drążkami i dźwięk – osobne, następne zadanie. | |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

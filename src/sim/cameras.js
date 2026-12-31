@@ -49,6 +49,11 @@ export class CameraRig {
     this.pilot = new THREE.PerspectiveCamera(50, aspect, 0.1, 3000);
     this.pilot.position.copy(pilotPos);
     this.chase = new THREE.PerspectiveCamera(60, aspect, 0.1, 3000);
+    // małe okno (P12): osobne kamery o własnych proporcjach, kopie pozycji kamer „pilot” i „gimbal”
+    this.insetAspect = 1.5;
+    this.insetPilot = new THREE.PerspectiveCamera(50, this.insetAspect, 0.1, 3000);
+    this.insetGimbal = new THREE.PerspectiveCamera(60, this.insetAspect, 0.03, 3000);
+    this._want = new THREE.Vector3();
     this._chasePos = null;
     this._tmp = new THREE.Vector3();
     this._look = new THREE.Vector3();
@@ -56,6 +61,26 @@ export class CameraRig {
 
   get active() {
     return this[this.mode];
+  }
+
+  /**
+   * Kamera małego okna: widok pilota z ziemi, a gdy kamerą główną jest „Pilot (z ziemi)” – widok z gimbala.
+   * Wywoływane po `update` (kopiuje położenie i kierunek kamery źródłowej).
+   */
+  insetCamera() {
+    const [cam, from] = this.mode === 'pilot' ? [this.insetGimbal, this.fpv] : [this.insetPilot, this.pilot];
+    cam.position.copy(from.position);
+    cam.quaternion.copy(from.quaternion);
+    return cam;
+  }
+
+  setInsetAspect(aspect) {
+    this.insetAspect = aspect;
+    for (const c of [this.insetPilot, this.insetGimbal]) {
+      c.aspect = aspect;
+      c.updateProjectionMatrix();
+    }
+    this._applyFov();
   }
 
   next() {
@@ -124,7 +149,7 @@ export class CameraRig {
 
   /** Zasięg widzenia kamer [m] – obszar z danych: 4000 m (ILUSTRACYJNE, decyzja z 25.11.2026); domyślnie 3000 m. */
   setFar(far) {
-    for (const c of [this.fpv, this.pilot, this.chase, this.observer]) {
+    for (const c of [this.fpv, this.pilot, this.chase, this.observer, this.insetPilot, this.insetGimbal]) {
       if (!c) continue;
       c.far = far;
       c.updateProjectionMatrix();
@@ -144,6 +169,8 @@ export class CameraRig {
   _applyFov() {
     this.fpv.fov = verticalFovFromDiagonal(this.fovDiag, this.aspect);
     this.fpv.updateProjectionMatrix();
+    this.insetGimbal.fov = verticalFovFromDiagonal(this.fovDiag, this.insetAspect);
+    this.insetGimbal.updateProjectionMatrix();
   }
 
   snap() {
@@ -177,7 +204,7 @@ export class CameraRig {
     // (c) pościgowa: za dronem i nad nim, wygładzona
     const dist = 3.5 * scale + 1.5;
     const up = 1.2 * scale + 0.6;
-    const want = new THREE.Vector3(dronePos.x - fx * dist, Math.max(0.4, dronePos.y + up), dronePos.z - fz * dist);
+    const want = this._want.set(dronePos.x - fx * dist, Math.max(0.4, dronePos.y + up), dronePos.z - fz * dist);
     if (!this._chasePos) this._chasePos = want.clone();
     else this._chasePos.lerp(want, 1 - Math.exp(-dt / 0.25));
     this._chasePos.y = Math.max(0.3, this._chasePos.y);

@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 05.12.2026** (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 31.12.2026** (P12 część 1 – teksty ekranu lotu, robocze; sekcja „P12 – ekran lotu”). Poprzednio – 05.12.2026 (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -123,10 +123,10 @@ Własne komunikaty symulatora – **nie** są odwzorowaniem komunikatów produce
 
 | Treść w HUD | Status PL | Warunek wyzwolenia | Gdzie w kodzie |
 |---|---|---|---|
-| „WYSOKOŚĆ > 120 m NAD STARTEM” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wysokość nad punktem startu > 120 m | `src/sim/hud.js`, stała `ALT_LIMIT` w `src/sim/scene.js` |
-| „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb (T, A, N) nie ma danych w profilu (`null`) | `src/sim/hud.js` |
+| „WYSOKOŚĆ > 120 m NAD STARTEM” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wysokość nad punktem startu > 120 m (na ekranie lotu pod etykietą obiektywu; ALT w kolorze ostrzeżenia) | `src/sim/hud.js`, stała `ALT_LIMIT` w `src/sim/scene.js` |
+| „Brak danych trybu … – użyto wartości S (max)” | tekst własny symulatora (wersja 1.0.0), do zatwierdzenia przez Wojtka | wybrany tryb (T, A, N) nie ma danych w profilu (`null`); od 31.12.2026 polskie nazwy pól w nawiasie | `src/sim/screenLogic.js` (`fallbackText`) |
 | „[do uzupełnienia]” (zamiast treści komunikatu) | **nieużywane (zmiana decyzji 23.11.2026)** – stała `MSG_F_POSITION_REJECTED` i element HUD usunięte z kodu | dawniej: próba zmiany pozycji F (T / A) w locie | – |
-| etykiety trybu: „F·A – ATTI”, „F·T – niska prędkość”, „N – normalny”, „S – sportowy”, „A – ATTI” („Mini4”) | nazwy własne symulatora (nie komunikaty drona), do zatwierdzenia przez Wojtka | zawsze – pole „TRYB” w HUD | `src/profiles.js` (`modeDisplay`), `src/sim/hud.js` |
+| etykiety trybu: „F·A – ATTI”, „F·T – niska prędkość”, „N – normalny”, „S – sportowy”, „A – ATTI” („Mini4”) | nazwy własne symulatora (nie komunikaty drona), do zatwierdzenia przez Wojtka | zawsze – pasek stanu i kafelek „tryb lotu” | `src/profiles.js` (`modeDisplay`), `src/sim/hud.js` |
 | „Dostępne tylko w pozycji F przełącznika” | podpis w interfejsie symulatora (nie komunikat drona), treść podana przez Wojtka 23.11.2026 | przełącznik w N lub S – pod przyciskami „T – niska prędkość” / „A – ATTI” (profil „4T”) | `index.html` (`fpos-note`) |
 
 Podstawa prawna wartości 120 m – [przepisy.md](przepisy.md), sekcja „Kategoria otwarta – limit 120 m” (do potwierdzenia w EUR-Lex). Uwaga: przepis mówi o odległości od najbliższego punktu powierzchni Ziemi, a tekst HUD – o wysokości nad startem.
@@ -148,6 +148,28 @@ Komunikaty bez odpowiednika producenta (**własne symulatora**). Kolumna „Oryg
 | brak – własny symulatora (bez odpowiednika EN producenta) | „… – w przygotowaniu” (dopisek do nazwy obszaru na liście „Obszar”) | tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka; **od P5 etapu 4B nieużywane** (`IN_PREPARATION` pusty – obszar 1 bez dopisku); mechanizm zostaje w `src/sim/areaSelect.js` | obszar z `IN_PREPARATION` | decyzje.md, 26.11.2026 (P5 etap 3B); 27.11.2026 (etap 4B) |
 | brak – własny symulatora (bez odpowiednika EN producenta) | przyczyna w komunikacie „Nie wczytano obszaru…”: „Niezgodna suma SHA-256 pliku danych obszaru: {warstwa} ({adres}) – opis obszaru podaje {suma}, plik ma {suma}; dane nie pasują do opisu, przygotuj je ponownie (tools/prepare-area.mjs).” | tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka | suma SHA-256 siatki NMT 1 m albo NMPT − NMT 1 m (liczona przy ładowaniu) różna od opisu obszaru – jak brak plików: komunikat i powrót do obszaru testowego | polecenie Wojtka, 27.11.2026 (P5 etap 4B); `src/areas/loader.js` |
 | brak – własny symulatora (bez odpowiednika EN producenta) | przyczyna w komunikacie „Nie wczytano obszaru…”: „Brak pliku danych obszaru: {warstwa} ({adres}, odpowiedź {kod}). Dane obszaru przygotowuje narzędzie tools/prepare-area.mjs (pliki są poza repozytorium).”; gdy zamiast pliku przyszła strona HTML – w nawiasie „{adres}, odpowiedź {kod} – przyszła strona HTML zamiast pliku” | zatwierdzone – cała treść (Wojtek, 05.12.2026) | brak pliku warstwy (NMT 1 m, NMPT − NMT 1 m, ortofotomapa): odpowiedź z błędem albo strona HTML z kodem 200 (serwer deweloperski) | decyzje.md, 26.11.2026 (P5 etap 3B), 05.12.2026 (P5 etap 5); `src/areas/loader.js` |
+
+## P12 – ekran lotu (część 1)
+
+Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do zatwierdzenia przez Wojtka** (31.12.2026). Układ – [telemetria-4t.md](telemetria-4t.md).
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| pasek stanu – na ziemi | „Na ziemi” albo „Na ziemi – ćwiczenie {numer}” |
+| pasek stanu – w locie | „W locie” albo „W locie – ćwiczenie {numer}” |
+| pasek stanu – po rozbiciu | „Rozbicie” albo „Rozbicie – ćwiczenie {numer}” |
+| pasek stanu – tryb | „Tryb {kod} – {nazwa}” (nazwy trybów jak wyżej) |
+| pasek stanu – podpisy | „GNSS”, „sygnał”, „bateria” (wartości „—” i „— %”), „wejście” (źródło wejścia) |
+| przycisk panelu | „Zamknij panel ▾” / „Otwórz panel ▴” |
+| kafelki | „ćwiczenie” (wartość „Ćw. {numer}” albo „—”), „tryb lotu”, „profil”, „zoom · {obiektyw}”, „zoom · do uzupełnienia” („Mini4”), „gimbal”, „gimbal – błąd”, „czas lotu”, „kamera” |
+| etykieta nad obrazem | „{OBIEKTYW} {krotność}” (np. „SZEROKI 1,0×”) |
+| telemetria | „wiatr”, „prędkość pozioma, m/s”, „od punktu startu, m”, „prędkość pionowa, m/s”, „nad punktem startu, m”, „nad poziomem morza, m” |
+| okna (obszar szkoleniowy) | „Mapa placu”, „Widok pilota z ziemi”, „Widok z gimbala” (gdy kamerą główną jest „Pilot (z ziemi)”) |
+| zakładka „Ustawienia” – przełącznik | „Mapa placu” |
+| panel dolny | „Lewy: gaz i obrót”, „Prawy: przód/tył i boki”, „Ćwiczenie”, „Ustawienia”, „Reset na punkt startu” |
+| przycisk panelu bocznego (dymek) | „Zamknij panel boczny” |
+| podpowiedź klawiatury (dopisek) | „M – panel.” |
+| brak danych trybu | „Brak danych trybu {tryb} (pozioma, wznoszenie, opadanie) – użyto wartości S (max)” – wymienione tylko brakujące |
 
 ## P17 – teksty interfejsu (obszar szkoleniowy)
 
