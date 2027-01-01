@@ -426,6 +426,30 @@ Tylko paczka kursowa. Status wszystkich: **tekst roboczy (Claude Code; cztery ko
 | strona instruktora – wskazówki | „Wskazówki: dozwolone”, „Wskazówki: zablokowane” |
 | strona instruktora – zmiana nieudana | „Nie udało się zmienić stanu zajęć. Spróbuj ponownie.” |
 
+## Wyniki lotów i tryby zajęć (01.01.2027)
+
+Tylko paczka kursowa. Status wszystkich: **tekst roboczy (Claude Code; nazwy trybów, oba napisy o trybie i „Ocena automatyczna to wskazówka.” z polecenia Wojtka z 01.01.2027), do oceny Wojtka**. Kod: `src/sim/wyniki.js`, `src/sim/kurs.js`, `src/sim/slownikWynikow.js`, `kurs-strony/instruktor*`, `server/`. Tabela miar w panelu instruktora – te same teksty co u kursanta („P17 – wynik oceny (etap 4)”).
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| symulator, panel dolny, grupa „Konto” (kursant) – szkolenie | „Wyniki lotów widzi instruktor” |
+| symulator, jak wyżej – trenażer | „Trenażer – wyniki nie są zapisywane” |
+| symulator, przy wyniku – trenażer (w szkoleniu bez zmian: „Ocena automatyczna to wskazówka – decyduje instruktor.”) | „Ocena automatyczna to wskazówka.” |
+| panel dolny – wpisy konta czekają na wysłanie / odrzucone trwale | „Wyniki do wysłania: {N}”, „Serwer odrzucił wyniki: {N}” |
+| panel dolny – limit kolejki albo brak miejsca w przeglądarce | „Wynik niezapisany na tym komputerze. Nie zamykaj karty, powiedz instruktorowi.” |
+| „Wyloguj”, gdy coś zostało – ostrzeżenie i przycisk | „Niewysłane wyniki: {N}. Zostają na tym komputerze.”, „Wyloguj mimo to” |
+| strona instruktora – tryb | „Tryb”, „Szkolenie z wynikami”, „Trenażer” |
+| strona instruktora – opis trybu; przy otwartych zajęciach z dopiskiem | „Loty kursantów są zapisywane i widoczne tutaj.”, „Kursanci latają bez zapisywania wyników.”, „Tryb można zmienić po zamknięciu zajęć.” |
+| strona instruktora – kursant | „Loty: {N}, ostatni DD.MM.RRRR, GG:MM”, „Brak lotów” |
+| strona instruktora – wybór zajęć | „Wyniki”, „Zajęcia z”, „(trwają)”, „Nie było jeszcze zajęć z wynikami.”, „Wybierz kursanta, aby zobaczyć jego loty.”, „{KURSANT} – brak lotów w tych zajęciach.” |
+| strona instruktora – lista lotów | „{KURSANT} – loty od najnowszego”, „Data i godzina”, „Ćwiczenie”, „Tor”, „Rozbicie”, „Wskazówki”, „Kontroler”, „ukończony”, „niepełny”, „Lot swobodny” |
+| strona instruktora – szczegóły lotu | „Początek i koniec”, „Czas lotu”, „Liczba startów”, „Kategoria”, „Profil”, „Koniec sesji”, „Lot swobodny – bez oceny.”, „Miary niedostępne.”, „Wersja miar: {N}.” |
+| kontrolery | „klawiatura”, „pad”, „pilot USB”, „scenariusz” |
+| koniec sesji | „Reset”, „rozbicie”, „zmiana ustawień”, „zamknięcie karty albo wylogowanie” |
+| rozbicie bez nazwy obiektu | „teren”, „obiekt” |
+| strona instruktora – brak odpowiedzi | „Brak połączenia z serwerem – wyniki mogą być nieaktualne.” |
+| odpowiedzi serwera bez strony (zwykły tekst) | „Trybu nie można zmienić przy otwartych zajęciach.”, „Zalogowane jest inne konto.”, „Wynik nie pasuje do zajęć.”, „Za dużo wyników na tym koncie.”, „Nie ma takich wyników.” |
+
 ## Pilot USB – wybór portu i połączenie (01.01.2027)
 
 Zwykły build i paczka kursowa, źródło „Pilot USB”. Status wszystkich: **tekst roboczy (Claude Code; podpowiedzi z polecenia Wojtka z 01.01.2027), do oceny Wojtka**. Kod: `src/input/source.js`, `src/sim/app.js`, `src/sim/screenLogic.js`. Dane o portach: [pilot-rcn1.md](pilot-rcn1.md).

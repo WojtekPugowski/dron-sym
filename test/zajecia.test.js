@@ -11,7 +11,7 @@ const read = (f) => readFileSync(f, 'utf8');
 const K1 = { x: -10, z: -5 };
 
 /** Serwer zastępczy: `odp` – bieżąca odpowiedź (obiekt, 401, 500 albo Error). */
-function serwer(odp = { otwarte: false, wskazowkiZablokowane: false, rola: 'kursant' }) {
+function serwer(odp = ZAMKNIETE) {
   const s = { odp, zadania: [] };
   s.zajecia = new Zajecia({
     fetchFn: async (url, o) => {
@@ -31,8 +31,8 @@ function serwer(odp = { otwarte: false, wskazowkiZablokowane: false, rola: 'kurs
   };
   return s;
 }
-const OTWARTE = { otwarte: true, wskazowkiZablokowane: false, rola: 'kursant' };
-const ZAMKNIETE = { ...OTWARTE, otwarte: false };
+const OTWARTE = { otwarte: true, id: 'z1', tryb: 'wyniki', wskazowkiZablokowane: false, rola: 'kursant', konto: 'kursant-1' };
+const ZAMKNIETE = { ...OTWARTE, otwarte: false, id: null };
 
 describe('odczyt stanu zajęć', () => {
   it('przed pierwszą odpowiedzią start zablokowany; potem odczyt co 5 s, komunikat znika sam po otwarciu', async () => {
@@ -73,7 +73,7 @@ describe('odczyt stanu zajęć', () => {
   });
 
   it('pierwszy odczyt nieudany: „Brak połączenia z serwerem”, kolejne próby co 5 s', async () => {
-    for (const zle of [new Error('sieć'), 500, { cos: 1 }]) {
+    for (const zle of [new Error('sieć'), 500, { cos: 1 }, { ...OTWARTE, id: null }, { ...OTWARTE, tryb: 'inny' }]) {
       const s = serwer(zle);
       await s.klatka(0);
       expect(s.zajecia).toMatchObject({ wolnoStartowac: false, komunikat: 'Brak połączenia z serwerem' });
@@ -107,7 +107,7 @@ describe('odczyt stanu zajęć', () => {
   });
 
   it('konto instruktora: lata przy zamkniętych zajęciach i bez blokady wskazówek', async () => {
-    const s = serwer({ otwarte: false, wskazowkiZablokowane: true, rola: 'instruktor' });
+    const s = serwer({ ...ZAMKNIETE, wskazowkiZablokowane: true, rola: 'instruktor', konto: 'instruktor' });
     await s.klatka(0);
     expect(s.zajecia).toMatchObject({ wolnoStartowac: true, komunikat: null, blokadaWskazowek: false });
   });
@@ -116,6 +116,18 @@ describe('odczyt stanu zajęć', () => {
     const s = serwer({ ...OTWARTE, wskazowkiZablokowane: true });
     await s.klatka(0);
     expect(s.zajecia).toMatchObject({ wolnoStartowac: true, blokadaWskazowek: true });
+  });
+
+  it('identyfikator, tryb i konto z ostatniej udanej odpowiedzi', async () => {
+    const s = serwer({ ...OTWARTE, tryb: 'trenazer' });
+    await s.klatka(0);
+    expect(s.zajecia).toMatchObject({ id: 'z1', tryb: 'trenazer', konto: 'kursant-1', rola: 'kursant' });
+    s.odp = new Error('sieć');
+    await s.klatka(ZAJECIA_CO_MS);
+    expect(s.zajecia).toMatchObject({ id: 'z1', tryb: 'trenazer' });
+    s.odp = ZAMKNIETE;
+    await s.klatka(2 * ZAJECIA_CO_MS);
+    expect(s.zajecia).toMatchObject({ id: null, tryb: 'wyniki' });
   });
 
   it('komunikaty i napis na przycisku są w komunikaty.md', () => {

@@ -6,7 +6,9 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { AREAS } from '../src/areas/loader.js';
 import { HIDDEN_AREAS, areaOptions, defaultAreaId, hiddenAreaIds, resolveInitialArea, selectArea } from '../src/sim/areaSelect.js';
-import { KURS, CourseAccount, MSG_LOGOUT_FAILED, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED } from '../src/sim/kurs.js';
+import { slownikWynikow } from '../src/sim/slownikWynikow.js';
+import { CWICZENIA } from '../src/training/cwiczenia.js';
+import { KURS, CourseAccount, MSG_LOGOUT_FAILED, MSG_RESULTS_LEFT, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED } from '../src/sim/kurs.js';
 import { wczytajPaczke } from '../server/serwer.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -24,7 +26,7 @@ describe('zawartość paczki', () => {
   it('tylko symulator, logowanie i instruktor – bez danych Przybysławic, makiety i strony testu wejścia', () => {
     // sortowanie po usunięciu haszy – inaczej kolejność sim.css / sim.js zależy od haszy
     expect(pliki.map((p) => p.replace(/^assets\/sim-.*\./, 'assets/sim.')).sort()).toEqual([
-      'assets/sim.css', 'assets/sim.js', 'index.html', 'instruktor.html', 'instruktor/strona.js', 'logowanie.html', 'strony/logowanie.js', 'strony/strony.css',
+      'assets/sim.css', 'assets/sim.js', 'index.html', 'instruktor.html', 'instruktor/panel.css', 'instruktor/slownik.json', 'instruktor/strona.js', 'instruktor/wynik-tabela.js', 'logowanie.html', 'strony/logowanie.js', 'strony/strony.css',
     ]);
     for (const p of pliki) expect(readFileSync(join(out, p), 'utf8'), p).not.toMatch(/input-test|makieta/);
     expect(() => wczytajPaczke(out)).not.toThrow();
@@ -40,13 +42,28 @@ describe('zawartość paczki', () => {
     const html = readFileSync(join(out, 'index.html'), 'utf8');
     const grupa = html.slice(html.indexOf('id="dock-account"'), html.indexOf('id="dock-view"'));
     expect(html.indexOf('id="dock-account"')).toBeGreaterThan(html.indexOf('id="panel-dock"'));
-    for (const id of ['dock-account', 'account-name', 'btn-logout', 'btn-instructor', 'account-error']) {
+    for (const id of ['dock-account', 'account-name', 'btn-logout', 'btn-instructor', 'account-error', 'btn-logout-anyway', 'lesson-mode', 'results-queue']) {
       if (id !== 'dock-account') expect(grupa, id).toContain(`id="${id}"`);
       expect(html.split(`id="${id}"`), id).toHaveLength(2);
       expect(read('index.html')).not.toContain(`id="${id}"`);
     }
     expect(grupa).toMatch(/id="btn-instructor" hidden>Panel instruktora</);
     expect(KURS).toBe(false);
+  });
+  it('tabela wyniku i słownik panelu – z tych samych źródeł co symulator', () => {
+    expect(readFileSync(join(out, 'instruktor/wynik-tabela.js'), 'utf8')).toBe(read('src/sim/wynikTabela.js'));
+    expect(read('src/sim/wynikTabela.js')).not.toMatch(/^import /m);
+    expect(JSON.parse(readFileSync(join(out, 'instruktor/slownik.json'), 'utf8'))).toEqual(slownikWynikow(CWICZENIA));
+  });
+  it('ekran kursanta: uwagi i ocena instruktora ukryte tylko w paczce kursowej, uwaga przy wyniku z identyfikatorem', () => {
+    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    for (const w of [/<section hidden>\s*<h2><label for="exercise-notes">/, /<section hidden>\s*<h2>Ocena instruktora/, /id="exercise-result-note"[^>]*>Ocena automatyczna to wskazówka – decyduje instruktor\./]) {
+      expect(html).toMatch(w);
+      expect(read('index.html')).not.toMatch(w);
+    }
+  });
+  it('panel instruktora: dane od kursantów nigdy przez innerHTML', () => {
+    for (const p of ['instruktor/strona.js', 'instruktor/wynik-tabela.js']) expect(readFileSync(join(out, p), 'utf8'), p).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
   });
   it('komunikat o zajęciach tylko w paczce kursowej, w kolumnie komunikatów', () => {
     const html = readFileSync(join(out, 'index.html'), 'utf8');
@@ -92,6 +109,7 @@ describe('konto na panelu dolnym', () => {
     const otwarte = [];
     const k = new CourseAccount($, {
       canLogout: () => o.naZiemi,
+      beforeLogout: async () => { wywolania.push('wyniki'); o.poWysylce?.(); return o.zostalo ?? 0; },
       fetchFn: async (url, i) => {
         wywolania.push(`${i?.method ?? 'GET'} ${url}`);
         return url === '/konto' ? { ok: true, json: async () => ({ nazwa: 'Kursant 4', rola: o.rola ?? 'kursant' }) } : { ok: o.ok ?? true, status: 500 };
@@ -112,8 +130,29 @@ describe('konto na panelu dolnym', () => {
     expect(wywolania).toEqual(['GET /konto']);
     o.naZiemi = true;
     await k.logout();
-    expect(wywolania.at(-1)).toBe('POST /wyloguj');
+    expect(wywolania.slice(1)).toEqual(['wyniki', 'POST /wyloguj']); // najpierw wysyłka wyników
     expect(cele).toEqual(['/logowanie']);
+  });
+  it('niewysłane wyniki: ostrzeżenie i „Wyloguj mimo to”; ponowne „Wyloguj” próbuje jeszcze raz', async () => {
+    const o = { naZiemi: true, zostalo: 2 };
+    const { k, el, wywolania, cele } = ui(o);
+    await k.ready;
+    await k.logout();
+    expect(el['account-error']).toMatchObject({ hidden: false, textContent: MSG_RESULTS_LEFT.replace('{N}', '2') });
+    expect([el['btn-logout-anyway'].hidden, cele, wywolania.includes('POST /wyloguj')]).toEqual([false, [], false]);
+    await k.logout({ force: true });
+    expect(cele).toEqual(['/logowanie']);
+    o.zostalo = 0;
+    await k.logout();
+    expect([cele.length, el['btn-logout-anyway'].hidden]).toEqual([2, true]);
+  });
+  it('start w czasie wysyłki wyników – bez wylogowania', async () => {
+    const o = { naZiemi: true };
+    o.poWysylce = () => { o.naZiemi = false; };
+    const { k, wywolania, cele } = ui(o);
+    await k.ready;
+    await k.logout();
+    expect([wywolania.includes('POST /wyloguj'), cele]).toEqual([false, []]);
   });
   it('„Panel instruktora” tylko dla instruktora', async () => {
     const kursant = ui({ naZiemi: true });
@@ -158,6 +197,6 @@ describe('wygląd i teksty stron', () => {
     const js = read('kurs-strony/strony/logowanie.js') + read('kurs-strony/instruktor/strona.js');
     const teksty = [...js.matchAll(/'([A-ZŁŚŻ][^'\n]* [^'\n]*\.)'/g)].map((m) => m[1]);
     expect(teksty.length).toBeGreaterThanOrEqual(4);
-    for (const t of [...teksty, MSG_LOGOUT_FAILED, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED]) expect(katalog, t).toContain(t);
+    for (const t of [...teksty, MSG_LOGOUT_FAILED, MSG_RESULTS_LEFT, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED]) expect(katalog, t).toContain(t);
   });
 });

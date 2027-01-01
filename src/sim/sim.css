@@ -214,3 +214,7 @@ textarea { width: 100%; resize: vertical; font: inherit; color: var(--panel-text
 #dock-account { grid-area: 1 / 3; justify-self: start; width: min(150px, calc(100% - var(--group) - var(--gap))); }
 #dock-account h2 strong { text-transform: none; letter-spacing: 0; color: var(--panel-text); overflow-wrap: anywhere; }
 #dock-account .status { margin: 0; font-size: 11px; line-height: 1.25; }
+#dock-account p { margin: 0; font-size: 11px; line-height: 1.25; }
+#dock-account p:empty { display: none; }
+/* ostrzeżenie przed wylogowaniem: miejsce na „Wyloguj mimo to” bez przewijania panelu */
+#dock-account:has(#btn-logout-anyway:not([hidden])) :is(#lesson-mode, #results-queue) { display: none; }

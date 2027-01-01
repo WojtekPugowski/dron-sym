@@ -1,10 +1,12 @@
 // Serwer HTTP paczki kursowej (tylko moduły wbudowane Node). HTTPS zapewnia pośrednik; nagłówki X-Forwarded-* są
-// ignorowane. Dzienniki: bez kodów, haseł, tokenów i adresów IP.
+// ignorowane. Dzienniki: bez kodów, haseł, tokenów, adresów IP i treści wyników.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, relative, sep } from 'node:path';
+import { KURSANCI, TRYBY } from './baza.js';
 import { WARTOSCI } from './konfiguracja.js';
+import { WZOR_ID, sprawdzanieWpisu } from './wpis.js';
 
 const TYPY = {
   '.html': 'text/html; charset=utf-8',
@@ -28,6 +30,9 @@ const NAGLOWKI = Object.freeze({
 
 /** Strony HTML: adres → plik paczki. */
 const STRONY = { '/': 'index.html', '/instruktor': 'instruktor.html', '/logowanie': 'logowanie.html' };
+/** Dozwolone wartości wpisów i nazwy dla panelu instruktora – powstaje w buildzie (src/sim/slownikWynikow.js). */
+const SLOWNIK = '/instruktor/slownik.json';
+const ADRESY_POST = new Set(['/logowanie', '/wyloguj', '/loty', '/instruktor/zajecia']);
 /** Dostępne bez logowania (poza /zdrowie i POST /logowanie). */
 const PUBLICZNE = new Set(['/logowanie', '/strony/strony.css', '/strony/logowanie.js']);
 const tylkoInstruktor = (sciezka) => sciezka === '/instruktor' || sciezka.startsWith('/instruktor/');
@@ -61,6 +66,7 @@ export function wczytajPaczke(katalog) {
     pliki.delete(`/${nazwa}`); // strony tylko pod adresami z listy, z kontrolą roli
     pliki.set(adres, p);
   }
+  if (!pliki.has(SLOWNIK)) throw new Error('Paczka kursowa jest niepełna (brak słownika wyników) – uruchom ponownie: npm run build:kurs');
   return pliki;
 }
 
@@ -72,10 +78,10 @@ class BladZadania extends Error {
 }
 
 /** Treść żądania do limitu; większa – 413 (bez czekania na resztę). */
-function czytajTresc(req) {
+function czytajTresc(req, limit) {
   return new Promise((resolve, reject) => {
     const zaDuza = () => reject(new BladZadania(413, 'Za duża treść żądania.'));
-    if (Number(req.headers['content-length']) > WARTOSCI.trescMaxB) {
+    if (Number(req.headers['content-length']) > limit) {
       zaDuza();
       return;
     }
@@ -83,7 +89,7 @@ function czytajTresc(req) {
     let n = 0;
     req.on('data', (c) => {
       n += c.length;
-      if (n > WARTOSCI.trescMaxB) {
+      if (n > limit) {
         czesci.length = 0;
         zaDuza();
       } else czesci.push(c);
@@ -102,10 +108,14 @@ function zJson(tekst) {
   }
 }
 
-/** Polecenia instruktora (POST /instruktor/zajecia, pole „akcja”): nazwa → [działanie, wpis w dzienniku]. */
+/**
+ * Polecenia instruktora (POST /instruktor/zajecia, pole „akcja”): nazwa → [działanie, wpis w dzienniku]. Działanie dostaje
+ * tryb z żądania (albo null); false – zajęcia są otwarte w innym trybie.
+ */
 const AKCJE = new Map([
-  ['otworz', [(baza) => baza.otworzZajecia(), 'otwarcie']],
+  ['otworz', [(baza, tryb) => baza.otworzZajecia(tryb), 'otwarcie']],
   ['zamknij', [(baza) => baza.zamknijZajecia(), 'zamknięcie']],
+  ['tryb', [(baza, tryb) => baza.ustawTryb(tryb), 'wybór trybu']],
   ['zablokuj-wskazowki', [(baza) => baza.ustawBlokadeWskazowek(true), 'wskazówki zablokowane']],
   ['odblokuj-wskazowki', [(baza) => baza.ustawBlokadeWskazowek(false), 'wskazówki dozwolone']],
 ]);
@@ -125,6 +135,7 @@ function daneLogowania(tekst) {
  * @param {(tekst: string) => void} [o.dziennik]
  */
 export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.log }) {
+  const poprawnyWpis = sprawdzanieWpisu(JSON.parse(pliki.get(SLOWNIK).tresc));
   const https = adresPubliczny.startsWith('https:');
   // przedrostek __Host- : ciasteczka nie podmieni inna strona w tej samej domenie dostawcy (wymaga Secure)
   const nazwaCiasteczka = https ? '__Host-sesja' : 'sesja';
@@ -152,9 +163,9 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
   const json = (req, res, dane, naglowki) => odpowiedz(req, res, 200, JSON.stringify(dane), { 'Content-Type': TYPY['.json'], ...naglowki });
 
   async function post(req, res, sciezka) {
-    if (sciezka !== '/logowanie' && sciezka !== '/wyloguj' && sciezka !== '/instruktor/zajecia') throw new BladZadania(404, 'Nie ma takiej strony.');
+    if (!ADRESY_POST.has(sciezka)) throw new BladZadania(404, 'Nie ma takiej strony.');
     if (req.headers.origin !== adresPubliczny) throw new BladZadania(403, 'Żądanie z innego adresu niż adres serwera.');
-    const tresc = await czytajTresc(req);
+    const tresc = await czytajTresc(req, sciezka === '/loty' ? WARTOSCI.wpisMaxB : WARTOSCI.trescMaxB);
     const token = tokenZ(req);
     if (sciezka === '/wyloguj') {
       if (token) baza.wyloguj(token);
@@ -165,14 +176,16 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
       const konto = baza.sesja(token);
       if (!konto) throw new BladZadania(401, 'Wymagane logowanie.');
       if (konto.rola !== 'instruktor') throw new BladZadania(403, 'Brak dostępu.');
-      const akcja = AKCJE.get(zJson(tresc)?.akcja);
-      if (!akcja) throw new BladZadania(400, 'Nieprawidłowe żądanie.');
+      const { akcja: nazwa, tryb = null } = zJson(tresc) ?? {};
+      const akcja = AKCJE.get(nazwa);
+      if (!akcja || (tryb === null ? nazwa === 'tryb' : !TRYBY.includes(tryb))) throw new BladZadania(400, 'Nieprawidłowe żądanie.');
       const [wykonaj, opis] = akcja;
-      wykonaj(baza);
+      if (wykonaj(baza, tryb) === false) throw new BladZadania(409, 'Trybu nie można zmienić przy otwartych zajęciach.');
       dziennik(`Zajęcia: ${opis}`);
       json(req, res, { zajecia: baza.zajecia() });
       return;
     }
+    if (sciezka === '/loty') return zapiszLot(req, res, baza.sesja(token), tresc);
     const { konto, sekret } = daneLogowania(tresc);
     const w = await baza.zaloguj(konto, sekret, token);
     if (!w) {
@@ -183,7 +196,43 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
     json(req, res, { cel: startowa(w.konto) }, { 'Set-Cookie': ciasteczko(w.token, WARTOSCI.sesjaMs / 1000) });
   }
 
-  function get(req, res, sciezka) {
+  /** Wynik lotu kursanta. Konto wyłącznie z sesji; nagłówek z kontem strony służy tylko do odmowy (inne konto w tej przeglądarce). */
+  function zapiszLot(req, res, konto, tresc) {
+    if (!konto) throw new BladZadania(401, 'Wymagane logowanie.');
+    if (konto.rola !== 'kursant') throw new BladZadania(403, 'Brak dostępu.');
+    if (req.headers['x-dronsym-konto'] !== konto.id) throw new BladZadania(412, 'Zalogowane jest inne konto.');
+    const wpis = zJson(tresc);
+    const w = poprawnyWpis(wpis) ? baza.zapiszLot(konto.id, wpis) : { stan: 'nieprawidłowy' };
+    dziennik(`Wynik lotu: ${konto.nazwa}, ${w.stan}`);
+    if (w.stan === 'nieprawidłowy') throw new BladZadania(400, 'Nieprawidłowe żądanie.');
+    if (w.stan === 'odrzucony') throw new BladZadania(409, 'Wynik nie pasuje do zajęć.');
+    if (w.stan === 'limit') throw new BladZadania(507, 'Za dużo wyników na tym koncie.');
+    json(req, res, { zmiana: w.zmiana });
+  }
+
+  /** Wyniki dla instruktora (rola sprawdzona wcześniej – przedrostek /instruktor/); null – to nie jest adres wyników. */
+  function wynikiDla(sciezka, parametry) {
+    const id = (nazwa) => {
+      const v = parametry.get(nazwa);
+      if (v !== null && !WZOR_ID.test(v)) throw new BladZadania(400, 'Nieprawidłowe żądanie.');
+      return v;
+    };
+    const jest = (dane) => {
+      if (dane === null) throw new BladZadania(404, 'Nie ma takich wyników.');
+      return dane;
+    };
+    if (sciezka === '/instruktor/wyniki') return jest(baza.wyniki(id('zajecia')));
+    if (sciezka === '/instruktor/loty') {
+      const zajecia = id('zajecia');
+      const konto = parametry.get('konto');
+      if (zajecia === null || !KURSANCI.some((k) => k.id === konto)) throw new BladZadania(400, 'Nieprawidłowe żądanie.');
+      return { loty: baza.lotyKursanta(zajecia, konto) };
+    }
+    if (sciezka === '/instruktor/lot') return { lot: jest(baza.lot(id('id') ?? '')) };
+    return null;
+  }
+
+  function get(req, res, sciezka, parametry) {
     if (sciezka === '/zdrowie') return json(req, res, { dziala: true });
     const konto = baza.sesja(tokenZ(req));
     const przekieruj = (cel) => odpowiedz(req, res, 303, '', { Location: cel });
@@ -195,12 +244,14 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
       if (tylkoInstruktor(sciezka) && konto.rola !== 'instruktor') throw new BladZadania(403, 'Brak dostępu.');
     } else if (sciezka === '/logowanie' && konto) return przekieruj(startowa(konto));
     if (sciezka === '/konto') return json(req, res, { nazwa: konto.nazwa, rola: konto.rola });
-    // dla każdego zalogowanego: tylko stan grupy i rola własnego konta (instruktora blokady nie dotyczą)
+    // dla każdego zalogowanego: stan grupy oraz identyfikator i rola własnego konta (instruktora blokady nie dotyczą)
     if (sciezka === '/zajecia') {
-      const { otwarte, wskazowkiZablokowane } = baza.zajecia();
-      return json(req, res, { otwarte, wskazowkiZablokowane, rola: konto.rola });
+      const { otwarte, id, tryb, wskazowkiZablokowane } = baza.zajecia();
+      return json(req, res, { otwarte, id, tryb, wskazowkiZablokowane, rola: konto.rola, konto: konto.id });
     }
     if (sciezka === '/instruktor/dane') return json(req, res, { kursanci: baza.stanKursantow(), zajecia: baza.zajecia() });
+    const wyniki = wynikiDla(sciezka, parametry);
+    if (wyniki) return json(req, res, wyniki);
 
     const p = pliki.get(sciezka);
     if (!p) throw new BladZadania(404, 'Nie ma takiej strony.');
@@ -213,9 +264,9 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
 
   const serwer = createServer({ requestTimeout: WARTOSCI.zadanieMs, headersTimeout: WARTOSCI.zadanieMs }, async (req, res) => {
     try {
-      const sciezka = req.url.split('?', 1)[0];
+      const [sciezka] = req.url.split('?', 1);
       if (req.method === 'POST') await post(req, res, sciezka);
-      else if (req.method === 'GET' || req.method === 'HEAD') get(req, res, sciezka);
+      else if (req.method === 'GET' || req.method === 'HEAD') get(req, res, sciezka, new URLSearchParams(req.url.slice(sciezka.length)));
       else throw new BladZadania(405, 'Niedozwolona metoda.');
     } catch (e) {
       const znany = e instanceof BladZadania;

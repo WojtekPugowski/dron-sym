@@ -1,4 +1,4 @@
-// Zajęcia w paczce kursowej (decyzje z 01.01.2027): stan otwarcia i blokada wskazówek z serwera (GET /zajecia). Bez DOM,
+// Zajęcia w paczce kursowej (decyzje z 01.01.2027): stan otwarcia, tryb i blokada wskazówek z serwera (GET /zajecia). Bez DOM,
 // poza SIM_PATHS. Odczyt przy wejściu i co ZAJECIA_CO_MS, tylko gdy dron jest na ziemi; po lądowaniu od razu. W locie
 // żadnych żądań. Blokada dotyczy wyłącznie startu – trwającego lotu nie przerywa (pilnuje app.js).
 export const ZAJECIA_CO_MS = 5000; // polecenie Wojtka, 01.01.2027
@@ -19,6 +19,11 @@ export class Zajecia {
     /** 'sprawdzam' | 'brak-polaczenia' | 'wygasla' | 'zamkniete' | 'otwarte' – ostatni znany. */
     this.stan = 'sprawdzam';
     this.blokadaWskazowek = false;
+    /** Z ostatniej odpowiedzi: otwarte zajęcia (null – zamknięte), ich tryb ('wyniki' | 'trenazer') i zalogowane konto. */
+    this.id = null;
+    this.tryb = null;
+    this.konto = null;
+    this.rola = null;
     this.pending = null; // trwający odczyt
     this.nextAt = -Infinity;
     this.naZiemi = true;
@@ -54,8 +59,10 @@ export class Zajecia {
         return;
       }
       if (!res.ok) throw new Error(String(res.status));
-      const { otwarte, wskazowkiZablokowane, rola } = await res.json();
-      if (typeof otwarte !== 'boolean' || typeof wskazowkiZablokowane !== 'boolean') throw new Error('zła odpowiedź');
+      const { otwarte, id, tryb, wskazowkiZablokowane, rola, konto } = await res.json();
+      if (typeof otwarte !== 'boolean' || typeof wskazowkiZablokowane !== 'boolean' || typeof konto !== 'string'
+        || !['wyniki', 'trenazer'].includes(tryb) || (otwarte ? typeof id !== 'string' : id !== null)) throw new Error('zła odpowiedź');
+      Object.assign(this, { id, tryb, konto, rola });
       const instruktor = rola === 'instruktor'; // lata zawsze, bez blokady wskazówek
       this.stan = instruktor || otwarte ? 'otwarte' : 'zamkniete';
       this.blokadaWskazowek = !instruktor && wskazowkiZablokowane;

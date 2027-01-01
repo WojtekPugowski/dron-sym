@@ -6,27 +6,66 @@
     <link rel="icon" href="data:," />
     <title>Instruktor – dron-sym</title>
     <link rel="stylesheet" href="/strony/strony.css" />
+    <link rel="stylesheet" href="/instruktor/panel.css" />
   </head>
   <body>
-    <main>
+    <main id="panel">
       <header>
         <h1>Instruktor</h1>
+        <a href="/">Otwórz symulator</a>
         <button id="wyloguj">Wyloguj</button>
       </header>
-      <section aria-labelledby="naglowek-zajec">
-        <h2 id="naglowek-zajec">Zajęcia</h2>
-        <div id="zajecia" hidden>
-          <p class="stan" role="status"><strong id="zajecia-stan"></strong> <span id="zajecia-godziny" class="muted"></span></p>
-          <button id="zajecia-przycisk" class="primary"></button>
-          <p class="stan" role="status"><strong id="wskazowki-stan"></strong></p>
-          <button id="wskazowki-przycisk"></button>
-        </div>
-        <p id="blad-zajec" class="error" role="alert"></p>
-      </section>
-      <h2>Kursanci</h2>
-      <ul id="kursanci"></ul>
-      <p><a href="/">Otwórz symulator</a></p>
-      <p id="blad" class="error" role="alert"></p>
+      <div id="kolumna">
+        <section aria-labelledby="naglowek-zajec">
+          <h2 id="naglowek-zajec">Zajęcia</h2>
+          <div id="zajecia" hidden>
+            <fieldset id="tryb">
+              <legend>Tryb</legend>
+              <label><input type="radio" name="tryb" value="wyniki" /> Szkolenie z wynikami</label>
+              <label><input type="radio" name="tryb" value="trenazer" /> Trenażer</label>
+              <p id="tryb-opis" class="muted"></p>
+            </fieldset>
+            <p class="stan" role="status"><strong id="zajecia-stan"></strong> <span id="zajecia-godziny" class="muted"></span></p>
+            <button id="zajecia-przycisk" class="primary"></button>
+            <p class="stan" role="status"><strong id="wskazowki-stan"></strong></p>
+            <button id="wskazowki-przycisk"></button>
+          </div>
+          <p id="blad-zajec" class="error" role="alert"></p>
+        </section>
+        <section aria-labelledby="naglowek-kursantow">
+          <h2 id="naglowek-kursantow">Kursanci</h2>
+          <ul id="kursanci"></ul>
+        </section>
+        <p id="blad" class="error" role="alert"></p>
+      </div>
+      <!-- tylko w trybie „Szkolenie z wynikami” -->
+      <div id="wyniki" hidden>
+        <section aria-labelledby="naglowek-wynikow">
+          <h2 id="naglowek-wynikow">Wyniki</h2>
+          <div id="wybor-zajec">
+            <label for="lista-zajec">Zajęcia z</label>
+            <select id="lista-zajec"></select>
+          </div>
+          <p id="wyniki-info" class="muted" role="status"></p>
+          <div id="loty-ramka" hidden>
+            <table id="loty">
+              <caption id="loty-tytul"></caption>
+              <thead>
+                <tr><th scope="col">Data i godzina</th><th scope="col">Ćwiczenie</th><th scope="col">Tor</th><th scope="col">Rozbicie</th><th scope="col">Wskazówki</th><th scope="col">Kontroler</th></tr>
+              </thead>
+              <tbody id="loty-lista"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="lot" aria-labelledby="lot-tytul" hidden>
+          <h2 id="lot-tytul"></h2>
+          <dl id="lot-dane"></dl>
+          <p id="lot-uwaga" class="muted"></p>
+          <p id="lot-stan"></p>
+          <div id="lot-miary"></div>
+        </section>
+        <p id="blad-wynikow" class="error" role="alert"></p>
+      </div>
     </main>
     <script type="module" src="/instruktor/strona.js"></script>
   </body>

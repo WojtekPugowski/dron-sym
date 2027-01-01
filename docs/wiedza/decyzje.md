@@ -697,10 +697,29 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 01.01.2027 | **Schemat trasy ćw. 9 zostaje widoczny** przy zablokowanych wskazówkach – to część opisu ćwiczenia. | Wojtek |
 | 01.01.2027 | Test ręczny zajęć (Chrome, RC-N1, instruktor i kursant w dwóch oknach na jednym Macu): OK – Z-K2, Z-K3, Z-K4, Z-K6. | Wojtek; [../test-reczny.md](../test-reczny.md) |
 
+## 01.01.2027 – tryby zajęć i wyniki lotów na serwerze
+
+| Data | Decyzja | Źródło / uwagi |
+|---|---|---|
+| 01.01.2027 | Dwa tryby zajęć. **„Szkolenie z wynikami”:** loty kursantów są zapisywane i widzi je instruktor. **„Trenażer”:** instruktor tylko udostępnia symulator, niczego nie zapisujemy, kursant lata według schematów i ocenia się sam. Docelowe użycie jeszcze nieustalone, obie opcje mają działać. | Wojtek |
+| 01.01.2027 | W obu trybach kursant widzi automatyczny wynik bieżącego lotu. Historii nie widzi. | Wojtek |
+| 01.01.2027 | Loty swobodne w szkoleniu też są zapisywane, bez oceny. | Wojtek |
+| 01.01.2027 | Uwagi i ocenę instruktora wpisuje instruktor w swoim panelu (następne polecenie), nie na ekranie kursanta. | Wojtek |
+| 01.01.2027 | Tryb wybierany przed otwarciem; przy otwartych zajęciach niezmienny (także na serwerze). Przynależność lotu do zajęć i tryb – z chwili pierwszego startu w sesji. Bez ogólnej oceny „zaliczone / niezaliczone” z miar – nie ma przyjętych kryteriów. | Wojtek (polecenie) |
+| 01.01.2027 | **Realizacja, wartości przyjęte:** ponawianie wysyłki co 15 s, czekanie na odpowiedź do 5 s, kolejka do 200 wpisów na komputer, wpis do 16 kB, do 5000 wpisów na konto. Wysyłka przed wylogowaniem do 3 s – z polecenia. | Claude Code; do oceny Wojtka |
+| 01.01.2027 | **Realizacja:** jeden wpis = jedna sesja (od Resetu do Resetu), może mieć kilka startów. Koniec lotu = ostatnie przyziemienie, nie chwila Resetu. Godziny pochodzą z zegara komputera kursanta. | Claude Code; do oceny Wojtka |
+| 01.01.2027 | **Realizacja:** żądanie zapisu niesie nagłówek `X-Dronsym-Konto` (konto, które widzi strona). Serwer konto wpisu bierze wyłącznie z sesji, a nagłówek służy tylko do odmowy, gdy w innej karcie zalogował się ktoś inny. Strona po wykryciu innego konta zaczyna na ziemi nową sesję. | Claude Code |
+| 01.01.2027 | **Realizacja:** wpis odrzucony trwale zostaje w kolejce z informacją na panelu dolnym; kolejna próba dopiero po ponownym wejściu na stronę. | Claude Code |
+| 01.01.2027 | **Realizacja:** przy przejściu ze starszej bazy trwające zajęcia dostają tryb „Szkolenie z wynikami”. Uwagi i ocena instruktora są ukryte w całej paczce kursowej, także gdy lata instruktor. | Claude Code; do oceny Wojtka |
+| 01.01.2027 | **„Liczba lotów” w panelu to liczba sesji**, od Resetu do Resetu. Zostaje. | Wojtek |
+| 01.01.2027 | Konta służą kolejnym kursom. Po kursie instruktor pobiera kopię, usuwa wyniki i generuje nowe kody. Rozróżnienie po dacie zajęć wystarczy. | Wojtek; pobieranie i usuwanie wyników jeszcze niezrobione |
+| 01.01.2027 | Test ręczny trybów zajęć i wyników (Chrome, RC-N1, instruktor i kursant w dwóch oknach na jednym Macu): oba tryby OK; W-4 zaliczony, W-6, W-11 i W-12 częściowo. | Wojtek; [../test-reczny.md](../test-reczny.md) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
 |---|---|---|---|
+| 01.01.2027 | Usuwanie wpisów odrzuconych przez serwer (zostają w kolejce przeglądarki) – w następnym poleceniu, razem z usuwaniem wyników (decyzja Wojtka). | `src/sim/wyniki.js` | otwarte |
 | 01.01.2027 | Pilot USB połączony przez zły port (bez drążków): komunikat o złym porcie ma być też nad obrazem (teraz tylko status w „Ustawieniach”, a nad obrazem podpowiedź rozruchu). Decyzja Wojtka – do zrobienia w następnym poleceniu. | `src/sim/app.js`, `src/sim/hud.js` | **zamknięte 01.01.2027** – „Brak danych z drążków: Ustawienia → Zmień port” w miejscu podpowiedzi rozruchu |
 | 08.12.2026 | Początek oceny toru: start miar przy pierwszej prędkości ≥ 0,3 m/s w zawisie, nie przy opuszczeniu punktu startu (ostre korekty drążka) – zostawić zachowanie czy zmienić regułę „wylotu” (próg odległości od punktu startu)? Wymaga decyzji; zmiana = nowa wersja miar. | [../../test/szkolenie-etap4-loty.test.js](../../test/szkolenie-etap4-loty.test.js) | **zamknięte 08.12.2026** – decyzja Wojtka, wariant A (wersja miar 3; wpis „08.12.2026 – P17 etap 4: reguła wylotu z zawisu” wyżej) |
 | 21.11.2026 | Kombinacje drążków (uruchomienie i zatrzymanie silników): opis na podstawie rysunków w instrukcji (s. 22), nie tekstu – do weryfikacji na zestawie 4T. | [start-ladowanie.md](start-ladowanie.md) | otwarte |

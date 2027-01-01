@@ -14,6 +14,10 @@ export const WARTOSCI = Object.freeze({
   hasloMinZnakow: 12, // polecenie Wojtka: co najmniej 12
   sekretMaxZnakow: 200, // wartość przyjęta
   trescMaxB: 4096, // wartość przyjęta: limit treści żądania POST
+  // wartość przyjęta: limit wpisu z lotu. Największy prawdziwy wpis (ćw. 3, 8 i 9 – miary przebiegów) ma ok. 2 kB; zapas
+  // na dłuższe liczby i kolejne przebiegi, a nadal za mało, by zapełnić pamięć serwera
+  wpisMaxB: 16_384,
+  lotowNaKonto: 5000, // wartość przyjęta: ok. 10 MB na konto; konta służą kolejnym kursom, a usuwania jeszcze nie ma
   zadanieMs: 15_000, // wartość przyjęta: najdłuższy czas odbioru żądania
   zamkniecieMs: 3000, // wartość przyjęta: czas na dokończenie odpowiedzi przy zamykaniu serwera
   // wartość przyjęta: koszt scrypt – 32 MB na obliczenie, najwyżej 4 naraz (pula wątków Node), czyli ok. 128 MB z 1 GB

@@ -40,7 +40,9 @@ npm run konta -- haslo-instruktora      # hasło wpisywane bez wyświetlania
 npm run serwer                          # http://localhost:8787/
 ```
 
-**Zajęcia:** kursant startuje tylko przy otwartych zajęciach. Instruktor otwiera i zamyka je na swojej stronie (`/instruktor`); zapomniane zamykają się same po 12 godzinach. Zamknięcie nie przerywa trwającego lotu, blokuje następny start. Tam też „Zablokuj wskazówki” dla całej grupy. Stan zajęć jest w bazie i przetrwa ponowne uruchomienie serwera. Instruktor w symulatorze lata zawsze. Starsza baza kont działa dalej – tabela zajęć dodaje się sama.
+**Zajęcia:** kursant startuje tylko przy otwartych zajęciach. Instruktor otwiera i zamyka je na swojej stronie (`/instruktor`); zapomniane zamykają się same po 12 godzinach. Zamknięcie nie przerywa trwającego lotu, blokuje następny start. Tam też „Zablokuj wskazówki” dla całej grupy. Stan zajęć jest w bazie i przetrwa ponowne uruchomienie serwera. Instruktor w symulatorze lata zawsze. Starsza baza działa dalej – przebudowuje się sama przy pierwszym uruchomieniu (konta, trwające zajęcia i blokada wskazówek zostają); przed aktualizacją zatrzymaj serwer i skopiuj katalog danych, bo starsza wersja programu nie odczyta nowych wyników.
+
+**Tryb zajęć** instruktor wybiera przed otwarciem: „Szkolenie z wynikami” – loty kursantów trafiają na serwer i do panelu instruktora (zajęcia → kursant → lot → tabela miar); „Trenażer” – niczego nie zapisujemy. Wynik powstaje po przyziemieniu, czeka w przeglądarce i jest wysyłany tylko na ziemi, także po przerwie w sieci. Niewysłane wyniki zostają na tym komputerze do ponownego zalogowania na to samo konto, więc nie czyść danych przeglądarki, gdy panel dolny pokazuje „Wyniki do wysłania”.
 
 Nowe kody: `npm run konta -- nowe-kody` albo `npm run konta -- nowy-kod 3`. Po nowym buildzie uruchom serwer ponownie.
 
@@ -49,7 +51,7 @@ Nowe kody: `npm run konta -- nowe-kody` albo `npm run konta -- nowy-kod 3`. Po n
 | `DRONSYM_NASLUCH` | `localhost` | adres nasłuchu; `::` – wszystkie adresy IPv4 i IPv6 |
 | `DRONSYM_PORT` | `8787` | port |
 | `DRONSYM_ADRES` | `http://localhost:PORT` | adres, pod którym kursanci otwierają stronę; musi się zgadzać dokładnie. HTTPS zapewnia pośrednik |
-| `DRONSYM_DANE` | `server-dane/` | katalog bazy kont, sesji i stanu zajęć (poza gitem) |
+| `DRONSYM_DANE` | `server-dane/` | katalog bazy kont, sesji, zajęć i wyników (poza gitem) |
 
 Zwykłe `npm run dev`, `build` i `preview` działają bez logowania.
 

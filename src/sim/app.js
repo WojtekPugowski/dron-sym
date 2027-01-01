@@ -1,3 +1,5 @@
+// Wyniki lotów (01.01.2027, paczka kursowa): zapis sesji kursanta i kolejka do serwera (src/sim/wyniki.js) – po krokach
+// klatki, w startSession i pagehide tuż przed końcem sesji; tryb zajęć na panelu dolnym i przy wyniku.
 // Zajęcia (01.01.2027, paczka kursowa): stan z serwera (src/sim/zajecia.js) – blokada startu przez flightBlocked() i
 // silniki, komunikat nad obrazem, blokada wskazówek całej grupy (HintsSwitch).
 // Serwer kursowy, RC-N1 (01.01.2027): pilot USB domyślnym źródłem (src/input/source.js), „Zmień port”, wskazówka
@@ -51,6 +53,7 @@ import {
 } from './areaSelect.js';
 import { KURS, CourseAccount } from './kurs.js';
 import { Zajecia } from './zajecia.js';
+import { KolejkaWynikow, ZapisLotu, TEKSTY_WYNIKOW } from './wyniki.js';
 import { createTerrainConsole } from './terrainConsole.js';
 import { crashMessage } from './crashNotice.js';
 import { CameraRig, configureCameras, CAMERA_LABELS } from './cameras.js';
@@ -65,7 +68,7 @@ import { ScenarioRun } from '../scenarios/autopilot.js';
 import { findScenario, scenarioList } from '../scenarios/p5.js';
 import { TRAINING_AREA_ID, exerciseById, exerciseOptions, resolveExercise, cwiczeniaSha256 } from '../training/cwiczenia.js';
 import { ExerciseSession } from '../training/sesja.js';
-import { renderExercisePanel, renderExerciseResult, renderGrades } from './exercisePanel.js';
+import { renderExercisePanel, renderExerciseResult, renderGrades, WYNIK_TEKSTY } from './exercisePanel.js';
 import { TEKSTY as HINT_TEKSTY, HintThrottle, tekstPodpowiedzi, przebiegNakladki, geometriaNakladki, poPrzelocie1, opisWskazowek, podpowiedzUkryta } from './hints.js';
 
 const $ = (id) => document.getElementById(id);
@@ -159,6 +162,7 @@ let wasLanded = true; // stan z poprzedniej klatki – start zamyka panel
  */
 function startSession(przyczyna = 'reset') {
   if (scenario && !scenarioStarting) abortScenario(przyczyna === 'reset' ? 'Reset' : 'zmiana ćwiczenia (profil, kategoria albo obszar)');
+  results?.koniecSesji(session.loop, przyczyna); // przed zamknięciem: ocena i wskazówki jeszcze tej sesji
   exercises.start(
     sessionStartOptions({
       profileId,
@@ -307,6 +311,16 @@ let areaLoading = false; // trwa ładowanie danych obszaru – lot zablokowany, 
 const lessons = KURS ? new Zajecia() : null;
 const lessonClosed = () => lessons !== null && !lessons.wolnoStartowac;
 const flightBlocked = () => areaLoading || lessonClosed();
+// Wyniki lotów kursanta (src/sim/wyniki.js): tylko szkolenie z wynikami; kolejka w localStorage, wysyłka tylko na ziemi.
+function browserStorage() {
+  try {
+    return localStorage;
+  } catch {
+    return null; // zablokowany – wyniki tylko w pamięci karty, z komunikatem
+  }
+}
+const queue = lessons && new KolejkaWynikow({ storage: browserStorage(), naZiemi: () => session.canChangeExercise() });
+const results = lessons && new ZapisLotu({ kolejka: queue, zajecia: lessons, cwiczenia: exercises });
 function applyAreaMessages(sel) {
   msgError.hidden = true;
   if (sel.message) {
@@ -669,7 +683,13 @@ function renderModeButtons() {
 }
 
 // Paczka kursowa: konto, „Wyloguj” i „Panel instruktora” na panelu dolnym (elementy wstawia vite.kurs.config.js).
-const account = KURS ? new CourseAccount($, { canLogout: () => session.canChangeExercise() }) : null;
+const account = KURS ? new CourseAccount($, {
+  canLogout: () => session.canChangeExercise(),
+  beforeLogout: () => {
+    results.koniecSesji(session.loop, 'zamkniecie-karty'); // wylogowanie opuszcza stronę – pagehide nic już nie dopisze
+    return queue.wyslijPrzedWylogowaniem();
+  },
+}) : null;
 
 // Kategorię, obszar i profil zmienia się tylko na ziemi: w locie wszystkie trzy listy zablokowane
 // (obszar także na czas ładowania danych).
@@ -1110,6 +1130,28 @@ function renderLesson(m) {
   if (el.textContent !== (text ?? '')) el.textContent = text ?? '';
   el.hidden = text === null;
 }
+/** Panel dolny: tryb zajęć (kursant) i wyniki czekające na wysłanie; przy wyniku – uwaga zależna od trybu. Elementy jak wyżej. */
+let shownAccount = null;
+function renderLessonMode() {
+  const { czeka, odrzucone, niezapisane } = queue.stan;
+  const texts = {
+    'lesson-mode': lessons.rola === 'kursant' && !niezapisane ? TEKSTY_WYNIKOW[results.tryb] ?? '' : '',
+    'results-queue': niezapisane ? TEKSTY_WYNIKOW.niezapisane : [
+      czeka ? TEKSTY_WYNIKOW.czeka.replace('{N}', String(czeka)) : '',
+      odrzucone ? TEKSTY_WYNIKOW.odrzucone.replace('{N}', String(odrzucone)) : '',
+    ].filter(Boolean).join('. '),
+    'exercise-result-note': results.tryb === 'trenazer' ? TEKSTY_WYNIKOW.wskazowkaTrenazera : WYNIK_TEKSTY.wskazowka,
+  };
+  for (const [id, text] of Object.entries(texts)) if ($(id).textContent !== text) $(id).textContent = text;
+  // w tej przeglądarce (inna karta) zalogowało się inne konto: na ziemi nowa sesja, żeby jego loty nie trafiły do poprzedniego
+  if (lessons.konto !== shownAccount && session.canChangeExercise()) {
+    if (shownAccount !== null) {
+      account.refresh();
+      reset();
+    }
+    shownAccount = lessons.konto;
+  }
+}
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.25);
   last = t;
@@ -1147,6 +1189,8 @@ function frame(t) {
   const m = model();
   const gimbal = session.gimbal;
   syncControls(); // przyciski i HUD pokazują stan z sesji najpóźniej po kroku, w którym zmiana obowiązuje
+  results?.tick(session.loop); // przyziemienie i rozbicie – wpis do kolejki
+  queue?.tick(t, lessons.rola === 'kursant' ? lessons.konto : null);
   if (session.canChangeExercise() === shownLocked) renderLocks(); // lot ↔ ziemia: blokada list
   // rozbicie (P5 etap 4A): rdzeń zamknął sesję – dziennik już w session.logs, savedAt – metadana z tej strony;
   // komunikat o rozbiciu (4B) pod kursem i kompasem do resetu (nowa sesja – model bez rozbicia, komunikat znika)
@@ -1204,7 +1248,10 @@ function frame(t) {
   screen.needsPilot = comboSource && sourceName === 'rc' && !rc.connected;
   screen.needsPort = comboSource && sourceName === 'rc' && rc.connected && rc.noData;
   screen.lessonClosed = lessonClosed();
-  if (lessons) renderLesson(m);
+  if (lessons) {
+    renderLesson(m);
+    renderLessonMode();
+  }
   hud.update(screen);
   if (!$('yard-map').hidden) yardMap.draw(m.pos.x, m.pos.z, m.heading);
   if (t - lastUi > 500) {
@@ -1230,6 +1277,7 @@ requestAnimationFrame(frame);
 // Powrót z pamięci podręcznej przeglądarki (bfcache) – nowa sesja.
 addEventListener('pagehide', () => {
   abortScenario('zamknięcie karty');
+  results?.koniecSesji(session.loop, 'zamkniecie-karty'); // zapis w localStorage, wysyłka po powrocie na stronę
   session.finish({ savedAt: nowIso(), przyczyna: 'zamkniecie-karty' });
 });
 addEventListener('pageshow', (e) => {
