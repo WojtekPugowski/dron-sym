@@ -42,8 +42,9 @@ import { handleSimKey, fPositionButtons, createSimActions } from './keys.js';
 import { createWorld } from './scene.js';
 import { AREAS, OBJECT_FILES, objectFilesSha256 } from '../areas/loader.js';
 import {
-  TEST_AREA_ID, areaOptions, areaLabel, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing, areaCollisionWorld,
+  defaultAreaId, areaOptions, areaLabel, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing, areaCollisionWorld,
 } from './areaSelect.js';
+import { KURS, CourseAccount } from './kurs.js';
 import { createTerrainConsole } from './terrainConsole.js';
 import { crashMessage } from './crashNotice.js';
 import { CameraRig, configureCameras, CAMERA_LABELS } from './cameras.js';
@@ -139,7 +140,7 @@ const hintThrottle = new HintThrottle();
 let shownTrack = { world: null, ocena: null, pass: null };
 /** Ćwiczenie i wariant dla bieżącego obszaru (poza obszarem szkoleniowym – lot swobodny). */
 const currentExercise = () => resolveExercise({ areaId, exerciseId: settings.exercise, warianty: settings.warianty });
-let areaId = TEST_AREA_ID; // ustawiany niżej, po wyborze i załadowaniu obszaru
+let areaId = defaultAreaId(); // ustawiany niżej, po wyborze i załadowaniu obszaru
 /** Trwający scenariusz lotu (__sim.scenariusz): { scn, run, resolve, clock } albo null. */
 let scenario = null;
 let scenarioStarting = false; // nowa sesja na start scenariusza – bez przerywania go
@@ -311,7 +312,7 @@ function buildWorld(sel) {
     try {
       return { sel, world: createWorld(renderer, sel.data) };
     } catch (e) {
-      return buildWorld({ changed: true, id: TEST_AREA_ID, data: null, error: e, message: msgDataMissing(areaLabel(sel.id), e) });
+      return buildWorld({ changed: true, id: defaultAreaId(), data: null, error: e, message: msgDataMissing(areaLabel(sel.id), e) });
     }
   }
   return { sel, world: createWorld(renderer, null, OBJECT_FILES[sel.id].data) };
@@ -330,7 +331,7 @@ let areaData = null;
 let terrainCache = null; // __sim.terrain – tworzone przy pierwszym użyciu, zerowane przy zmianie obszaru
 let world;
 {
-  const first = buildWorld(await chooseArea(initialArea.id, TEST_AREA_ID));
+  const first = buildWorld(await chooseArea(initialArea.id, defaultAreaId()));
   world = first.world;
   areaId = first.sel.id;
   areaData = first.sel.data;
@@ -476,7 +477,7 @@ rc.addEventListener('state', renderInput);
 
 // Podpowiedź pada jest generowana z mapowania (padHint – tylko numery elementów, bez identyfikatora urządzenia).
 const HINTS = {
-  rc: 'Układ drążków: Mode 2. Kalibracja i odwracanie osi: strona testu wejścia. Powiększenie: klawisze Z / X albo przyciski ekranowe.',
+  rc: `Układ drążków: Mode 2. ${KURS ? '' : 'Kalibracja i odwracanie osi: strona testu wejścia. '}Powiększenie: klawisze Z / X albo przyciski ekranowe.`,
   keyboard:
     'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, Z/X – powiększenie (przybliż / oddal), 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A. M – panel, N – wskazówki.',
 };
@@ -622,6 +623,9 @@ function renderModeButtons() {
   $('fpos-note').hidden = !fb.noteVisible;
 }
 
+// Paczka kursowa: konto i „Wyloguj” w panelu bocznym (elementy wstawia vite.kurs.config.js).
+const account = KURS ? new CourseAccount($, { canLogout: () => session.canChangeExercise() }) : null;
+
 // Kategorię, obszar i profil zmienia się tylko na ziemi: w locie wszystkie trzy listy zablokowane
 // (obszar także na czas ładowania danych).
 let shownLocked = null;
@@ -634,6 +638,7 @@ function renderLocks() {
   $('exercise').disabled = locked || areaLoading;
   $('variant').disabled = locked || areaLoading;
   $('exercise-lock').hidden = !locked;
+  account?.setLocked(locked);
   // tłumaczenie robocze (komunikaty.md): w obszarze szkoleniowym także „ćwiczenie”
   $('exercise-lock').textContent = areaId === TRAINING_AREA_ID
     ? 'Kategorię, obszar, ćwiczenie i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).'

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Logowanie – dron-sym</title>
+    <link rel="stylesheet" href="/strony/strony.css" />
+  </head>
+  <body>
+    <main>
+      <h1>dron-sym</h1>
+      <!-- method="post": gdyby skrypt się nie wczytał, kod nie trafi do adresu strony -->
+      <form id="logowanie" method="post" action="/logowanie">
+        <label for="konto">Konto</label>
+        <select id="konto" required autofocus>
+          <option value="">Wybierz konto</option>
+          <option value="kursant-1">Kursant 1</option>
+          <option value="kursant-2">Kursant 2</option>
+          <option value="kursant-3">Kursant 3</option>
+          <option value="kursant-4">Kursant 4</option>
+          <option value="kursant-5">Kursant 5</option>
+          <option value="instruktor">Instruktor</option>
+        </select>
+        <label for="sekret">Kod lub hasło</label>
+        <input id="sekret" type="password" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button id="zaloguj" class="primary">Zaloguj</button>
+        <p id="blad" class="error" role="alert"></p>
+      </form>
+    </main>
+    <script type="module" src="/strony/logowanie.js"></script>
+  </body>
+</html>

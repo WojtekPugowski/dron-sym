@@ -5,6 +5,7 @@
 // funkcja dla aplikacji i Node, tylko wybór funkcji z terrain.js – bez geometrii tutaj); zgodność sumy pliku obiektów
 // przy odtwarzaniu – objectShaMismatch (format dziennika 4).
 import { AREAS, OBJECT_FILES, hasObjectFile, loadAreaData } from '../areas/loader.js';
+import { KURS } from './kurs.js';
 import { createTerrain, createAreaCollisionWorld, trainingAreaWorld } from './terrain.js';
 
 /** Obszar domyślny (scena testowa 1×1 km z 1.0.0). Zgodny z DEFAULT_AREA w session.js. */
@@ -19,10 +20,15 @@ export const IN_PREPARATION = new Set();
 /**
  * Obszary całkiem ukryte w interfejsie (P17 etap 1, decyzja z 05.12.2026): brak na liście „Obszar”, parametr adresu
  * ?obszar=… i zapis w localStorage – ignorowane (jak nieznany obszar), wybór – bez zmiany. Osobny mechanizm, nie
- * IN_PREPARATION. Od P17 etapu 2 pusty (obszar szkoleniowy odkryty).
+ * IN_PREPARATION. Od P17 etapu 2 pusty (obszar szkoleniowy odkryty); w paczce kursowej (kurs.js) – wszystkie poza
+ * szkoleniowym (decyzja z 01.01.2027), także obszary dodane później.
  */
-export const HIDDEN_AREAS = new Set();
+export const hiddenAreaIds = (kurs, areas = AREAS) => (kurs ? Object.keys(areas).filter((id) => id !== 'szkoleniowy') : []);
+export const HIDDEN_AREAS = new Set(hiddenAreaIds(KURS));
 export const isHidden = (id) => HIDDEN_AREAS.has(id);
+/** Obszar domyślny i powrotu awaryjnego: testowy, a gdy ukryty – pierwszy widoczny. */
+export const defaultAreaId = (areas = AREAS) =>
+  (isHidden(TEST_AREA_ID) ? Object.keys(areas).find((id) => !isHidden(id)) ?? TEST_AREA_ID : TEST_AREA_ID);
 
 /** Teksty interfejsu – tłumaczenia robocze, katalog: docs/wiedza/komunikaty.md. */
 export const MARK_IN_PREPARATION = 'w przygotowaniu';
@@ -59,7 +65,7 @@ export function sourceNotice(area) {
 /**
  * Obszar na starcie strony. Kolejność: (1) parametr adresu ?obszar=… – skrót dla dewelopera, ma pierwszeństwo nad
  * zapisem w localStorage (ustawia listę na to ładowanie; sam NIE zmienia zapisu); (2) zapis w localStorage;
- * (3) obszar testowy. Nieznany albo ukryty (HIDDEN_AREAS) identyfikator – ostrzeżenie w konsoli i następne źródło.
+ * (3) obszar domyślny (defaultAreaId – testowy; w paczce kursowej szkoleniowy). Nieznany albo ukryty (HIDDEN_AREAS) identyfikator – ostrzeżenie w konsoli i następne źródło.
  * @returns {{ id: string, from: 'adres'|'zapis'|'domyślny', warnings: string[] }}
  */
 export function resolveInitialArea({ search = '', stored = null, areas = AREAS } = {}) {
@@ -68,10 +74,10 @@ export function resolveInitialArea({ search = '', stored = null, areas = AREAS }
   const fromUrl = new URLSearchParams(search).get('obszar');
   if (fromUrl !== null) {
     if (known.includes(fromUrl)) return { id: fromUrl, from: 'adres', warnings };
-    warnings.push(`Nieznany obszar w adresie („obszar=${fromUrl}”) – dostępne: ${known.join(', ')}; użyto zapisanego wyboru albo obszaru testowego.`);
+    warnings.push(`Nieznany obszar w adresie („obszar=${fromUrl}”) – dostępne: ${known.join(', ')}; użyto zapisanego wyboru albo obszaru ${isHidden(TEST_AREA_ID) ? 'domyślnego' : 'testowego'}.`);
   }
   if (typeof stored === 'string' && known.includes(stored)) return { id: stored, from: 'zapis', warnings };
-  return { id: TEST_AREA_ID, from: 'domyślny', warnings };
+  return { id: defaultAreaId(areas), from: 'domyślny', warnings };
 }
 
 /** Komunikat o niewczytanych danych obszaru (polecenie przygotowania danych – tools/prepare-area.mjs). */
@@ -102,7 +108,7 @@ export async function selectArea({ requestedId, currentId, canChange, load = loa
   try {
     return { changed: true, id: requestedId, data: await load(area), error: null, message: null };
   } catch (error) {
-    return { changed: true, id: TEST_AREA_ID, data: null, error, message: msgDataMissing(areaLabel(requestedId, areas), error), requested: requestedId };
+    return { changed: true, id: defaultAreaId(areas), data: null, error, message: msgDataMissing(areaLabel(requestedId, areas), error), requested: requestedId };
   }
 }
 

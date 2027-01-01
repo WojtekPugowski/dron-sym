@@ -6,6 +6,7 @@ export default defineConfig({
   define: {
     // rewizja modelu = ostatni commit zmieniający pliki symulacji (tools/model-revision.mjs), liczona przy starcie Vite / Vitest
     __MODEL_REVISION__: JSON.stringify(modelRevision({ cwd: import.meta.dirname })),
+    __KURS__: 'false', // paczka kursowa: vite.kurs.config.js
   },
   build: {
     rollupOptions: {

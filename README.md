@@ -29,6 +29,28 @@ npm test        # testy jednostkowe (vitest)
 
 Inne skrypty: `npm run build` (wersja produkcyjna do `dist/`), `npm run preview`.
 
+## Paczka kursowa i serwer z logowaniem
+
+Symulator dla kursantów: tylko obszar szkoleniowy, logowanie obowiązkowe. Wymaga Node 24 (wbudowany moduł `node:sqlite`).
+
+```bash
+npm run build:kurs                      # paczka do dist-kurs/
+npm run konta -- utworz                 # konta i kody kursantów (kody widoczne tylko raz)
+npm run konta -- haslo-instruktora      # hasło wpisywane bez wyświetlania
+npm run serwer                          # http://localhost:8787/
+```
+
+Nowe kody: `npm run konta -- nowe-kody` albo `npm run konta -- nowy-kod 3`. Po nowym buildzie uruchom serwer ponownie.
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `DRONSYM_NASLUCH` | `localhost` | adres nasłuchu; `::` – wszystkie adresy IPv4 i IPv6 |
+| `DRONSYM_PORT` | `8787` | port |
+| `DRONSYM_ADRES` | `http://localhost:PORT` | adres, pod którym kursanci otwierają stronę; musi się zgadzać dokładnie. HTTPS zapewnia pośrednik |
+| `DRONSYM_DANE` | `server-dane/` | katalog bazy kont i sesji (poza gitem) |
+
+Zwykłe `npm run dev`, `build` i `preview` działają bez logowania.
+
 ## Podłączenie RC-N1
 
 1. Włącz pilota i podłącz go kablem do **dolnego portu USB-C** (nie do portu dla telefonu).

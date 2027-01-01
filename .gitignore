@@ -1,5 +1,8 @@
 node_modules/
 dist/
+dist-kurs/
+# baza serwera kursowego (konta, sesje) – tylko lokalnie
+server-dane/
 .DS_Store
 *.log
 .env*

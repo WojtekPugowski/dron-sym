@@ -646,6 +646,18 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 01.01.2027 | Teksty kierunku w „Leć po torze” (ćw. 1–4 i 9: kolejność pachołków; ćw. 5 i 8: „najpierw wokół K5…”; ćw. 6: sam kierunek okręgu, bez uwagi o dziobie) – **zostają**. | Wojtek (decyzja 3) |
 | 01.01.2027 | „Lot ze wskazówkami” = włączone w dowolnej chwili od startu do końca oceny, także przed pierwszym zawisem – **zostaje**. | Wojtek (decyzja 4) |
 
+## 01.01.2027 – serwer i logowanie kursantów
+
+| Data | Decyzja | Źródło / uwagi |
+|---|---|---|
+| 01.01.2027 | Osobny mały serwer (planowany Mikrus 2.1, 1 GB RAM), nie ten z innymi systemami. Dostawca niepotwierdzony – kod nie zależy od dostawcy. Na razie tylko uruchomienie lokalne. | Wojtek |
+| 01.01.2027 | Najwyżej 5 kursantów naraz. Na serwerze tylko „Kursant 1”…„Kursant 5” i „Instruktor” – bez nazwisk, adresów e-mail i innych danych osobowych. | Wojtek |
+| 01.01.2027 | Logowanie obowiązkowe. Ograniczenie do sieci Wi-Fi – odłożone. | Wojtek |
+| 01.01.2027 | Na kurs tylko obszar szkoleniowy z pachołkami; pozostałe ukryte w paczce kursowej. | Wojtek |
+| 01.01.2027 | 5 błędnych prób na konto → blokada 60 s; sesja 12 h; kod kursanta 8 znaków (co najmniej 8); hasło instruktora co najmniej 12 znaków; nowe logowanie kursanta kończy jego poprzednią sesję. | Wojtek (polecenie) |
+| 01.01.2027 | **Realizacja (Claude Code), wartości przyjęte:** scrypt N = 32768, r = 8, p = 3 (32 MB na obliczenie, najwyżej 4 naraz); treść żądania do 4096 B; odbiór żądania do 15 s; lista u instruktora odświeżana co 15 s. Wartości serwera – `server/konfiguracja.js`. | do oceny Wojtka |
+| 01.01.2027 | **Realizacja:** strony logowania i instruktora to gotowe pliki w `kurs-strony/`, bez modułów wspólnych z symulatorem – dzięki temu bez sesji dostępne są tylko pliki logowania. Próba logowania liczona przed obliczeniem skrótu, żeby równoległe żądania nie omijały limitu. | do oceny Wojtka |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -684,6 +696,7 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 05.12.2026 | STS-01: dosłowne brzmienie UAS.STS-01.010(1) i UAS.STS-01.020(1) – do potwierdzenia w EUR-Lex. | [przepisy.md](przepisy.md) | **zamknięte 05.12.2026** – sprawdzone w tekście przepisu (EUR-Lex, wersja skonsolidowana 01.05.2025, polska; odczyt w czacie projektu) |
 | 31.12.2026 | P12 część 3: w oknach węższych niż ok. 1200 px (z rachunku) przy otwartym panelu bocznym telemetria może zachodzić na mapę placu. | `src/sim/sim.css` (`.hud`) | **zamknięte 31.12.2026** – P12 część 4: mapa placu ukrywana przy otwartym panelu bocznym |
 | 31.12.2026 | Po odłączeniu pilota USB **w locie** symulator nadal widzi ostatnie położenie drążków (z kodu, zachowanie sprzed P12 części 3) – czy naprawić. | `src/input/rcn1-webserial.js` | **zamknięte 31.12.2026** – P12 część 4: zawis do ponownego połączenia z drążkami na środku |
+| 01.01.2027 | Paczka kursowa nie ma strony testu wejścia, więc na stanowisku nie da się skalibrować pilota USB ani odwrócić osi (działają wartości domyślne). Do rozstrzygnięcia przy „Sprawdź stanowisko”. | `vite.kurs.config.js` | otwarte |
 
 ## Źródła
 

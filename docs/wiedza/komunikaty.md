@@ -390,6 +390,23 @@ Nakładka prowadząca: przycisk na panelu dolnym (grupa „Ćwiczenie”, klawis
 | sekcja „Wynik” | „Lot bez wskazówek” |
 | dziennik bez pola o wskazówkach (sprzed etapu 6) | „brak danych o wskazówkach” |
 
+## Logowanie i paczka kursowa (01.01.2027)
+
+Strony logowania i instruktora oraz konto w panelu bocznym; tylko w paczce kursowej (`npm run build:kurs`). Status wszystkich: **tekst roboczy (Claude Code), do oceny Wojtka**. Kod: `kurs-strony/`, `src/sim/kurs.js`, `server/`.
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| logowanie – tytuł karty, pola, przycisk | „Logowanie – dron-sym”, „Konto”, „Wybierz konto”, „Kursant 1”…„Kursant 5”, „Instruktor”, „Kod lub hasło”, „Zaloguj” |
+| logowanie – każda odmowa (zły kod, blokada, konto bez kodu) | „Nie udało się zalogować. Sprawdź konto i kod lub hasło. Po kilku błędnych próbach odczekaj minutę.” |
+| logowanie – brak połączenia albo inny adres strony | „Serwer nie przyjął żądania. Sprawdź adres strony i połączenie, potem spróbuj ponownie.” |
+| strona instruktora | „Instruktor”, „Kursanci”, „zalogowany”, „niezalogowany”, „Otwórz symulator”, „Wyloguj” |
+| strona instruktora – brak odpowiedzi | „Brak połączenia z serwerem – lista może być nieaktualna.” |
+| symulator – panel boczny | nazwa konta, „Wyloguj” |
+| symulator – „Wyloguj” w locie (dymek) | „Wylogowanie tylko na ziemi” |
+| wylogowanie nieudane | „Nie udało się wylogować. Spróbuj ponownie.” |
+| odpowiedzi serwera bez strony (zwykły tekst) | „Wymagane logowanie.”, „Brak dostępu.”, „Nie ma takiej strony.”, „Żądanie z innego adresu niż adres serwera.”, „Za duża treść żądania.”, „Nieprawidłowe żądanie.”, „Przerwane żądanie.”, „Niedozwolona metoda.”, „Nie udało się zalogować.”, „Błąd serwera.” |
+| podpowiedź pilota USB w paczce kursowej (bez strony testu wejścia) | „Układ drążków: Mode 2. Powiększenie: klawisze Z / X albo przyciski ekranowe.” |
+
 ## Terminy i skróty do słownika (P17)
 
 Lista robocza; definicje spoza bazy wiedzy – „do uzupełnienia”.

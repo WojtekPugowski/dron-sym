@@ -197,3 +197,7 @@ textarea { width: 100%; resize: vertical; font: inherit; color: var(--panel-text
 /* Napis „Scenariusz: …” (scenariusz lotu z konsoli): pod paskiem stanu, nad lewymi kafelkami. */
 #scenario-label { position: absolute; top: calc(var(--u) * 6.5); left: calc(var(--u)); z-index: 1; padding: 0 8px; border-radius: 4px; background: rgba(20, 60, 120, 0.85); color: #fff; font-size: max(11px, calc(var(--u) * 1.3)); line-height: 1.5; font-weight: 600; pointer-events: none; }
 #scenario-label[hidden] { display: none; }
+
+/* paczka kursowa: nazwa konta i „Wyloguj” u góry panelu bocznego */
+.account { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.account strong { min-width: 0; overflow-wrap: anywhere; }

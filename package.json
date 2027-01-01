@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:kurs": "vite build --config vite.kurs.config.js",
+    "serwer": "node --disable-warning=ExperimentalWarning server/start.js",
+    "konta": "node --disable-warning=ExperimentalWarning server/konta.js",
     "preview": "vite preview",
     "test": "vitest run"
   },
