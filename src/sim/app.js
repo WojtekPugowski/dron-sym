@@ -1,3 +1,5 @@
+// Serwer kursowy, RC-N1 (01.01.2027): pilot USB domyślnym źródłem (src/input/source.js), „Zmień port”, wskazówka
+// o podłączeniu pilota zamiast podpowiedzi rozruchu, konto na panelu dolnym (paczka kursowa).
 // P17 etap 6 (31.12.2026): „Wskazówki” – tor na placu i mapie, podpowiedź u góry, przełącznik (przycisk, pole w panelu,
 // klawisz N); logika w src/sim/hints.js, zapis w meta.exercise.ocena przez ExerciseSession.
 // P12 część 1 (31.12.2026): ekran lotu według szkicu (hud.js, screenLogic.js), panel dolny chowany (M) i zamykany przy
@@ -30,6 +32,7 @@ import { zeroState } from '../input/mapping.js';
 import { combineInputs } from '../input/combine.js';
 import { EngineGate } from '../input/engines.js';
 import { LinkGuard } from '../input/linkLoss.js';
+import { initialSource, portHint } from '../input/source.js';
 import { DroneSound, soundLoad, DEFAULT_VOLUME } from './sound.js';
 import { stepRpm } from './motorSpin.js';
 import { zoomOptics } from './optics.js';
@@ -86,7 +89,7 @@ settings.params ??= {};
 const calibration = new Calibration(); // ta sama kalibracja co na stronie testu wejścia
 const rc = new RCN1WebSerial({ calibration, mode: 'poll' });
 const sources = { rc, gamepad: new GamepadSource(), keyboard: new KeyboardSource() };
-let sourceName = sources[settings.source] ? settings.source : 'keyboard';
+let sourceName = initialSource(settings.source, RCN1WebSerial.supported);
 // Silniki (P12, część 3): pad i pilot USB – rozruch drążkami (src/input/engines.js); klawiatura i scenariusze – bez.
 const engines = new EngineGate();
 // Rozłączenie kontrolera w locie (P12, część 4) – zawis do ponownego połączenia z drążkami na środku.
@@ -464,6 +467,16 @@ $('btn-connect').addEventListener('click', async () => {
   }
   renderInput();
 });
+// „Zmień port”: okno wyboru także przy połączonym pilocie, tylko na ziemi (start w czasie otwartego okna – bez zmiany).
+$('btn-change-port').addEventListener('click', async () => {
+  if (!session.canChangeExercise()) return;
+  try {
+    await rc.requestAndConnect({ allow: () => session.canChangeExercise() });
+  } catch (e) {
+    if (e?.name !== 'NotFoundError') console.warn(e);
+  }
+  renderInput();
+});
 $('btn-reconnect').addEventListener('click', async () => {
   try {
     await rc.reconnect();
@@ -481,10 +494,13 @@ const HINTS = {
   keyboard:
     'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, Z/X – powiększenie (przybliż / oddal), 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A. M – panel, N – wskazówki.',
 };
+$('port-hint').textContent = portHint(navigator.userAgentData?.platform ?? navigator.platform);
 const hintText = () => (sourceName === 'gamepad' ? padHint(sources.gamepad.mapping, sources.gamepad.connected) : HINTS[sourceName]);
 
 function renderInput() {
   $('rc-controls').hidden = sourceName !== 'rc';
+  $('port-hint').hidden = sourceName !== 'rc';
+  renderPortButton();
   $('input-hint').textContent = hintText();
   $('pad-controls').hidden = sourceName !== 'gamepad';
   const el = $('input-status');
@@ -515,6 +531,13 @@ function renderInput() {
   }
   el.textContent = text;
   el.className = `status ${cls}`;
+}
+
+/** „Zmień port” – tylko na ziemi (stan odświeża też renderLocks). */
+function renderPortButton() {
+  const flying = !session.canChangeExercise();
+  $('btn-change-port').disabled = flying || !RCN1WebSerial.supported || (rc.state === 'connecting' && !rc.auto);
+  $('btn-change-port').title = flying ? 'Zmiana portu tylko na ziemi' : '';
 }
 
 // Kreator mapowania pada: okno w panelu wejścia; jedna logika (src/input/padUi.js) także na stronie testu wejścia.
@@ -623,7 +646,7 @@ function renderModeButtons() {
   $('fpos-note').hidden = !fb.noteVisible;
 }
 
-// Paczka kursowa: konto i „Wyloguj” w panelu bocznym (elementy wstawia vite.kurs.config.js).
+// Paczka kursowa: konto, „Wyloguj” i „Panel instruktora” na panelu dolnym (elementy wstawia vite.kurs.config.js).
 const account = KURS ? new CourseAccount($, { canLogout: () => session.canChangeExercise() }) : null;
 
 // Kategorię, obszar i profil zmienia się tylko na ziemi: w locie wszystkie trzy listy zablokowane
@@ -639,6 +662,7 @@ function renderLocks() {
   $('variant').disabled = locked || areaLoading;
   $('exercise-lock').hidden = !locked;
   account?.setLocked(locked);
+  renderPortButton();
   // tłumaczenie robocze (komunikaty.md): w obszarze szkoleniowym także „ćwiczenie”
   $('exercise-lock').textContent = areaId === TRAINING_AREA_ID
     ? 'Kategorię, obszar, ćwiczenie i profil można zmienić tylko na ziemi (zmiana = reset na punkt startu).'
@@ -1146,6 +1170,7 @@ function frame(t) {
   screen.sticks = deviceRaw; // prawdziwe położenie drążków, nie wejście po blokadzie
   screen.engine = !comboSource ? null : engines.running ? 'on' : engines.progress > 0 ? 'arming' : 'off';
   screen.engineProgress = engines.progress;
+  screen.needsPilot = comboSource && sourceName === 'rc' && !rc.connected;
   hud.update(screen);
   if (!$('yard-map').hidden) yardMap.draw(m.pos.x, m.pos.z, m.heading);
   if (t - lastUi > 500) {

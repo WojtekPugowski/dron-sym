@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { AREAS } from '../src/areas/loader.js';
 import { HIDDEN_AREAS, areaOptions, defaultAreaId, hiddenAreaIds, resolveInitialArea, selectArea } from '../src/sim/areaSelect.js';
-import { KURS, CourseAccount, MSG_LOGOUT_FAILED, TITLE_LOGOUT_LOCKED } from '../src/sim/kurs.js';
+import { KURS, CourseAccount, MSG_LOGOUT_FAILED, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED } from '../src/sim/kurs.js';
 import { wczytajPaczke } from '../server/serwer.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -35,12 +35,16 @@ describe('zawartość paczki', () => {
       for (const s of html.match(/<script[^>]*>[^]*?<\/script>/g)) expect(s).toMatch(/src="\/[^"]+"[^>]*><\/script>$/);
     }
   });
-  it('konto i „Wyloguj” tylko w paczce kursowej', () => {
+  it('grupa „Konto” na panelu dolnym tylko w paczce kursowej, w jednym miejscu', () => {
     const html = readFileSync(join(out, 'index.html'), 'utf8');
-    for (const id of ['account-name', 'btn-logout', 'account-error']) {
-      expect(html).toContain(`id="${id}"`);
+    const grupa = html.slice(html.indexOf('id="dock-account"'), html.indexOf('id="dock-view"'));
+    expect(html.indexOf('id="dock-account"')).toBeGreaterThan(html.indexOf('id="panel-dock"'));
+    for (const id of ['dock-account', 'account-name', 'btn-logout', 'btn-instructor', 'account-error']) {
+      if (id !== 'dock-account') expect(grupa, id).toContain(`id="${id}"`);
+      expect(html.split(`id="${id}"`), id).toHaveLength(2);
       expect(read('index.html')).not.toContain(`id="${id}"`);
     }
+    expect(grupa).toMatch(/id="btn-instructor" hidden>Panel instruktora</);
     expect(KURS).toBe(false);
   });
 });
@@ -71,21 +75,23 @@ describe('obszary w paczce kursowej', () => {
   });
 });
 
-describe('konto w panelu bocznym', () => {
+describe('konto na panelu dolnym', () => {
   function ui(o) {
     const el = {};
     const $ = (id) => (el[id] ??= { hidden: true, textContent: '', addEventListener() {} });
     const wywolania = [];
     const cele = [];
+    const otwarte = [];
     const k = new CourseAccount($, {
       canLogout: () => o.naZiemi,
       fetchFn: async (url, i) => {
         wywolania.push(`${i?.method ?? 'GET'} ${url}`);
-        return url === '/konto' ? { ok: true, json: async () => ({ nazwa: 'Kursant 4' }) } : { ok: o.ok ?? true, status: 500 };
+        return url === '/konto' ? { ok: true, json: async () => ({ nazwa: 'Kursant 4', rola: o.rola ?? 'kursant' }) } : { ok: o.ok ?? true, status: 500 };
       },
       goTo: (u) => cele.push(u),
+      open: (u) => otwarte.push(u),
     });
-    return { k, el, wywolania, cele };
+    return { k, el, wywolania, cele, otwarte };
   }
   it('nazwa konta; w locie przycisk zablokowany i bez żądania; na ziemi wylogowanie', async () => {
     const o = { naZiemi: false };
@@ -100,6 +106,28 @@ describe('konto w panelu bocznym', () => {
     await k.logout();
     expect(wywolania.at(-1)).toBe('POST /wyloguj');
     expect(cele).toEqual(['/logowanie']);
+  });
+  it('„Panel instruktora” tylko dla instruktora', async () => {
+    const kursant = ui({ naZiemi: true });
+    await kursant.k.ready;
+    expect(kursant.el['btn-instructor'].hidden).toBe(true);
+    const instruktor = ui({ naZiemi: true, rola: 'instruktor' });
+    await instruktor.k.ready;
+    expect(instruktor.el['btn-instructor'].hidden).toBe(false);
+  });
+  it('„Panel instruktora”: w locie zablokowany i nic nie otwiera; na ziemi /instruktor', async () => {
+    const o = { naZiemi: false, rola: 'instruktor' };
+    const { k, el, otwarte } = ui(o);
+    await k.ready;
+    k.setLocked(true);
+    expect(el['btn-instructor']).toMatchObject({ disabled: true, title: TITLE_INSTRUCTOR_LOCKED });
+    k.openInstructor();
+    expect(otwarte).toEqual([]);
+    o.naZiemi = true;
+    k.setLocked(false);
+    expect(el['btn-instructor']).toMatchObject({ disabled: false, title: '' });
+    k.openInstructor();
+    expect(otwarte).toEqual(['/instruktor']);
   });
   it('błąd serwera – komunikat, bez opuszczania strony', async () => {
     const { k, el, cele } = ui({ naZiemi: true, ok: false });
@@ -122,6 +150,6 @@ describe('wygląd i teksty stron', () => {
     const js = read('kurs-strony/strony/logowanie.js') + read('kurs-strony/instruktor/strona.js');
     const teksty = [...js.matchAll(/'([A-ZŁŚŻ][^'\n]* [^'\n]*\.)'/g)].map((m) => m[1]);
     expect(teksty.length).toBeGreaterThanOrEqual(4);
-    for (const t of [...teksty, MSG_LOGOUT_FAILED, TITLE_LOGOUT_LOCKED]) expect(katalog, t).toContain(t);
+    for (const t of [...teksty, MSG_LOGOUT_FAILED, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED]) expect(katalog, t).toContain(t);
   });
 });

@@ -392,7 +392,7 @@ Nakładka prowadząca: przycisk na panelu dolnym (grupa „Ćwiczenie”, klawis
 
 ## Logowanie i paczka kursowa (01.01.2027)
 
-Strony logowania i instruktora oraz konto w panelu bocznym; tylko w paczce kursowej (`npm run build:kurs`). Status wszystkich: **tekst roboczy (Claude Code), do oceny Wojtka**. Kod: `kurs-strony/`, `src/sim/kurs.js`, `server/`.
+Strony logowania i instruktora oraz konto na panelu dolnym; tylko w paczce kursowej (`npm run build:kurs`). Status wszystkich: **tekst roboczy (Claude Code), do oceny Wojtka**. Kod: `kurs-strony/`, `src/sim/kurs.js`, `server/`.
 
 | Miejsce / warunek | Polski (PL) |
 |---|---|
@@ -401,11 +401,26 @@ Strony logowania i instruktora oraz konto w panelu bocznym; tylko w paczce kurso
 | logowanie – brak połączenia albo inny adres strony | „Serwer nie przyjął żądania. Sprawdź adres strony i połączenie, potem spróbuj ponownie.” |
 | strona instruktora | „Instruktor”, „Kursanci”, „zalogowany”, „niezalogowany”, „Otwórz symulator”, „Wyloguj” |
 | strona instruktora – brak odpowiedzi | „Brak połączenia z serwerem – lista może być nieaktualna.” |
-| symulator – panel boczny | nazwa konta, „Wyloguj” |
+| symulator – panel dolny, grupa „Konto” | „Konto:” i nazwa konta, „Wyloguj”; dla instruktora „Panel instruktora” |
+| symulator – „Panel instruktora” w locie (dymek) | „Panel instruktora tylko na ziemi” |
 | symulator – „Wyloguj” w locie (dymek) | „Wylogowanie tylko na ziemi” |
 | wylogowanie nieudane | „Nie udało się wylogować. Spróbuj ponownie.” |
 | odpowiedzi serwera bez strony (zwykły tekst) | „Wymagane logowanie.”, „Brak dostępu.”, „Nie ma takiej strony.”, „Żądanie z innego adresu niż adres serwera.”, „Za duża treść żądania.”, „Nieprawidłowe żądanie.”, „Przerwane żądanie.”, „Niedozwolona metoda.”, „Nie udało się zalogować.”, „Błąd serwera.” |
 | podpowiedź pilota USB w paczce kursowej (bez strony testu wejścia) | „Układ drążków: Mode 2. Powiększenie: klawisze Z / X albo przyciski ekranowe.” |
+
+## Pilot USB – wybór portu i połączenie (01.01.2027)
+
+Zwykły build i paczka kursowa, źródło „Pilot USB”. Status wszystkich: **tekst roboczy (Claude Code; podpowiedzi z polecenia Wojtka z 01.01.2027), do oceny Wojtka**. Kod: `src/input/source.js`, `src/sim/app.js`, `src/sim/screenLogic.js`. Dane o portach: [pilot-rcn1.md](pilot-rcn1.md).
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| przycisk obok „Połącz” | „Zmień port” |
+| „Zmień port” w locie (dymek) | „Zmiana portu tylko na ziemi” |
+| podpowiedź pod przyciskami, macOS | „macOS: wybierz port „usbmodem…” kończący się cyfrą 3, nie 5.” |
+| podpowiedź pod przyciskami, Windows | „Windows: wybierz „USB VCOM For Protocol”, nie „For Debug”. Jeśli portu nie ma na liście, potrzebny jest sterownik producenta.” |
+| system nierozpoznany | obie podpowiedzi, jedna po drugiej |
+| nad obrazem na ziemi, pilot USB niepołączony (zamiast podpowiedzi rozruchu) | „Podłącz pilota USB: Ustawienia → Połącz” |
+| nad obrazem na ziemi, silniki wyłączone (istniejący) | „Rozruch: oba drążki w dół i do środka, przytrzymaj” |
 
 ## Terminy i skróty do słownika (P17)
 

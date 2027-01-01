@@ -31,7 +31,7 @@ Inne skrypty: `npm run build` (wersja produkcyjna do `dist/`), `npm run preview`
 
 ## Paczka kursowa i serwer z logowaniem
 
-Symulator dla kursantów: tylko obszar szkoleniowy, logowanie obowiązkowe. Wymaga Node 24 (wbudowany moduł `node:sqlite`).
+Symulator dla kursantów: tylko obszar szkoleniowy, logowanie obowiązkowe; konto, „Wyloguj” i (dla instruktora) „Panel instruktora” – na panelu dolnym. Wymaga Node 24 (wbudowany moduł `node:sqlite`).
 
 ```bash
 npm run build:kurs                      # paczka do dist-kurs/
@@ -54,9 +54,11 @@ Zwykłe `npm run dev`, `build` i `preview` działają bez logowania.
 ## Podłączenie RC-N1
 
 1. Włącz pilota i podłącz go kablem do **dolnego portu USB-C** (nie do portu dla telefonu).
-2. Na stronie wybierz źródło „Pilot USB (Web Serial)” i kliknij **Połącz**.
+2. Źródło „Pilot USB (Web Serial)” jest domyślne (bez Web Serial – klawiatura; zapisany wybór ma pierwszeństwo). W „Ustawieniach” kliknij **Połącz**.
 3. W oknie wyboru portu wybierz port pilota. Na macOS pilot wystawia dwa porty
-   `cu.usbmodem…`; odpowiada ten kończący się na **…D13** (w testach `/dev/cu.usbmodem3QDCJ2R004NWD13`).
+   `cu.usbmodem…`; wybierz ten kończący się cyfrą **3**, nie 5 (w testach `/dev/cu.usbmodem3QDCJ2R004NWD13`;
+   reguła ostatniej cyfry – do potwierdzenia na kolejnych sztukach). Na Windows: „USB VCOM For Protocol”, nie
+   „For Debug” (źródło wtórne, niesprawdzone). Port zmienisz przyciskiem **Zmień port** (tylko na ziemi).
 4. Przy pierwszym użyciu przejdź na `/input-test.html`, sprawdź kierunki osi
    (w razie potrzeby zaznacz „Odwróć”) i ewentualnie uruchom **Kalibruj (10 s)**.
    Kalibracja zapisuje się w `localStorage` i jest wspólna dla obu stron.

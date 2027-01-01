@@ -124,6 +124,10 @@ export function stateMessage({ landed, crashed, exerciseNumber, engine = null })
   return { kind, text: exerciseNumber === null ? head : `${head} – ćwiczenie ${exerciseNumber}` };
 }
 
+/** Podpowiedź nad obrazem na ziemi (pad, pilot USB) – teksty robocze, komunikaty.md. */
+export const ENGINE_HINT = 'Rozruch: oba drążki w dół i do środka, przytrzymaj';
+export const PILOT_HINT = 'Podłącz pilota USB: Ustawienia → Połącz';
+
 /** Polskie nazwy pól limitów prędkości (flightModel.resolveLimits). */
 export const FALLBACK_NAMES = Object.freeze({ horizontal: 'pozioma', ascent: 'wznoszenie', descent: 'opadanie' });
 

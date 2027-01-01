@@ -40,6 +40,8 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 |---|---|---|---|---|
 | [IvanYaky/DJI_RC-N1_SIMULATOR_FLY_DCL](https://github.com/IvanYaky/DJI_RC-N1_SIMULATOR_FLY_DCL) (`main.py`) – fork [Matsemann/mDjiController](https://github.com/Matsemann/mDjiController) | źródło wtórne | [pilot-rcn1.md](pilot-rcn1.md): pakiety 06/24 i 06/01, bajty nadawcy/odbiorcy/typu, offsety drążków, zakres 364/1024/1684, ziarna CRC | Apache 2.0 (atrybucja wymagana przy redystrybucji) | 20.11.2026 |
 | [o-gs/dji-firmware-tools](https://github.com/o-gs/dji-firmware-tools) (`comm_dat2pcap.py`, `comm_mkdupc.py`) | źródło wtórne | [pilot-rcn1.md](pilot-rcn1.md): parametry CRC, ziarna 0x77/0x3692, układ nagłówka DUML v1 | GPL v3 (copyleft, atrybucja wymagana) | 20.11.2026 |
+| [Chris0571/DJI-RC-Nx-Simulator-Gamepad](https://github.com/Chris0571/DJI-RC-Nx-Simulator-Gamepad) | źródło wtórne, niesprawdzone | [pilot-rcn1.md](pilot-rcn1.md): nazwy portów w Windows, sterownik producenta; kodu nie kopiowano | nie sprawdzono | odczyt 01.01.2027 |
+| [Dyskusja na forum Steam, app 410340](https://steamcommunity.com/app/410340/discussions/1/565912032658026093/) | źródło wtórne, niesprawdzone | [pilot-rcn1.md](pilot-rcn1.md): nazwy portów w Windows | – | odczyt 01.01.2027 |
 | Katalog wartości kontrolnych CRC (CRC-16/KERMIT, CRC-8/MAXIM) | źródło wtórne | testy CRC | | do uzupełnienia |
 
 Z obu repozytoriów wzięto wyłącznie informacje o protokole i parametry; kod jest własny. Szczegóły licencji: README, sekcja „Licencje źródeł”.

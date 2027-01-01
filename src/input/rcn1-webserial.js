@@ -150,12 +150,16 @@ export class RCN1WebSerial extends EventTarget {
     this.dispatchEvent(new CustomEvent('state', { detail: { state, error } }));
   }
 
-  /** Musi być wywołane z obsługi kliknięcia (wymóg requestPort). */
-  async requestAndConnect() {
+  /**
+   * Musi być wywołane z obsługi kliknięcia (wymóg requestPort). Anulowanie okna (wyjątek z requestPort) nie rusza
+   * trwającego połączenia. `allow` – sprawdzane po wyborze portu; false = bez zmiany („Zmień port” po starcie).
+   */
+  async requestAndConnect({ allow = () => true } = {}) {
     if (!this.serial) throw new Error('Web Serial API niedostępne (wymagany Chrome/Edge i localhost/https)');
     const aborted = this._abortAuto(); // bez await przed requestPort – wymaga obsługi kliknięcia
     const port = await this.serial.requestPort();
     await aborted;
+    if (!allow()) return;
     this._manualOff = false;
     await this._connectChosen(port);
   }

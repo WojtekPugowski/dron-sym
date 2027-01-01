@@ -87,7 +87,7 @@ describe('logowanie', () => {
     expect(JSON.parse(r.t)).toEqual({ cel: '/' });
     expect(r.h['set-cookie'][0]).toMatch(/^sesja=[\w-]{43}; HttpOnly; SameSite=Strict; Path=\/; Max-Age=43200$/);
     expect((await get('/', ciastkoZ(r))).t).toContain('index');
-    expect(JSON.parse((await get('/konto', ciastkoZ(r))).t)).toEqual({ nazwa: 'Kursant 1' });
+    expect(JSON.parse((await get('/konto', ciastkoZ(r))).t)).toEqual({ nazwa: 'Kursant 1', rola: 'kursant' });
     expect((await zaloguj('kursant-1', ` ${k1().slice(0, 4)}-${k1().slice(4)}`.toLowerCase())).status).toBe(200);
   });
   it('instruktor → /instruktor; lista z ważnymi sesjami', async () => {

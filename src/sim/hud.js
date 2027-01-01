@@ -6,7 +6,7 @@ import { PROFILES, modeDisplay } from '../profiles.js';
 import { LENS_LABELS } from './optics.js';
 import {
   formatNumber, formatDegrees, formatZoom, formatHeading, formatFlightTime, homeMarker, barTop, TILT_BAR_PER_DEG,
-  VSPEED_BAR_PER_MS, stickPercent, stateMessage, zoomCaption,
+  VSPEED_BAR_PER_MS, stickPercent, stateMessage, zoomCaption, ENGINE_HINT, PILOT_HINT,
 } from './screenLogic.js';
 
 /** Pierścień kompasu: podziałka co 10°, co 30° litery stron świata albo kurs / 10. */
@@ -93,6 +93,8 @@ export class Hud {
     const exerciseChanged = this._changed('exerciseNumber', s.exerciseNumber);
     const engineChanged = this._changed('engine', s.engine);
     // podpowiedź rozruchu: pad i pilot USB, na ziemi, silniki wyłączone
+    // bez połączonego pilota USB w tym samym miejscu: jak go podłączyć
+    if (this._changed('needsPilot', !!s.needsPilot)) this.el.engineHint.textContent = s.needsPilot ? PILOT_HINT : ENGINE_HINT;
     if (landedChanged || crashedChanged || engineChanged) this.el.engineHint.hidden = !(m.landed && !crashed && (s.engine === 'off' || s.engine === 'arming'));
     const percent = Math.round((s.engineProgress ?? 0) * 100);
     if (this._changed('engineProgress', percent)) this.el.state.style.setProperty('--p', `${percent}%`);

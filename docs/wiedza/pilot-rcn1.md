@@ -2,7 +2,7 @@
 
 **Cel pliku:** wiedza o komunikacji z pilotem RC-N1 przez USB (protokół DUML v1), ramkach, kalibracji i mapowaniu osi – podstawa dla `src/input/` i `tools/rcn1_probe.py`.
 
-**Stan na 31.12.2026.** Informacje z README, `tools/rcn1_probe.py` i testów (stan na 20.11.2026) oraz testu ponownego podłączenia kabla (31.12.2026).
+**Stan na 01.01.2027.** Informacje z README, `tools/rcn1_probe.py` i testów (stan na 20.11.2026) oraz testu ponownego podłączenia kabla (31.12.2026).
 
 ## Połączenie
 
@@ -13,6 +13,12 @@
 | Ponowne podłączenie kabla (macOS) | po wyjęciu i włożeniu kabla port nie pojawia się, dopóki kontroler nie zostanie wyłączony i włączony; po restarcie kontrolera port wraca | test na sprzęcie 31.12.2026 (Wojtek) |
 | Prędkość | 115200 baud | `src/config.js`, `tools/rcn1_probe.py` |
 | Przeglądarka | Chrome / Edge, Web Serial, bezpieczny kontekst (localhost lub HTTPS) | README |
+
+## Wybór portu (01.01.2027)
+
+- **Wniosek, do potwierdzenia na dwóch nowych sztukach:** końcówka „D1” w nazwie `…D13` jest prawdopodobnie częścią numeru seryjnego, a o porcie mówi ostatnia cyfra. Na macOS wybierać port `usbmodem…` kończący się cyfrą **3**, nie **5**. Podstawa: sztuka z testu 20.11.2026 (`…D13` odpowiada); podpowiedź w symulatorze według polecenia Wojtka z 01.01.2027.
+- **Windows – źródło wtórne, niesprawdzone:** port „USB VCOM For Protocol”, nie „For Debug”; gdy portu nie ma na liście, potrzebny jest sterownik producenta. Źródła (odczyt 01.01.2027): <https://github.com/Chris0571/DJI-RC-Nx-Simulator-Gamepad>, <https://steamcommunity.com/app/410340/discussions/1/565912032658026093/>.
+- „Zmień port” dotyczy kontrolerów z tym samym protokołem co RC-N1; innych protokołów symulator nie obsługuje.
 
 ## Ramka DUML v1
 

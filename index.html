@@ -64,7 +64,7 @@
         <div id="link-lost" class="area-msg" role="alert" hidden></div>
         <!-- podpowiedź „Wskazówek” (P17 etap 6): pod etykietą obiektywu; rozruch i rozłączenie mają pierwszeństwo -->
         <div id="wskazowka" role="status" hidden></div>
-        <!-- pad i pilot USB, na ziemi przy wyłączonych silnikach (P12, część 3) -->
+        <!-- pad i pilot USB, na ziemi przy wyłączonych silnikach (P12, część 3); bez połączonego pilota USB – wskazówka o połączeniu -->
         <div class="engine-hint" data-k="engineHint" hidden>Rozruch: oba drążki w dół i do środka, przytrzymaj</div>
       </div>
       <!-- scenariusz lotu z konsoli (__sim.scenariusz): pod paskiem stanu, po lewej -->
@@ -95,7 +95,9 @@
             <button id="btn-connect" class="primary">Połącz</button>
             <button id="btn-reconnect">Ponownie</button>
             <button id="btn-disconnect">Rozłącz</button>
+            <button id="btn-change-port">Zmień port</button>
           </div>
+          <p class="muted small" id="port-hint" hidden></p>
           <div class="status" id="input-status">—</div>
           <p class="muted small" id="input-hint"></p>
           <div id="pad-controls" hidden></div>

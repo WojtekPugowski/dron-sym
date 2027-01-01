@@ -170,7 +170,7 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
       }
       if (tylkoInstruktor(sciezka) && konto.rola !== 'instruktor') throw new BladZadania(403, 'Brak dostępu.');
     } else if (sciezka === '/logowanie' && konto) return przekieruj(startowa(konto));
-    if (sciezka === '/konto') return json(req, res, { nazwa: konto.nazwa });
+    if (sciezka === '/konto') return json(req, res, { nazwa: konto.nazwa, rola: konto.rola });
     if (sciezka === '/instruktor/dane') return json(req, res, { kursanci: baza.stanKursantow() });
 
     const p = pliki.get(sciezka);

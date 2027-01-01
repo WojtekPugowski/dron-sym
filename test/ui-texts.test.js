@@ -14,7 +14,7 @@ const forbidden = /DJI|Matrice|Mavic|Mini ?4 ?Pro|Pilot ?2|RC ?Plus|RC-N1|Enterp
 const literals = (code) => [...code.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 
 const files = { 'index.html': stripHtml(read('index.html')), 'src/sim/app.js': stripJs(read('src/sim/app.js')), 'src/sim/hud.js': stripJs(read('src/sim/hud.js')) };
-for (const f of ['src/sim/screenLogic.js', 'src/sim/yardMap.js', 'src/sim/yardLook.js', 'src/sim/sound.js', 'src/input/engines.js', 'src/sim/hints.js', 'src/sim/trackOverlay.js']) files[f] = stripJs(read(f));
+for (const f of ['src/sim/screenLogic.js', 'src/sim/yardMap.js', 'src/sim/yardLook.js', 'src/sim/sound.js', 'src/input/engines.js', 'src/input/source.js', 'src/sim/hints.js', 'src/sim/trackOverlay.js']) files[f] = stripJs(read(f));
 for (const f of ['src/sim/exercisePanel.js', 'src/training/cwiczenia.js', 'src/training/sesja.js', 'src/training/schemat.js']) files[f] = stripJs(read(f));
 files['src/training/cwiczenia.json'] = read('src/training/cwiczenia.json');
 

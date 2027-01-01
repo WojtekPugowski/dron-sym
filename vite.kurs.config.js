@@ -6,10 +6,15 @@ import { defineConfig } from 'vite';
 import base from './vite.config.js';
 
 const LINK_TESTU = '<p class="muted small"><a href="/input-test.html">Test wejścia i kalibracja →</a></p>';
-const NAGLOWEK = '<h1>dron-sym <span class="muted">v1</span></h1>';
-const KONTO = `${NAGLOWEK}
-        <div class="account"><strong id="account-name">—</strong><button id="btn-logout" class="small-btn">Wyloguj</button></div>
-        <p class="status bad" id="account-error" role="alert" hidden></p>`;
+const WIDOK = '<div class="dock-group" id="dock-view">';
+// grupa „Konto” na panelu dolnym, przed „Widok i dźwięk”
+const KONTO = `<div class="dock-group" id="dock-account">
+        <h2>Konto: <strong id="account-name">—</strong></h2>
+        <button id="btn-logout">Wyloguj</button>
+        <button id="btn-instructor" hidden>Panel instruktora</button>
+        <p class="status bad" id="account-error" role="alert" hidden></p>
+      </div>
+      ${WIDOK}`;
 
 /** Zamiana dokładnie jednego miejsca w index.html; inaczej błąd buildu zamiast cichego braku. */
 function zamien(html, z, na) {
@@ -22,7 +27,7 @@ export default defineConfig({
   publicDir: 'kurs-strony',
   plugins: [{
     name: 'paczka-kursowa',
-    transformIndexHtml: { order: 'pre', handler: (html) => zamien(zamien(html, LINK_TESTU, ''), NAGLOWEK, KONTO) },
+    transformIndexHtml: { order: 'pre', handler: (html) => zamien(zamien(html, LINK_TESTU, ''), WIDOK, KONTO) },
   }],
   build: {
     outDir: 'dist-kurs',

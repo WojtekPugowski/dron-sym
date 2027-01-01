@@ -658,10 +658,21 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 01.01.2027 | **Realizacja (Claude Code), wartości przyjęte:** scrypt N = 32768, r = 8, p = 3 (32 MB na obliczenie, najwyżej 4 naraz); treść żądania do 4096 B; odbiór żądania do 15 s; lista u instruktora odświeżana co 15 s. Wartości serwera – `server/konfiguracja.js`. | do oceny Wojtka |
 | 01.01.2027 | **Realizacja:** strony logowania i instruktora to gotowe pliki w `kurs-strony/`, bez modułów wspólnych z symulatorem – dzięki temu bez sesji dostępne są tylko pliki logowania. Próba logowania liczona przed obliczeniem skrótu, żeby równoległe żądania nie omijały limitu. | do oceny Wojtka |
 
+## 01.01.2027 – RC-N1 domyślnie, zmiana portu, konto na panelu dolnym
+
+| Data | Decyzja | Źródło / uwagi |
+|---|---|---|
+| 01.01.2027 | Kursanci używają RC-N1 (łącznie 3 sztuki). To kontroler domyślny („Pilot USB”), klawiatura jest rezerwą (domyślna tylko bez Web Serial). Zapisany wybór użytkownika ma pierwszeństwo. | Wojtek |
+| 01.01.2027 | W „Ustawieniach” można zmienić port („Zmień port”, tylko na ziemi). Wybór dotyczy kontrolerów z tym samym protokołem co RC-N1. | Wojtek |
+| 01.01.2027 | Nazwa konta, „Wyloguj” i powrót do panelu instruktora są widoczne na panelu dolnym (paczka kursowa). O dostępie decyduje serwer; rola w przeglądarce służy tylko do pokazania przycisku. | Wojtek |
+| 01.01.2027 | „Połącz” działa także w locie (odzyskanie pilota po rozłączeniu; można wtedy wybrać inny port) – **zostaje bez zmian**. „Tylko na ziemi” dotyczy „Zmień port”. | Wojtek |
+| 01.01.2027 | Test ręczny: logowanie instruktora i kursanta OK, RC-N1 pod adresem lokalnego serwera OK na kalibracji domyślnej (S-8). | Wojtek; [../test-reczny.md](../test-reczny.md) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
 |---|---|---|---|
+| 01.01.2027 | Pilot USB połączony przez zły port (bez drążków): komunikat o złym porcie ma być też nad obrazem (teraz tylko status w „Ustawieniach”, a nad obrazem podpowiedź rozruchu). Decyzja Wojtka – do zrobienia w następnym poleceniu. | `src/sim/app.js`, `src/sim/hud.js` | otwarte |
 | 08.12.2026 | Początek oceny toru: start miar przy pierwszej prędkości ≥ 0,3 m/s w zawisie, nie przy opuszczeniu punktu startu (ostre korekty drążka) – zostawić zachowanie czy zmienić regułę „wylotu” (próg odległości od punktu startu)? Wymaga decyzji; zmiana = nowa wersja miar. | [../../test/szkolenie-etap4-loty.test.js](../../test/szkolenie-etap4-loty.test.js) | **zamknięte 08.12.2026** – decyzja Wojtka, wariant A (wersja miar 3; wpis „08.12.2026 – P17 etap 4: reguła wylotu z zawisu” wyżej) |
 | 21.11.2026 | Kombinacje drążków (uruchomienie i zatrzymanie silników): opis na podstawie rysunków w instrukcji (s. 22), nie tekstu – do weryfikacji na zestawie 4T. | [start-ladowanie.md](start-ladowanie.md) | otwarte |
 | 21.11.2026 | Polskie treści komunikatów: tłumaczenia robocze (Claude Code) do zatwierdzenia przez właściciela. | [komunikaty.md](komunikaty.md) | otwarte |
