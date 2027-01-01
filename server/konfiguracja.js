@@ -9,6 +9,7 @@ export const WARTOSCI = Object.freeze({
   prob: 5, // polecenie Wojtka, 01.01.2027: błędne próby na konto do blokady
   blokadaMs: 60_000, // polecenie Wojtka, 01.01.2027: czas blokady konta
   sesjaMs: 12 * 3600_000, // polecenie Wojtka, 01.01.2027: ważność sesji od zalogowania (bez przedłużania)
+  zajeciaMs: 12 * 3600_000, // polecenie Wojtka, 01.01.2027: zapomniane zajęcia zamykają się same
   kodZnakow: 8, // polecenie Wojtka: co najmniej 8
   hasloMinZnakow: 12, // polecenie Wojtka: co najmniej 12
   sekretMaxZnakow: 200, // wartość przyjęta

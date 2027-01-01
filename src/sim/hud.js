@@ -65,7 +65,8 @@ export class Hud {
    * @param {object} s – stan z app.js (jeden obiekt używany w każdej klatce): model, gimbalPitch, gimbalError,
    *   zoomFactor, zoomEnabled, lensId, profileId, cameraMode, exerciseNumber, flightTicks,
    *   hz, sticks ({ roll, pitch, yaw, throttle } – prawdziwe położenie drążków), engine ('off' | 'arming' | 'on' |
-   *   null), engineProgress (0…1), needsPilot (pilot USB niepołączony), needsPort (połączony bez danych z drążków)
+   *   null), engineProgress (0…1), needsPilot (pilot USB niepołączony), needsPort (połączony bez danych z drążków), lessonClosed (zajęcia zamknięte – bez
+   *   podpowiedzi rozruchu; wskazówki o połączeniu pilota zostają)
    */
   update(s) {
     const { model: m, sticks } = s;
@@ -108,8 +109,10 @@ export class Hud {
     const hintChanged = this._changed('hint', pilotHint(s));
     if (hintChanged) this.el.engineHint.textContent = pilotHint(s);
     const portChanged = this._changed('needsPort', !!s.needsPort);
-    if (landedChanged || crashedChanged || engineChanged || portChanged) {
-      this.el.engineHint.hidden = !(m.landed && !crashed && (s.needsPort || s.engine === 'off' || s.engine === 'arming'));
+    const closed = !!s.lessonClosed && !s.needsPilot && !s.needsPort; // tylko podpowiedź rozruchu
+    const closedChanged = this._changed('lessonClosed', closed);
+    if (landedChanged || crashedChanged || engineChanged || portChanged || closedChanged) {
+      this.el.engineHint.hidden = closed || !(m.landed && !crashed && (s.needsPort || s.engine === 'off' || s.engine === 'arming'));
     }
     const percent = Math.round((s.engineProgress ?? 0) * 100);
     if (this._changed('engineProgress', percent)) this.el.state.style.setProperty('--p', `${percent}%`);

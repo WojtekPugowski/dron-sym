@@ -7,6 +7,10 @@ import base from './vite.config.js';
 
 const LINK_TESTU = '<p class="muted small"><a href="/input-test.html">Test wejścia i kalibracja →</a></p>';
 const WIDOK = '<div class="dock-group" id="dock-view">';
+// komunikat o zajęciach (src/sim/zajecia.js) w kolumnie komunikatów nad obrazem
+const LACZE = '<div id="link-lost" class="area-msg" role="alert" hidden></div>';
+const ZAJECIA = `${LACZE}
+        <div id="lesson-msg" class="area-msg" role="status" hidden></div>`;
 // grupa „Konto” na panelu dolnym, przed „Widok i dźwięk”
 const KONTO = `<div class="dock-group" id="dock-account">
         <h2>Konto: <strong id="account-name">—</strong></h2>
@@ -27,7 +31,7 @@ export default defineConfig({
   publicDir: 'kurs-strony',
   plugins: [{
     name: 'paczka-kursowa',
-    transformIndexHtml: { order: 'pre', handler: (html) => zamien(zamien(html, LINK_TESTU, ''), WIDOK, KONTO) },
+    transformIndexHtml: { order: 'pre', handler: (html) => zamien(zamien(zamien(html, LINK_TESTU, ''), WIDOK, KONTO), LACZE, ZAJECIA) },
   }],
   build: {
     outDir: 'dist-kurs',

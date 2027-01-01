@@ -169,8 +169,9 @@ describe('zmiana obszaru: blokada w locie, brak plików danych', () => {
     expect(app).toMatch(/async function applyArea[\s\S]*!session\.canChangeExercise\(\)[\s\S]*startSession\(\)/);
     expect(app).toMatch(/canChange: session\.canChangeExercise\(\)/);
     expect(read('index.html')).toContain('Kategorię, obszar i profil można zmienić tylko na ziemi');
-    // blokada startu tylko na czas ładowania danych (blokada obszaru 1 usunięta w P5 etapie 4B)
-    expect(app).toContain('const flightBlocked = () => areaLoading;');
+    // blokada startu: ładowanie danych albo zamknięte zajęcia w paczce kursowej (blokada obszaru 1 usunięta w P5 etapie 4B)
+    expect(app).toContain('const flightBlocked = () => areaLoading || lessonClosed();');
+    expect(app).toContain('const lessons = KURS ? new Zajecia() : null;');
     expect(app).toContain('flightBlocked() && model().landed');
   });
 });

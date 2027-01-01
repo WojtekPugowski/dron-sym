@@ -93,13 +93,25 @@ function czytajTresc(req) {
   });
 }
 
-function daneLogowania(tekst) {
-  let d;
+/** Treść jako JSON albo null (treści nie zapisujemy w dzienniku – może zawierać kod). */
+function zJson(tekst) {
   try {
-    d = JSON.parse(tekst);
+    return JSON.parse(tekst);
   } catch {
-    d = null; // treści nie zapisujemy w dzienniku – może zawierać kod
+    return null;
   }
+}
+
+/** Polecenia instruktora (POST /instruktor/zajecia, pole „akcja”): nazwa → [działanie, wpis w dzienniku]. */
+const AKCJE = new Map([
+  ['otworz', [(baza) => baza.otworzZajecia(), 'otwarcie']],
+  ['zamknij', [(baza) => baza.zamknijZajecia(), 'zamknięcie']],
+  ['zablokuj-wskazowki', [(baza) => baza.ustawBlokadeWskazowek(true), 'wskazówki zablokowane']],
+  ['odblokuj-wskazowki', [(baza) => baza.ustawBlokadeWskazowek(false), 'wskazówki dozwolone']],
+]);
+
+function daneLogowania(tekst) {
+  const d = zJson(tekst);
   const ok = (v) => typeof v === 'string' && v.length <= WARTOSCI.sekretMaxZnakow;
   if (!d || !ok(d.konto) || !ok(d.sekret)) throw new BladZadania(400, 'Nieprawidłowe żądanie.');
   return d;
@@ -140,13 +152,25 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
   const json = (req, res, dane, naglowki) => odpowiedz(req, res, 200, JSON.stringify(dane), { 'Content-Type': TYPY['.json'], ...naglowki });
 
   async function post(req, res, sciezka) {
-    if (sciezka !== '/logowanie' && sciezka !== '/wyloguj') throw new BladZadania(404, 'Nie ma takiej strony.');
+    if (sciezka !== '/logowanie' && sciezka !== '/wyloguj' && sciezka !== '/instruktor/zajecia') throw new BladZadania(404, 'Nie ma takiej strony.');
     if (req.headers.origin !== adresPubliczny) throw new BladZadania(403, 'Żądanie z innego adresu niż adres serwera.');
     const tresc = await czytajTresc(req);
     const token = tokenZ(req);
     if (sciezka === '/wyloguj') {
       if (token) baza.wyloguj(token);
       odpowiedz(req, res, 204, '', { 'Set-Cookie': ciasteczko('', 0) }); // także po wygaśnięciu sesji
+      return;
+    }
+    if (sciezka === '/instruktor/zajecia') {
+      const konto = baza.sesja(token);
+      if (!konto) throw new BladZadania(401, 'Wymagane logowanie.');
+      if (konto.rola !== 'instruktor') throw new BladZadania(403, 'Brak dostępu.');
+      const akcja = AKCJE.get(zJson(tresc)?.akcja);
+      if (!akcja) throw new BladZadania(400, 'Nieprawidłowe żądanie.');
+      const [wykonaj, opis] = akcja;
+      wykonaj(baza);
+      dziennik(`Zajęcia: ${opis}`);
+      json(req, res, { zajecia: baza.zajecia() });
       return;
     }
     const { konto, sekret } = daneLogowania(tresc);
@@ -171,7 +195,12 @@ export function utworzSerwer({ baza, adresPubliczny, pliki, dziennik = console.l
       if (tylkoInstruktor(sciezka) && konto.rola !== 'instruktor') throw new BladZadania(403, 'Brak dostępu.');
     } else if (sciezka === '/logowanie' && konto) return przekieruj(startowa(konto));
     if (sciezka === '/konto') return json(req, res, { nazwa: konto.nazwa, rola: konto.rola });
-    if (sciezka === '/instruktor/dane') return json(req, res, { kursanci: baza.stanKursantow() });
+    // dla każdego zalogowanego: tylko stan grupy i rola własnego konta (instruktora blokady nie dotyczą)
+    if (sciezka === '/zajecia') {
+      const { otwarte, wskazowkiZablokowane } = baza.zajecia();
+      return json(req, res, { otwarte, wskazowkiZablokowane, rola: konto.rola });
+    }
+    if (sciezka === '/instruktor/dane') return json(req, res, { kursanci: baza.stanKursantow(), zajecia: baza.zajecia() });
 
     const p = pliki.get(sciezka);
     if (!p) throw new BladZadania(404, 'Nie ma takiej strony.');

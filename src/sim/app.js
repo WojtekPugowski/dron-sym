@@ -1,3 +1,5 @@
+// Zajęcia (01.01.2027, paczka kursowa): stan z serwera (src/sim/zajecia.js) – blokada startu przez flightBlocked() i
+// silniki, komunikat nad obrazem, blokada wskazówek całej grupy (HintsSwitch).
 // Serwer kursowy, RC-N1 (01.01.2027): pilot USB domyślnym źródłem (src/input/source.js), „Zmień port”, wskazówka
 // o podłączeniu pilota zamiast podpowiedzi rozruchu, konto na panelu dolnym (paczka kursowa).
 // P17 etap 6 (31.12.2026): „Wskazówki” – tor na placu i mapie, podpowiedź u góry, przełącznik (przycisk, pole w panelu,
@@ -48,6 +50,7 @@ import {
   defaultAreaId, areaOptions, areaLabel, sourceNotice, resolveInitialArea, selectArea, msgLoading, msgDataMissing, areaCollisionWorld,
 } from './areaSelect.js';
 import { KURS, CourseAccount } from './kurs.js';
+import { Zajecia } from './zajecia.js';
 import { createTerrainConsole } from './terrainConsole.js';
 import { crashMessage } from './crashNotice.js';
 import { CameraRig, configureCameras, CAMERA_LABELS } from './cameras.js';
@@ -218,20 +221,33 @@ function renderResult() {
 let shownHintButton = '';
 function renderHintSwitch() {
   const on = exercises.wskazowki.wlaczone(exercises.ocena);
-  const available = exercises.ocena !== null;
-  const key = `${on}|${available}`;
+  const locked = exercises.wskazowki.blokada; // blokada instruktora (paczka kursowa)
+  const available = exercises.ocena !== null && !locked;
+  const key = `${on}|${available}|${locked}`;
   if (key === shownHintButton) return;
   shownHintButton = key;
-  $('btn-hints').textContent = on ? HINT_TEKSTY.wlaczone : HINT_TEKSTY.wylaczone;
+  $('btn-hints').textContent = locked ? HINT_TEKSTY.zablokowaneKrotko : on ? HINT_TEKSTY.wlaczone : HINT_TEKSTY.wylaczone;
+  $('btn-hints').title = locked ? HINT_TEKSTY.zablokowane : 'Wskazówki (N)';
   $('btn-hints').setAttribute('aria-pressed', String(on));
   $('btn-hints').disabled = !available;
   $('exercise-overlay').checked = on;
   $('exercise-overlay').disabled = !available;
+  $('exercise-overlay').parentElement.title = locked ? HINT_TEKSTY.zablokowane : '';
+}
+
+/** Blokada wskazówek z serwera: od razu przed pierwszym startem sesji, inaczej od następnej (HintsSwitch). */
+function syncHintLock() {
+  if (!lessons) return;
+  const sw = exercises.wskazowki;
+  const was = sw.blokada;
+  const beforeStart = model().landed && !session.loop.log.events.some((e) => e.type === 'lot.start');
+  sw.ustawBlokade(lessons.blokadaWskazowek, beforeStart);
+  if (sw.blokada !== was) hintThrottle.reset(); // tekst znika albo wraca od razu
 }
 
 /** Działa na ziemi i w locie, bez resetu; wybór zapamiętywany (poza przelotem 2 ćw. 9 – ten jest tylko dla sesji). */
 function toggleHints() {
-  if (exercises.ocena === null) return;
+  if (exercises.ocena === null || exercises.wskazowki.blokada) return;
   const przelot2 = poPrzelocie1(exercises.ocena);
   exercises.wskazowki.toggle(exercises.ocena);
   if (!przelot2) {
@@ -256,7 +272,8 @@ function renderHints(m, t, zajete) {
   const text = hintThrottle.update(tekstPodpowiedzi(ocena, m, exercises.wskazowki), t);
   const el = $('wskazowka');
   if (el.textContent !== text) el.textContent = text;
-  el.hidden = podpowiedzUkryta(text, zajete);
+  // zamknięte zajęcia: na ziemi komunikat zamiast podpowiedzi; trwający lot bez zmian
+  el.hidden = (lessonClosed() && (m.landed || m.crash !== null)) || podpowiedzUkryta(text, zajete);
 }
 /**
  * Świat kolizji (P5 etap 4A, P17 etap 1): obszar testowy – domyślny w rdzeniu (null); obszar z danych – teren, wyrównanie
@@ -286,7 +303,10 @@ function showMsg(el, text) {
   el.hidden = false;
 }
 let areaLoading = false; // trwa ładowanie danych obszaru – lot zablokowany, listy wyłączone
-const flightBlocked = () => areaLoading;
+// Paczka kursowa: lot tylko przy otwartych zajęciach (instruktor – zawsze). Listy i ustawienia działają bez zmian.
+const lessons = KURS ? new Zajecia() : null;
+const lessonClosed = () => lessons !== null && !lessons.wolnoStartowac;
+const flightBlocked = () => areaLoading || lessonClosed();
 function applyAreaMessages(sel) {
   msgError.hidden = true;
   if (sel.message) {
@@ -1083,13 +1103,22 @@ const screen = { hz: PHYS_HZ };
 let optics = null;
 let opticsFactor = NaN;
 let opticsProfile = '';
+/** Komunikat o zajęciach nad obrazem – tylko na ziemi (albo po rozbiciu); element wstawia vite.kurs.config.js. */
+function renderLesson(m) {
+  const el = $('lesson-msg');
+  const text = m.landed || m.crash ? lessons.komunikat : null;
+  if (el.textContent !== (text ?? '')) el.textContent = text ?? '';
+  el.hidden = text === null;
+}
 function frame(t) {
   const dt = Math.min((t - last) / 1000, 0.25);
   last = t;
+  lessons?.tick(t, session.canChangeExercise()); // żądania tylko na ziemi
+  syncHintLock(); // przed krokami symulacji – blokada obowiązuje od startu
   // Pad: kreator w toku albo gotowy do zapisu wstrzymuje sterowanie i akcje (do zapisu albo anulowania);
   // przyciski pada → akcje (jedno naciśnięcie = jedna zmiana).
   const deviceRaw = sourceName === 'gamepad' && padPanel.blocksPad ? zeroState() : sources[sourceName].getState();
-  // Blokada startu na czas ładowania obszaru (blokada obszaru 1 „w przygotowaniu” usunięta w P5 etapie 4B): na ziemi gaz co najwyżej 0 – próg startu
+  // Blokada startu przy zamkniętych zajęciach (paczka kursowa) i na czas ładowania obszaru (blokada obszaru 1 „w przygotowaniu” usunięta w P5 etapie 4B): na ziemi gaz co najwyżej 0 – próg startu
   // (TAKEOFF_THROTTLE = 0,5) nie zostaje przekroczony, więc model się nie unosi. Bez zmian w flightModel.js;
   // zablokowany gaz trafia też do dziennika (dziennik zapisuje wejście po blokadzie).
   const unblocked = flightBlocked() && model().landed ? { ...deviceRaw, throttle: Math.min(deviceRaw.throttle ?? 0, 0) } : deviceRaw;
@@ -1099,7 +1128,7 @@ function frame(t) {
   const source = sources[sourceName];
   const state = { landed: model().landed, crashed: model().crash !== null };
   const device = comboSource
-    ? engines.update(link.update(unblocked, { ...state, ready: source.ready ?? source.connected }), dt, { ...state, connected: source.connected })
+    ? engines.update(link.update(unblocked, { ...state, ready: source.ready ?? source.connected }), dt, { ...state, connected: source.connected, locked: lessonClosed() })
     : unblocked;
   if (link.lost) $('link-lost').textContent = linkLostText(sourceName);
   $('link-lost').hidden = !link.lost;
@@ -1174,6 +1203,8 @@ function frame(t) {
   screen.engineProgress = engines.progress;
   screen.needsPilot = comboSource && sourceName === 'rc' && !rc.connected;
   screen.needsPort = comboSource && sourceName === 'rc' && rc.connected && rc.noData;
+  screen.lessonClosed = lessonClosed();
+  if (lessons) renderLesson(m);
   hud.update(screen);
   if (!$('yard-map').hidden) yardMap.draw(m.pos.x, m.pos.z, m.heading);
   if (t - lastUi > 500) {

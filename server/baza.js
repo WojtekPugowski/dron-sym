@@ -1,4 +1,4 @@
-// Konta, kody i sesje (node:sqlite). W bazie tylko skróty: kody i hasła – scrypt z osobną solą, tokeny sesji – SHA-256
+// Konta, kody, sesje i stan zajęć (node:sqlite). W bazie tylko skróty: kody i hasła – scrypt z osobną solą, tokeny sesji – SHA-256
 // (token ma 256 bitów losowych, więc powolny skrót nie jest potrzebny). Bez danych osobowych (decyzja z 01.01.2027).
 import { closeSync, mkdirSync, openSync } from 'node:fs';
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
@@ -67,6 +67,14 @@ export class Baza {
         konto TEXT NOT NULL REFERENCES konta(id),
         wygasa INTEGER NOT NULL
       ) STRICT;
+      -- jeden wiersz; zamkniecie_o = 0 – zajęcia zamknięte ręcznie. Dodawane także do starszej bazy (konta bez zmian).
+      CREATE TABLE IF NOT EXISTS zajecia (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        otwarte_od INTEGER NOT NULL DEFAULT 0,
+        zamkniecie_o INTEGER NOT NULL DEFAULT 0,
+        blokada_wskazowek INTEGER NOT NULL DEFAULT 0
+      ) STRICT;
+      INSERT OR IGNORE INTO zajecia (id) VALUES (1);
     `);
   }
 
@@ -162,6 +170,36 @@ export class Baza {
 
   wyloguj(token) {
     this.db.prepare('DELETE FROM sesje WHERE token_skrot = ?').run(skrotTokenu(token));
+  }
+
+  /**
+   * Stan zajęć całej grupy. Samoczynne zamknięcie liczone przy odczycie (bez zegara w tle).
+   * @returns {{ otwarte: boolean, otwarteOd: number|null, zamkniecieO: number|null, wskazowkiZablokowane: boolean }}
+   */
+  zajecia() {
+    const w = this.db.prepare('SELECT otwarte_od, zamkniecie_o, blokada_wskazowek FROM zajecia WHERE id = 1').get();
+    const otwarte = this.teraz() < w.zamkniecie_o;
+    return {
+      otwarte,
+      otwarteOd: otwarte ? w.otwarte_od : null,
+      zamkniecieO: otwarte ? w.zamkniecie_o : null,
+      wskazowkiZablokowane: w.blokada_wskazowek === 1,
+    };
+  }
+
+  /** Otwarcie; przy otwartych zajęciach bez zmian (godziny zostają). */
+  otworzZajecia() {
+    const t = this.teraz();
+    this.db.prepare('UPDATE zajecia SET otwarte_od = ?, zamkniecie_o = ? WHERE id = 1 AND zamkniecie_o <= ?').run(t, t + WARTOSCI.zajeciaMs, t);
+  }
+
+  zamknijZajecia() {
+    this.db.prepare('UPDATE zajecia SET otwarte_od = 0, zamkniecie_o = 0 WHERE id = 1').run();
+  }
+
+  /** Blokada wskazówek – niezależna od otwarcia zajęć, zostaje do zmiany. */
+  ustawBlokadeWskazowek(zablokowane) {
+    this.db.prepare('UPDATE zajecia SET blokada_wskazowek = ? WHERE id = 1').run(zablokowane ? 1 : 0);
   }
 
   /** Lista kursantów dla instruktora: nazwa i czy konto ma ważną sesję. */

@@ -408,6 +408,24 @@ Strony logowania i instruktora oraz konto na panelu dolnym; tylko w paczce kurso
 | odpowiedzi serwera bez strony (zwykły tekst) | „Wymagane logowanie.”, „Brak dostępu.”, „Nie ma takiej strony.”, „Żądanie z innego adresu niż adres serwera.”, „Za duża treść żądania.”, „Nieprawidłowe żądanie.”, „Przerwane żądanie.”, „Niedozwolona metoda.”, „Nie udało się zalogować.”, „Błąd serwera.” |
 | podpowiedź pilota USB w paczce kursowej (bez strony testu wejścia) | „Układ drążków: Mode 2. Powiększenie: klawisze Z / X albo przyciski ekranowe.” |
 
+## Zajęcia i blokada wskazówek (01.01.2027)
+
+Tylko paczka kursowa. Status wszystkich: **tekst roboczy (Claude Code; cztery komunikaty o starcie i napis na przycisku z polecenia Wojtka z 01.01.2027), do oceny Wojtka**. Kod: `src/sim/zajecia.js`, `src/sim/hints.js`, `kurs-strony/instruktor*`, `server/`.
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| nad obrazem na ziemi, do pierwszej odpowiedzi serwera | „Sprawdzam, czy zajęcia są otwarte…” |
+| nad obrazem na ziemi, pierwszy odczyt nieudany | „Brak połączenia z serwerem” |
+| nad obrazem na ziemi, odpowiedź 401 | „Sesja wygasła – wyloguj się i zaloguj ponownie” |
+| nad obrazem na ziemi, zajęcia zamknięte | „Zajęcia zamknięte – poczekaj na instruktora” |
+| przycisk „Wskazówki” przy blokadzie (pełny tekst nie mieści się w jednej linii) | „Wskazówki zablokowane” |
+| dymek przycisku i pola w panelu ćwiczenia przy blokadzie | „Wskazówki zablokowane przez instruktora” |
+| strona instruktora – nagłówek i stan | „Zajęcia”, „Zajęcia otwarte”, „Zajęcia zamknięte” |
+| strona instruktora – godziny przy otwartych | „od DD.MM.RRRR, GG:MM, zamkną się same DD.MM.RRRR, GG:MM” |
+| strona instruktora – przyciski | „Otwórz zajęcia”, „Zamknij zajęcia”, „Zablokuj wskazówki”, „Dozwól wskazówki” |
+| strona instruktora – wskazówki | „Wskazówki: dozwolone”, „Wskazówki: zablokowane” |
+| strona instruktora – zmiana nieudana | „Nie udało się zmienić stanu zajęć. Spróbuj ponownie.” |
+
 ## Pilot USB – wybór portu i połączenie (01.01.2027)
 
 Zwykły build i paczka kursowa, źródło „Pilot USB”. Status wszystkich: **tekst roboczy (Claude Code; podpowiedzi z polecenia Wojtka z 01.01.2027), do oceny Wojtka**. Kod: `src/input/source.js`, `src/sim/app.js`, `src/sim/screenLogic.js`. Dane o portach: [pilot-rcn1.md](pilot-rcn1.md).

@@ -680,6 +680,23 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 01.01.2027 | Na tarczy kompasu **tylko litery N, E, S, W**; liczby kursu / 10 usunięte, bo w tej formie nie są oczywiste. Świadoma różnica wobec ekranu producenta (liczby widoczne na zrzucie – [telemetria-4t.md](telemetria-4t.md)). Kreski co 10° i 30° oraz kurs w stopniach nad tarczą bez zmian. | Wojtek |
 | 01.01.2027 | Test ręczny: „Konto”, „Panel instruktora” i „Zmień port → Anuluj” – OK (S-10, S-12, S-17). | Wojtek; [../test-reczny.md](../test-reczny.md) |
 
+## 01.01.2027 – zajęcia i blokada wskazówek
+
+| Data | Decyzja | Źródło / uwagi |
+|---|---|---|
+| 01.01.2027 | **Bez ćwiczeń w domu:** kursant lata tylko podczas otwartych zajęć. Instruktor otwiera i zamyka je ręcznie; zapomniane zamykają się same po 12 godzinach. | Wojtek |
+| 01.01.2027 | Przy zamkniętych zajęciach kursant może się zalogować, ale nie wystartuje. | Wojtek |
+| 01.01.2027 | Zamknięcie w trakcie lotu nie przerywa lotu – blokuje następny start. | Wojtek |
+| 01.01.2027 | Blokada wskazówek dotyczy całej grupy i nie działa w połowie lotu. | Wojtek; zamyka wpis z 31.12.2026 („razem z widokiem instruktora”) |
+| 01.01.2027 | Instruktor lata zawsze i nie dotyczy go blokada wskazówek. | Wojtek |
+| 01.01.2027 | Kursant widzi tylko wynik bieżącego lotu; historię zobaczy instruktor (następne polecenie). | Wojtek |
+| 01.01.2027 | **Realizacja (Claude Code), wartości przyjęte:** stan zajęć odczytywany co 5 s (tylko na ziemi), czekanie na odpowiedź do 5 s; strona instruktora odświeżana co 15 s (jak lista). | polecenie (5 s); reszta do oceny Wojtka |
+| 01.01.2027 | **Realizacja:** odpowiedź 401 blokuje start także w otwartej karcie instruktora (po wygaśnięciu sesji nie wiadomo, kto siedzi przy stanowisku). Przy zamkniętych zajęciach komunikat zastępuje podpowiedzi rozruchu i wskazówek; tor na placu i mapie zostaje widoczny; podpowiedzi o połączeniu pilota zostają. Blokada jest po stronie przeglądarki (konsola przeglądarki pozwala ją obejść). | Claude Code; tor i 401 potwierdzone przez Wojtka (niżej) |
+| 01.01.2027 | Przy zamkniętych zajęciach **tor na placu i mapie zostaje widoczny**. | Wojtek |
+| 01.01.2027 | Po odpowiedzi 401 **blokada startu także u instruktora zostaje**. | Wojtek |
+| 01.01.2027 | **Schemat trasy ćw. 9 zostaje widoczny** przy zablokowanych wskazówkach – to część opisu ćwiczenia. | Wojtek |
+| 01.01.2027 | Test ręczny zajęć (Chrome, RC-N1, instruktor i kursant w dwóch oknach na jednym Macu): OK – Z-K2, Z-K3, Z-K4, Z-K6. | Wojtek; [../test-reczny.md](../test-reczny.md) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

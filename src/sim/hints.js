@@ -24,6 +24,8 @@ export const TEKSTY = Object.freeze({
   koniecOceny: 'Koniec oceny – naciśnij Reset',
   lotZe: 'Lot ze wskazówkami',
   lotBez: 'Lot bez wskazówek',
+  zablokowaneKrotko: 'Wskazówki zablokowane', // na przycisku – pełny tekst się nie mieści
+  zablokowane: 'Wskazówki zablokowane przez instruktora',
   brakDanych: 'brak danych o wskazówkach',
 });
 
@@ -41,25 +43,37 @@ export const poPrzelocie1 = (ocena) => !!ocena && ocena.cw.id === 'cw9' && ocena
 /**
  * Stan przełącznika „Wskazówki” jednej karty: `pref` – wybór kursanta (zapamiętywany), przelot 2 ćw. 9 – osobno;
  * `used` / `used2` – czy wskazówki były włączone w którymś kroku od startu do końca oceny (woła `krok` po kroku).
+ * Blokada instruktora (paczka kursowa): `zadana` – ostatnia z serwera, `blokada` – obowiązująca; zmienia się tylko przed
+ * startem (`zastosujBlokade`) albo z nową sesją. Wybór kursanta (`pref`, `pref2`) zostaje i wraca po zdjęciu blokady.
  */
 export class HintsSwitch {
   constructor(pref = true) {
     this.pref = pref;
+    this.zadana = false;
     this.nowaSesja();
   }
 
   nowaSesja() {
+    this.blokada = this.zadana;
     this.pref2 = false;
     this.zmieniony2 = false; // kursant sam przełączył w przelocie 2
     this.used = false;
     this.used2 = false;
   }
 
+  /** @param {boolean} zablokowane @param {boolean} przedStartem – w bieżącej sesji nie było jeszcze startu */
+  ustawBlokade(zablokowane, przedStartem) {
+    this.zadana = zablokowane;
+    if (przedStartem) this.blokada = zablokowane;
+  }
+
   wlaczone(ocena) {
+    if (this.blokada) return false;
     return poPrzelocie1(ocena) ? this.pref2 : this.pref;
   }
 
   toggle(ocena) {
+    if (this.blokada) return;
     if (poPrzelocie1(ocena)) {
       this.pref2 = !this.pref2;
       this.zmieniony2 = true;
@@ -115,7 +129,7 @@ export function tekstPodpowiedzi(ocena, model, sw) {
   // po końcu oceny: tylko po przyziemieniu przed końcem toru (do resetu)
   if (ocena.zamknieta) return wl && przerwana(ocena) ? TEKSTY.koniecOceny : '';
   // ćw. 9 przed startem przelotu 2: sam tekst o powrocie, dopóki kursant nie użył przełącznika
-  const sam = !wl && poPrzelocie1(ocena) && sw.pref && !sw.zmieniony2 && (ocena.faza === 'czeka' || ocena.faza === 'zawis');
+  const sam = !wl && !sw.blokada && poPrzelocie1(ocena) && sw.pref && !sw.zmieniony2 && (ocena.faza === 'czeka' || ocena.faza === 'zawis');
   if (!wl && !sam) return '';
   if (ocena.faza === 'ukonczony') return TEKSTY.koniec;
   if (ocena.faza === 'zawis' && sam) return TEKSTY.tor;

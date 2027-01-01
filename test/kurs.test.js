@@ -48,6 +48,13 @@ describe('zawartość paczki', () => {
     expect(grupa).toMatch(/id="btn-instructor" hidden>Panel instruktora</);
     expect(KURS).toBe(false);
   });
+  it('komunikat o zajęciach tylko w paczce kursowej, w kolumnie komunikatów', () => {
+    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(html.split('id="lesson-msg"')).toHaveLength(2);
+    expect(html.indexOf('id="lesson-msg"')).toBeGreaterThan(html.indexOf('id="area-messages"'));
+    expect(html.indexOf('id="lesson-msg"')).toBeLessThan(html.indexOf('id="area-source"'));
+    expect(read('index.html')).not.toContain('lesson-msg');
+  });
 });
 
 describe('obszary w paczce kursowej', () => {

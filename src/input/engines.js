@@ -45,9 +45,10 @@ export class EngineGate {
    * Jedna klatka: aktualizuje stan i zwraca wejście dla symulacji.
    * @param {object} frame – getState() kontrolera (prawdziwe położenie drążków; nie jest zmieniane)
    * @param {number} dt – długość klatki [s]
-   * @param {{ landed: boolean, crashed?: boolean, connected?: boolean }} state
+   * @param {{ landed: boolean, crashed?: boolean, connected?: boolean, locked?: boolean }} state – `locked`: start
+   *   zablokowany (zajęcia zamknięte): na ziemi silniki wyłączone i bez rozruchu, w locie bez wpływu
    */
-  update(frame, dt, { landed, crashed = false, connected = true }) {
+  update(frame, dt, { landed, crashed = false, connected = true, locked = false }) {
     if (crashed) {
       this.off();
       return blocked(frame);
@@ -58,7 +59,7 @@ export class EngineGate {
       this.neutral = true; // po przyziemieniu gaz w dół liczy się od razu (instr. s. 22, sposób 1)
       return frame;
     }
-    if (!connected) {
+    if (!connected || locked) {
       this.off();
       return blocked(frame);
     }

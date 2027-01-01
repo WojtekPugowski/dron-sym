@@ -13,6 +13,16 @@
         <h1>Instruktor</h1>
         <button id="wyloguj">Wyloguj</button>
       </header>
+      <section aria-labelledby="naglowek-zajec">
+        <h2 id="naglowek-zajec">Zajęcia</h2>
+        <div id="zajecia" hidden>
+          <p class="stan" role="status"><strong id="zajecia-stan"></strong> <span id="zajecia-godziny" class="muted"></span></p>
+          <button id="zajecia-przycisk" class="primary"></button>
+          <p class="stan" role="status"><strong id="wskazowki-stan"></strong></p>
+          <button id="wskazowki-przycisk"></button>
+        </div>
+        <p id="blad-zajec" class="error" role="alert"></p>
+      </section>
       <h2>Kursanci</h2>
       <ul id="kursanci"></ul>
       <p><a href="/">Otwórz symulator</a></p>

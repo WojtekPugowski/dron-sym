@@ -356,3 +356,89 @@ describe('konfiguracja', () => {
     }
   });
 });
+
+describe('zajęcia', () => {
+  const stan = async (c) => JSON.parse((await get('/zajecia', c)).t);
+  const polecenie = (c, akcja, o = {}) => zadanie('POST', '/instruktor/zajecia', { ciastko: c, tresc: JSON.stringify({ akcja }), ...o });
+  const instruktor = () => sesja('instruktor', HASLO);
+
+  it('domyślnie zamknięte, wskazówki dozwolone; kursant dostaje tylko stan grupy i swoją rolę', async () => {
+    const k = await sesja('kursant-1', k1());
+    expect(await stan(k)).toEqual({ otwarte: false, wskazowkiZablokowane: false, rola: 'kursant' });
+    expect((await stan(await instruktor())).rola).toBe('instruktor');
+    expect((await get('/zajecia')).status).toBe(401);
+  });
+
+  it('otwarcie i zamknięcie; ponowne „Otwórz” bez zmian; odpowiedź z godzinami tylko dla instruktora', async () => {
+    const i = await instruktor();
+    const k = await sesja('kursant-1', k1());
+    const t = czas;
+    const r = await polecenie(i, 'otworz');
+    expect(JSON.parse(r.t)).toEqual({ zajecia: { otwarte: true, otwarteOd: t, zamkniecieO: t + 12 * 3600_000, wskazowkiZablokowane: false } });
+    czas += 3600_000;
+    expect(JSON.parse((await polecenie(i, 'otworz')).t).zajecia).toMatchObject({ otwarteOd: t, zamkniecieO: t + WARTOSCI.zajeciaMs });
+    expect((await stan(k)).otwarte).toBe(true);
+    expect(JSON.parse((await get('/instruktor/dane', i)).t).zajecia.otwarteOd).toBe(t);
+    await polecenie(i, 'zamknij');
+    expect((await stan(k)).otwarte).toBe(false);
+    expect(JSON.parse((await get('/instruktor/dane', i)).t).zajecia).toMatchObject({ otwarte: false, otwarteOd: null, zamkniecieO: null });
+  });
+
+  it('samoczynne zamknięcie po 12 h (bez zegara w tle); potem można otworzyć od nowa', async () => {
+    baza.otworzZajecia();
+    czas += WARTOSCI.zajeciaMs - 1;
+    expect(baza.zajecia().otwarte).toBe(true);
+    czas += 1;
+    expect(baza.zajecia()).toMatchObject({ otwarte: false, otwarteOd: null });
+    baza.otworzZajecia();
+    expect(baza.zajecia()).toMatchObject({ otwarte: true, otwarteOd: czas });
+  });
+
+  it('blokada wskazówek niezależna od otwarcia, zostaje po zamknięciu i po 12 h', async () => {
+    const i = await instruktor();
+    await polecenie(i, 'zablokuj-wskazowki');
+    expect(baza.zajecia()).toMatchObject({ otwarte: false, wskazowkiZablokowane: true });
+    await polecenie(i, 'otworz');
+    await polecenie(i, 'zamknij');
+    czas += 2 * WARTOSCI.zajeciaMs;
+    expect(baza.zajecia().wskazowkiZablokowane).toBe(true);
+    const j = await instruktor(); // poprzednia sesja wygasła
+    expect(JSON.parse((await polecenie(j, 'odblokuj-wskazowki')).t).zajecia.wskazowkiZablokowane).toBe(false);
+  });
+
+  it('role, sesja, Origin, limit treści i nieznane polecenie – bez zmiany stanu', async () => {
+    const i = await instruktor();
+    const k = await sesja('kursant-1', k1());
+    for (const akcja of ['otworz', 'zamknij', 'zablokuj-wskazowki', 'odblokuj-wskazowki']) expect((await polecenie(k, akcja)).status).toBe(403);
+    expect((await polecenie(undefined, 'otworz')).status).toBe(401);
+    for (const origin of ['http://zly.test', null]) expect((await polecenie(i, 'otworz', { origin })).status).toBe(403);
+    expect((await polecenie(i, 'otworz', { tresc: 'x'.repeat(WARTOSCI.trescMaxB + 1) })).status).toBe(413);
+    for (const tresc of ['', '{', 'null', '{"akcja":"toString"}', '{"akcja":1}']) expect((await polecenie(i, '', { tresc })).status, tresc).toBe(400);
+    expect((await get('/instruktor/zajecia', k)).status).toBe(403);
+    expect((await get('/instruktor/zajecia', i)).status).toBe(404);
+    expect(baza.zajecia()).toMatchObject({ otwarte: false, wskazowkiZablokowane: false });
+    expect(dziennik.filter((t) => t.startsWith('Zajęcia'))).toEqual([]);
+  });
+
+  it('stan przetrwa ponowne uruchomienie (nowe otwarcie bazy)', () => {
+    baza.otworzZajecia();
+    baza.ustawBlokadeWskazowek(true);
+    const przed = baza.zajecia();
+    baza.zamknij();
+    baza = new Baza(katalog, { teraz: () => czas, koszt: { N: 1024, r: 8, p: 1 } });
+    expect(baza.zajecia()).toEqual(przed);
+  });
+
+  it('baza sprzed tej zmiany: konta, kody i sesje działają, zajęcia zamknięte', async () => {
+    const k = await sesja('kursant-1', k1());
+    baza.db.exec('DROP TABLE zajecia');
+    baza.zamknij();
+    await zamknijSerwer(serwer);
+    baza = new Baza(katalog, { teraz: () => czas, koszt: { N: 1024, r: 8, p: 1 } });
+    await uruchom();
+    expect(await stan(k)).toEqual({ otwarte: false, wskazowkiZablokowane: false, rola: 'kursant' });
+    expect((await zaloguj('kursant-2', kody['Kursant 2'])).status).toBe(200);
+    baza.otworzZajecia();
+    expect((await stan(k)).otwarte).toBe(true);
+  });
+});
