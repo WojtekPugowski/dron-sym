@@ -1,6 +1,6 @@
 // Mapa placu (P12, część 1): widok z góry na pachołki K1–K6, obrys K1–K4, punkt startu H, położenie i kurs drona.
-// Bez toru zadanego – to byłaby nakładka prowadząca. Docelowo tylko dla instruktora (panel instruktora, P13);
-// do tego czasu przełącznik „Mapa placu” w zakładce „Ustawienia”. Tylko obraz, poza SIM_PATHS.
+// Tor zadany tylko przy włączonych „Wskazówkach” (setTrack; P17 etap 6). Docelowo tylko dla instruktora (panel
+// instruktora, P13); do tego czasu przełącznik „Mapa placu” w zakładce „Ustawienia”. Tylko obraz, poza SIM_PATHS.
 import { conePositions } from './terrain.js';
 import { mapTransform } from './screenLogic.js';
 
@@ -22,6 +22,12 @@ export class YardMap {
     this.x = NaN;
     this.z = NaN;
     this.heading = NaN;
+    this.track = null; // geometria z hints.js albo null
+  }
+
+  setTrack(track) {
+    this.track = track;
+    this.x = NaN; // wymuś rysowanie
   }
 
   /** Po zmianie rozmiaru okna mapy. */
@@ -56,6 +62,7 @@ export class YardMap {
     for (let i = 0; i < this.outline.length; i++) g[i ? 'lineTo' : 'moveTo'](X(this.outline[i].x), Z(this.outline[i].z));
     g.closePath();
     g.stroke();
+    if (this.track) this._drawTrack(g, h);
     g.fillStyle = '#ff7a26';
     for (const c of this.cones) {
       g.beginPath();
@@ -85,5 +92,37 @@ export class YardMap {
     g.fill();
     g.stroke();
     g.restore();
+  }
+
+  /** Linia przebiegu, strzałki kierunku, punkt początkowy i miejsca zatrzymań. */
+  _drawTrack(g, h) {
+    const { X, Z, k } = this.transform;
+    const t = this.track;
+    g.strokeStyle = '#ffe600';
+    g.lineWidth = Math.max(1.5, h * 0.014);
+    for (const pts of t.linia) {
+      g.beginPath();
+      for (let i = 0; i < pts.length; i++) g[i ? 'lineTo' : 'moveTo'](X(pts[i].x), Z(pts[i].z));
+      g.stroke();
+    }
+    g.fillStyle = '#ffe600';
+    const q = h * 0.035;
+    for (const a of t.strzalki) {
+      const x = X(a.x), y = Z(a.z);
+      g.beginPath();
+      g.moveTo(x + a.ux * q, y + a.uz * q);
+      g.lineTo(x - (a.ux + a.uz) * q, y - (a.uz - a.ux) * q);
+      g.lineTo(x - (a.ux - a.uz) * q, y - (a.uz + a.ux) * q);
+      g.closePath();
+      g.fill();
+    }
+    const ring = (p, color) => {
+      g.strokeStyle = color;
+      g.beginPath();
+      g.arc(X(p.x), Z(p.z), Math.max(h * 0.045, p.r * k), 0, Math.PI * 2);
+      g.stroke();
+    };
+    for (const z of t.zatrzymania) ring(z, '#ff3df2');
+    ring(t.start, '#35e8ff');
   }
 }

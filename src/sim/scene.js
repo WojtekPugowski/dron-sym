@@ -8,6 +8,7 @@ import { buildTerrainMesh } from './terrainMesh.js';
 import { trainingAreaObjects } from './terrain.js';
 import { SPIN } from './motorSpin.js';
 import { YARD_LOOK, buildYardGround, yardPadTexture, yardLabelSprite } from './yardLook.js';
+import { buildTrackOverlay, disposeTrackOverlay } from './trackOverlay.js';
 
 export const TERRAIN_SIZE = 1000;
 export const ALT_LIMIT = 120;
@@ -592,6 +593,20 @@ export function createWorld(renderer, areaData = null, objects = null) {
     for (const s of coneLabels) s.visible = visible;
   }
 
+  /** Nakładka prowadząca (P17 etap 6): geometria z hints.js albo null – tylko obraz, poza bryłami kolizji. */
+  let track = null;
+  function setTrack(geometry) {
+    if (track) {
+      scene.remove(track);
+      disposeTrackOverlay(track);
+      track = null;
+    }
+    if (geometry) {
+      track = buildTrackOverlay(geometry);
+      scene.add(track);
+    }
+  }
+
   /** Zwalnia pamięć GPU sceny (geometrie, materiały, tekstury, światła) – przy zmianie obszaru (P5 etap 3B). */
   function dispose() {
     scene.traverse((o) => {
@@ -604,5 +619,5 @@ export function createWorld(renderer, areaData = null, objects = null) {
     });
   }
 
-  return { scene, drone, obstacles, coneLabels, setConeLabels, resetLabelLift, home, updateDrone, dispose, area: areaInfo };
+  return { scene, drone, obstacles, coneLabels, setConeLabels, resetLabelLift, setTrack, home, updateDrone, dispose, area: areaInfo };
 }

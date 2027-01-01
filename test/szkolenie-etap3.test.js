@@ -61,11 +61,11 @@ describe('dane ćwiczeń', () => {
 
   it('teksty stałe panelu (index.html) są w katalogu komunikatów', () => {
     const html = read('index.html');
-    for (const t of ['Ustawienia', 'Ćwiczenie', 'Panel ćwiczenia', 'Wariant', 'Instrukcja', 'Schemat trasy (widok z góry)', 'Uwagi/spostrzeżenia instruktora', 'Opis', 'Ćwiczenie pozwala na opanowanie przez kursanta:', 'Kryteria oceny', 'Nakładka prowadząca', 'Pokaż przelot wzorcowy']) {
+    for (const t of ['Ustawienia', 'Ćwiczenie', 'Panel ćwiczenia', 'Wariant', 'Instrukcja', 'Schemat trasy (widok z góry)', 'Uwagi/spostrzeżenia instruktora', 'Opis', 'Ćwiczenie pozwala na opanowanie przez kursanta:', 'Kryteria oceny', 'Wskazówki', 'Pokaż przelot wzorcowy']) {
       expect(html, t).toContain(t);
       expect(kom, t).toContain(`„${t}”`);
     }
-    expect(html).toMatch(/id="exercise-overlay" disabled/);
+    expect(html).toMatch(/id="exercise-overlay" checked/); // etap 6 – czynny, domyślnie włączony
     expect(html).toMatch(/id="btn-demo"[^>]*disabled/);
     // Reset poza obiema zakładkami
     expect(html.indexOf('id="btn-reset"')).toBeGreaterThan(html.indexOf('id="btn-demo"'));

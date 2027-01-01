@@ -631,6 +631,21 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 31.12.2026 | Poprawka łączenia pilota USB: po podłączeniu kandydatami są porty o tym samym `usbVendorId` i `usbProductId` (ten sam obiekt najpierw), sprawdzane po kolei – port bez ramki drążków przez 1,5 s (**ILUSTRACYJNE**) jest zamykany; jedna próba naraz; ręczne „Połącz” i „Rozłącz” ją przerywają, po „Rozłącz” bez łączenia samoczynnego; po niepowodzeniu „rozłączony” bez pętli; „Ponownie” – ta sama ścieżka. Ręczne „Połącz” bez drążków – komunikat w statusie. Komunikat o rozłączeniu w locie zależny od źródła. | Że po podłączeniu Chrome daje nowy obiekt portu – **przypuszczenie**, do potwierdzenia testem na pilocie. `src/input/rcn1-webserial.js` |
 | 31.12.2026 | P12 część 4b: test na pilocie USB zaliczony (L-1, L-2, L-5). Teksty statusu o nieudanym połączeniu zostają; czas 1,5 s zostaje; strony testu wejścia nie zmieniamy (w czasie próby „Połącz” i „Rozłącz” są tam nieaktywne). L-3, L-4 i L-6 – niesprawdzone. | Czy Chrome daje po podłączeniu nowy obiekt portu – nadal niepotwierdzone (łączenie działa w obu przypadkach). [../test-reczny.md](../test-reczny.md) |
 
+## 31.12.2026 – P17 etap 6: „Wskazówki” (nakładka prowadząca)
+
+| Data | Decyzja | Źródło / uwagi |
+|---|---|---|
+| 31.12.2026 | **Wskazówki domyślnie włączone**, kursant włącza i wyłącza je sam (przycisk „Wskazówki”, klawisz N, pole w panelu ćwiczenia; na ziemi i w locie, bez resetu; wybór zapamiętywany); **wynik lotu jest oznaczony** („Lot ze wskazówkami” / „Lot bez wskazówek”). | Wojtek. **Zmienia** wcześniejszą decyzję „domyślnie wyłączona” (05.12.2026, pkt 3 przy podpisach pachołków; plan P17 §a i etap 6). |
+| 31.12.2026 | Blokada wskazówek przez instruktora – razem z widokiem instruktora. | Wojtek |
+| 31.12.2026 | Ćw. 9 po przelocie 1: linia znika, przełącznik przechodzi na „wyłączone” i można go włączyć (zapis w `nakladkaPrzelot2`); podpowiedź o powrocie do punktu początkowego widać (bez linii) do startu przelotu 2. | Wojtek; rozwija pyt. 24. |
+| 31.12.2026 | Zgoda na zmianę `src/training/sesja.js`: pole `meta.exercise.ocena.wskazowki` obok `miary` i wartość `nakladkaPrzelot2` (null – przelot 1 nieukończony). Miary, ich wersja i format dziennika bez zmian. | Wojtek |
+| 31.12.2026 | **Realizacja (Claude Code):** (1) „ze wskazówkami” = włączone w którymś kroku od startu do przyziemienia albo rozbicia; dotyczy też włączonych przed pierwszym zawisem. (2) Po pierwszym przebiegu, gdy dron jest w punkcie na dobrej wysokości, zostaje tekst o powrocie (mówi o zatrzymaniu), nie „Zatrzymaj się na 1 s”. (3) Po końcu oceny (przyziemienie, rozbicie) podpowiedzi nie ma; linia nieukończonego przebiegu zostaje – **dla przyziemienia przed końcem toru zmienione 01.01.2027** (niżej). (4) Wartości obrazu i odstęp zmian tekstu 0,3 s – ILUSTRACYJNE (`src/sim/trackOverlay.js`, `src/sim/hints.js`). | Claude Code; (1) i (2) potwierdzone 01.01.2027 |
+| 01.01.2027 | **Przyziemienie przed końcem toru:** podpowiedź „Koniec oceny – naciśnij Reset” (tylko przy włączonych wskazówkach, do resetu), linia toru znika. Po ukończonym torze i lądowaniu oraz po rozbiciu – bez zmian. | Wojtek (decyzja 1 z raportu etapu 6) |
+| 01.01.2027 | Ten tekst widać także wtedy, gdy przy padzie i pilocie USB pojawia się podpowiedź rozruchu silników (wyjątek od jej pierwszeństwa); rozłączenie kontrolera nadal ma pierwszeństwo. | Wojtek |
+| 01.01.2027 | Powrót po pierwszym przebiegu: w punkcie na dobrej wysokości zostaje tekst o powrocie, nie „Zatrzymaj się na 1 s” – **zostaje**. | Wojtek (decyzja 2) |
+| 01.01.2027 | Teksty kierunku w „Leć po torze” (ćw. 1–4 i 9: kolejność pachołków; ćw. 5 i 8: „najpierw wokół K5…”; ćw. 6: sam kierunek okręgu, bez uwagi o dziobie) – **zostają**. | Wojtek (decyzja 3) |
+| 01.01.2027 | „Lot ze wskazówkami” = włączone w dowolnej chwili od startu do końca oceny, także przed pierwszym zawisem – **zostaje**. | Wojtek (decyzja 4) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |

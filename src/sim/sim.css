@@ -188,6 +188,8 @@ textarea { width: 100%; resize: vertical; font: inherit; color: var(--panel-text
 #area-messages { position: absolute; top: calc(var(--u) * 11); left: calc(var(--u) * 10); right: max(var(--u) * 10, var(--side)); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 .area-msg { max-width: min(560px, 100%); padding: 8px 14px; border-radius: 6px; background: rgba(120, 30, 20, 0.85); color: #fff; font: 14px/1.4 system-ui, sans-serif; text-align: center; }
 #area-loading { background: rgba(18, 22, 28, 0.88); }
+/* podpowiedź „Wskazówek” (P17 etap 6) – w tej samej kolumnie, więc nie nachodzi na komunikaty */
+#wskazowka { max-width: 100%; padding: 4px 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); border: 1px solid #ffe600; color: #fff; font-size: max(12px, calc(var(--u) * 1.4)); font-weight: 600; text-align: center; }
 .area-msg[hidden] { display: none; }
 /* Napis źródła danych: u dołu ekranu, w pasie pod telemetrią i oknami (te stoją 2,6 u od dołu). */
 #area-source { position: absolute; left: calc(var(--u) * 1.2); bottom: calc(var(--u) * 0.3 + var(--dock)); width: fit-content; max-width: calc(100% - var(--side) - var(--u) * 2.4); padding: 0 6px; border-radius: 4px; background: var(--hud-bg); color: rgba(255, 255, 255, 0.92); font-size: max(10px, calc(var(--u) * 1.15)); line-height: 1.2; text-shadow: 0 1px 2px var(--hud-shadow); pointer-events: none; }

@@ -106,8 +106,9 @@ export function resultTableHtml(miary) {
 }
 
 /** Wynik oceny w zakładce (po ukończeniu toru, przyziemieniu albo rozbiciu – decyzja 7); inaczej ukryty. */
-export function renderExerciseResult($, ocena, bladMiar) {
+export function renderExerciseResult($, ocena, bladMiar, wskazowki = '') {
   const wrap = $('exercise-result-wrap');
+  $('exercise-result-hints').textContent = bladMiar ? '' : wskazowki; // „Lot ze wskazówkami” / „Lot bez wskazówek”
   if (bladMiar) {
     wrap.hidden = false;
     $('exercise-result-status').textContent = `${T.bladMiar} ${bladMiar}`;

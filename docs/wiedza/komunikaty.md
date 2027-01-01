@@ -221,7 +221,7 @@ Własne teksty symulatora; **wszystkie: tłumaczenie robocze (Claude Code), do z
 | ćw. 9, pierwszy przelot | „Przelot 1 – z linią na ziemi” |
 | ćw. 9, drugi przelot | „Przelot 2 – bez linii, według schematu” |
 | ćw. 9, rysunek | „Schemat trasy (widok z góry)” |
-| przełącznik | „Nakładka prowadząca” |
+| przełącznik | „Wskazówki” (31.12.2026, etap 6; wcześniej „Nakładka prowadząca”) |
 | przełącznik pod listą „Obszar” (tylko obszar szkoleniowy) | „Podpisy pachołków” (05.12.2026; tłumaczenie robocze) |
 | pole tekstowe (z docx) | „Uwagi/spostrzeżenia instruktora” |
 | przycisk | „Pokaż przelot wzorcowy” |
@@ -364,6 +364,31 @@ Zakładka „Ćwiczenie”: wynik po ukończeniu toru, po przyziemieniu albo po 
 | wartość oceny instruktora (domyślna) | „nie oceniono” |
 | wartość oceny instruktora | „zaliczone” |
 | wartość oceny instruktora | „do poprawy” |
+
+## P17 – wskazówki (etap 6)
+
+Nakładka prowadząca: przycisk na panelu dolnym (grupa „Ćwiczenie”, klawisz N), pole w panelu ćwiczenia, podpowiedź pod wskaźnikiem kamery i linia w wyniku. Status wszystkich: **tłumaczenie robocze (Claude Code; brzmienie podpowiedzi z polecenia Wojtka z 31.12.2026), do oceny Wojtka**. Kod: `src/sim/hints.js` (`TEKSTY`). W nawiasach klamrowych – wartości z danych ćwiczenia.
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| przycisk, stan włączony | „Wskazówki: włączone” |
+| przycisk, stan wyłączony | „Wskazówki: wyłączone” |
+| na ziemi przed pierwszym przebiegiem | „Wystartuj i leć do punktu początkowego” |
+| w locie poza punktem początkowym ({X} – odległość pozioma) | „Leć do punktu początkowego – {X} m” |
+| w punkcie, zła wysokość | „Ustaw wysokość {H} m” |
+| w punkcie, w ruchu | „Zatrzymaj się na {T} s” |
+| zawis zaliczony, ćw. 1–4 i 9 ({K} – kolejność pachołków) | „Leć po torze: {K}” |
+| ćw. 9 przed przelotem 2 bez linii, po zaliczonym zawisie | „Leć po torze” |
+| zawis zaliczony, ćw. 6 i 7 | „Leć po okręgu {KIERUNEK}” |
+| dopisek w ćw. 7 (kurs na pachołek) | „, przodem do {P}” |
+| zawis zaliczony, ćw. 5 i 8 | „Leć po torze – najpierw wokół {P} {KIERUNEK}” |
+| {KIERUNEK} | „zgodnie z ruchem wskazówek zegara”, „przeciwnie do ruchu wskazówek zegara” |
+| po pierwszym przebiegu ({N} – numer ukończonego) | „Przebieg {N} ukończony. Wróć do punktu początkowego i zatrzymaj się” |
+| po całym torze | „Tor ukończony – wyląduj” |
+| po przyziemieniu przed końcem toru, do resetu (decyzja Wojtka, 01.01.2027; widoczne także obok podpowiedzi rozruchu) | „Koniec oceny – naciśnij Reset” |
+| sekcja „Wynik” | „Lot ze wskazówkami” |
+| sekcja „Wynik” | „Lot bez wskazówek” |
+| dziennik bez pola o wskazówkach (sprzed etapu 6) | „brak danych o wskazówkach” |
 
 ## Terminy i skróty do słownika (P17)
 

@@ -1,3 +1,5 @@
+// P17 etap 6 (31.12.2026): „Wskazówki” – tor na placu i mapie, podpowiedź u góry, przełącznik (przycisk, pole w panelu,
+// klawisz N); logika w src/sim/hints.js, zapis w meta.exercise.ocena przez ExerciseSession.
 // P12 część 1 (31.12.2026): ekran lotu według szkicu (hud.js, screenLogic.js), panel dolny chowany (M) i zamykany przy
 // starcie, mapa placu (yardMap.js) i małe okno z drugim widokiem sceny – oba tylko w obszarze szkoleniowym.
 // P17 etap 3: lista „Ćwiczenie” i zakładka ćwiczenia (src/training/, src/sim/exercisePanel.js); exerciseId, wariant i ocenaFn
@@ -57,6 +59,7 @@ import { findScenario, scenarioList } from '../scenarios/p5.js';
 import { TRAINING_AREA_ID, exerciseById, exerciseOptions, resolveExercise, cwiczeniaSha256 } from '../training/cwiczenia.js';
 import { ExerciseSession } from '../training/sesja.js';
 import { renderExercisePanel, renderExerciseResult, renderGrades } from './exercisePanel.js';
+import { TEKSTY as HINT_TEKSTY, HintThrottle, tekstPodpowiedzi, przebiegNakladki, geometriaNakladki, poPrzelocie1, opisWskazowek, podpowiedzUkryta } from './hints.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -130,6 +133,10 @@ const session = new FlightSession({ profiles: PROFILES });
 // Ćwiczenie (P17 etap 3): suma SHA-256 pliku ćwiczeń gotowa przed pierwszą sesją; wybór zapamiętany jak obszar.
 const exercises = new ExerciseSession({ session, cwiczeniaSha256: await cwiczeniaSha256() });
 settings.warianty ??= {};
+exercises.wskazowki.pref = settings.hints !== false; // „Wskazówki” domyślnie włączone (decyzja z 31.12.2026)
+const hintThrottle = new HintThrottle();
+/** Narysowana nakładka: scena, ocena i przebieg – przebudowa tylko przy zmianie. */
+let shownTrack = { world: null, ocena: null, pass: null };
 /** Ćwiczenie i wariant dla bieżącego obszaru (poza obszarem szkoleniowym – lot swobodny). */
 const currentExercise = () => resolveExercise({ areaId, exerciseId: settings.exercise, warianty: settings.warianty });
 let areaId = TEST_AREA_ID; // ustawiany niżej, po wyborze i załadowaniu obszaru
@@ -169,6 +176,7 @@ function startSession(przyczyna = 'reset') {
   engines.off(); // nowa sesja (reset, zmiana ustawień) – silniki wyłączone, od razu cisza
   rpm = 0;
   world.resetLabelLift(); // nowa sesja (reset, zmiana ustawień) – napis K6 od razu wyżej
+  hintThrottle.reset();
   renderExercise();
 }
 
@@ -199,7 +207,52 @@ function renderExercise() {
 }
 /** Wynik oceny bieżącej sesji (odświeżany co 0,5 s – pętla klatek). */
 function renderResult() {
-  renderExerciseResult($, exercises.ocena, exercises.bladMiar);
+  renderExerciseResult($, exercises.ocena, exercises.bladMiar, opisWskazowek({ wskazowki: exercises.wskazowki.used }));
+}
+
+// ---------- wskazówki (P17 etap 6) – tylko obraz; ćwiczenia 1–9 (exercises.ocena istnieje tylko w obszarze szkoleniowym) ----------
+let shownHintButton = '';
+function renderHintSwitch() {
+  const on = exercises.wskazowki.wlaczone(exercises.ocena);
+  const available = exercises.ocena !== null;
+  const key = `${on}|${available}`;
+  if (key === shownHintButton) return;
+  shownHintButton = key;
+  $('btn-hints').textContent = on ? HINT_TEKSTY.wlaczone : HINT_TEKSTY.wylaczone;
+  $('btn-hints').setAttribute('aria-pressed', String(on));
+  $('btn-hints').disabled = !available;
+  $('exercise-overlay').checked = on;
+  $('exercise-overlay').disabled = !available;
+}
+
+/** Działa na ziemi i w locie, bez resetu; wybór zapamiętywany (poza przelotem 2 ćw. 9 – ten jest tylko dla sesji). */
+function toggleHints() {
+  if (exercises.ocena === null) return;
+  const przelot2 = poPrzelocie1(exercises.ocena);
+  exercises.wskazowki.toggle(exercises.ocena);
+  if (!przelot2) {
+    settings.hints = exercises.wskazowki.pref;
+    save();
+  }
+  hintThrottle.reset(); // zmiana od kursanta widoczna od razu
+  renderHintSwitch();
+}
+
+/** Tor bieżącego przebiegu na placu i mapie oraz podpowiedź; `zajete` – { rozlaczenie, rozruch }. */
+function renderHints(m, t, zajete) {
+  renderHintSwitch();
+  const ocena = exercises.ocena;
+  const pass = przebiegNakladki(ocena, exercises.wskazowki);
+  if (shownTrack.world !== world || shownTrack.ocena !== ocena || shownTrack.pass !== pass) {
+    shownTrack = { world, ocena, pass };
+    const geometry = pass === null ? null : geometriaNakladki(ocena, pass);
+    world.setTrack(geometry);
+    yardMap.setTrack(geometry);
+  }
+  const text = hintThrottle.update(tekstPodpowiedzi(ocena, m, exercises.wskazowki), t);
+  const el = $('wskazowka');
+  if (el.textContent !== text) el.textContent = text;
+  el.hidden = podpowiedzUkryta(text, zajete);
 }
 /**
  * Świat kolizji (P5 etap 4A, P17 etap 1): obszar testowy – domyślny w rdzeniu (null); obszar z danych – teren, wyrównanie
@@ -425,7 +478,7 @@ rc.addEventListener('state', renderInput);
 const HINTS = {
   rc: 'Układ drążków: Mode 2. Kalibracja i odwracanie osi: strona testu wejścia. Powiększenie: klawisze Z / X albo przyciski ekranowe.',
   keyboard:
-    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, Z/X – powiększenie (przybliż / oddal), 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A. M – panel.',
+    'W/S – gaz (throttle), A/D – obrót (yaw), ↑/↓ – pochylenie (pitch), ←/→ – przechylenie (roll), R/F – gimbal w górę / w dół, Z/X – powiększenie (przybliż / oddal), 1/2/3 – tryb F/N/S (Mini4: A/N/S), T – pozycja F: T/A. M – panel, N – wskazówki.',
 };
 const hintText = () => (sourceName === 'gamepad' ? padHint(sources.gamepad.mapping, sources.gamepad.connected) : HINTS[sourceName]);
 
@@ -480,6 +533,12 @@ $('exercise').addEventListener('change', (e) => applyTraining(() => {
 $('variant').addEventListener('change', (e) => applyTraining(() => {
   settings.warianty[currentExercise().exerciseId] = e.target.value;
 }));
+for (const [id, type] of [['btn-hints', 'click'], ['exercise-overlay', 'change']]) {
+  $(id).addEventListener(type, (e) => {
+    toggleHints();
+    e.currentTarget.blur(); // klawisze wracają do sterowania
+  });
+}
 for (const t of ['settings', 'exercise']) {
   $(`tab-btn-${t}`).addEventListener('click', () => {
     activeTab = t;
@@ -868,7 +927,7 @@ const isTyping = (el) =>
 addEventListener(
   'keydown',
   (e) => {
-    handleSimKey(e, { KeyC: nextCamera, KeyM: toggleDock, KeyT: toggleFPosition, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }, isTyping(e.target));
+    handleSimKey(e, { KeyC: nextCamera, KeyM: toggleDock, KeyN: toggleHints, KeyT: toggleFPosition, Digit1: switchAt(0), Digit2: switchAt(1), Digit3: switchAt(2) }, isTyping(e.target));
   },
   { capture: true },
 );
@@ -1065,6 +1124,8 @@ function frame(t) {
   }
   rig.setFov(optics.fovDiagDeg); // tylko kamera „Gimbal (z drona)”
   rig.update(m, gimbal.pitch, scale, world.drone.cameraOffset, dt);
+  // rozłączenie i podpowiedź rozruchu (hud.js: pad / pilot USB na ziemi, silniki wyłączone) mają pierwszeństwo
+  renderHints(m, t, { rozlaczenie: link.lost, rozruch: comboSource && m.landed && !m.crash && !engines.running });
   renderViews();
 
   screen.model = m;

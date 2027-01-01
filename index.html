@@ -62,6 +62,8 @@
         <div id="area-error" class="area-msg" role="alert" hidden></div>
         <!-- rozłączenie kontrolera w locie (P12, część 4) -->
         <div id="link-lost" class="area-msg" role="alert" hidden></div>
+        <!-- podpowiedź „Wskazówek” (P17 etap 6): pod etykietą obiektywu; rozruch i rozłączenie mają pierwszeństwo -->
+        <div id="wskazowka" role="status" hidden></div>
         <!-- pad i pilot USB, na ziemi przy wyłączonych silnikach (P12, część 3) -->
         <div class="engine-hint" data-k="engineHint" hidden>Rozruch: oba drążki w dół i do środka, przytrzymaj</div>
       </div>
@@ -181,6 +183,7 @@
             <h2>Wynik</h2>
             <p class="muted small">Ocena automatyczna to wskazówka – decyduje instruktor.</p>
             <p id="exercise-result-status"></p>
+            <p id="exercise-result-hints"></p>
             <div id="exercise-result"></div>
           </section>
           <section>
@@ -200,7 +203,7 @@
             <ol class="exercise-list" id="exercise-criteria"></ol>
           </section>
           <section>
-            <label class="check"><input type="checkbox" id="exercise-overlay" disabled /> Nakładka prowadząca</label>
+            <label class="check"><input type="checkbox" id="exercise-overlay" checked /> Wskazówki</label>
             <button id="btn-demo" class="wide" disabled>Pokaż przelot wzorcowy</button>
           </section>
         </div>
@@ -216,6 +219,7 @@
           <button id="btn-open-exercise">Opis i wynik</button>
           <button id="btn-reset">Reset</button>
         </div>
+        <button id="btn-hints" title="Wskazówki (N)" aria-pressed="true" disabled>Wskazówki: włączone</button>
       </div>
       <div id="dock-sticks">
         <div class="stick"><div class="pad"><i data-k="stickL"></i></div>Gaz i obrót</div>

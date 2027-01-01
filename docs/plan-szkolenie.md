@@ -8,7 +8,7 @@
 
 **Decyzje:** 01.12.2026 (pytania 1, 8, 10, 14) i 05.12.2026 (pozostałe, w tym 17–24 po schematach docx; decyzje A1–A7, B1–B4 i założenia C do etapu 1) – [wiedza/decyzje.md](wiedza/decyzje.md). „Do potwierdzenia” z §k – rozstrzygnięte 05.12.2026.
 
-**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Etap 2 zamknięty 05.12.2026** (scena, lista, kamery; P17-1…P17-3 i Z-7 OK – Wojtek, Chrome; wzorzec Z-7, skrót końcowy `f4c09842`). **Etap 3 zamknięty 05.12.2026** – commit `942597e` i commit zamykający „P17 etap 3: zamknięcie – test P17-4 (05.12.2026)”; P17-4 OK (Wojtek, Chrome). **Etap 4 zrobiony w kodzie 05.12.2026** (tor zadany, miary oceny, wynik po locie, ocena instruktora; commit „P17 etap 4: tor zadany i miary oceny, widok wyniku”) – **czeka na test ręczny P17-5** (nie zamknięty). Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy był ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
+**Etap 1 zamknięty 05.12.2026** – commit `6b8c16b` i commit zamykający „P17 etap 1: zamknięcie – wzorzec Z-6 formatu 4 (05.12.2026)”; Z-6 OK (skrót końcowy `7f86aa73`). **Etap 2 zamknięty 05.12.2026** (scena, lista, kamery; P17-1…P17-3 i Z-7 OK – Wojtek, Chrome; wzorzec Z-7, skrót końcowy `f4c09842`). **Etap 3 zamknięty 05.12.2026** – commit `942597e` i commit zamykający „P17 etap 3: zamknięcie – test P17-4 (05.12.2026)”; P17-4 OK (Wojtek, Chrome). **Etap 4 zrobiony w kodzie 05.12.2026** (tor zadany, miary oceny, wynik po locie, ocena instruktora; commit „P17 etap 4: tor zadany i miary oceny, widok wyniku”) – **zamknięty 01.01.2027** (P17-5 krok 4 na ekranie – Wojtek, Chrome). **Etap 6 zamknięty 01.01.2027** („Wskazówki”; N-1…N-4 i N-6 OK). Zakres etapu 1: dziennik format 4, kształt pachołka, świat kolizji z zewnątrz, dane obszaru i pachołków; obszar szkoleniowy był ukryty do etapu 2. Gdzie decyzje z 05.12.2026 (etap 1) różnią się od zapisów niżej, obowiązują decyzje – zapisy poprawione.
 
 ---
 
@@ -257,6 +257,7 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 - Testy: tor syntetyczny (znane odchyłki → znane miary); lot z dziennika → ta sama ocena na żywo i z odtworzenia; wyjście poza obrys, prędkość, rozbicie.
 - Test ręczny P17-5: ćwiczenie 1 i 7 ręcznie – wynik oceny, porównanie z odtworzeniem w Node.
 - **Stan 05.12.2026: zrobiony w kodzie, czeka na P17-5** ([test-reczny.md](test-reczny.md), „P17 etap 4”). Decyzje 1–9 i odpowiedzi na pytania w trakcie – [wiedza/decyzje.md](wiedza/decyzje.md), „P17 etap 4”. Pliki: `src/training/tor.js`, `src/training/ocena.js` (wersja miar 1; od poprawki zatrzymań w narożnikach 05.12.2026 – wersja 2; od reguły wylotu z zawisu 08.12.2026 – wersja 3), `src/training/sesja.js` (obserwacja kroków – opakowanie `stepTick` instancji pętli; ocena instruktora), `src/sim/exercisePanel.js` (tabela wyniku, pola oceny), `test/szkolenie-etap4.test.js`, `test/replay-file.test.js` (przeliczenie i porównanie oceny). Bez zmian w `SIM_PATHS` (rewizja `6b8c16b`) i bez nowego formatu dziennika.
+- **Stan 01.01.2027: zamknięty.** P17-5 krok 4 (ćw. 7, kategoria szczególna, profil „4T”, pilot USB) zaliczony na ekranie (Wojtek, Chrome); dziennika tego lotu nie odtwarzano w Node – zgodność na żywo i z odtworzenia pokrywa test automatyczny.
 
 ### Etap 5 – przeloty wzorcowe (Opus)
 - Autopilot toru ciągłego (§h), `src/scenarios/szkolenie.js` (1–9 z wariantami), `app.js:624`, `'scenariusz'` w dzienniku.
@@ -264,9 +265,12 @@ Wariant W1 (decyzja 1 z 01.12.2026): **wszystkie zmiany modelu P17 w tym jednym 
 - Test ręczny P17-6: pokaz przelotu wzorcowego w Chrome (konsola i przycisk), `meta.controller` / `settings` = `'scenariusz'`.
 
 ### Etap 6 – nakładka prowadząca (Sonnet)
-- Tor zadany na ziemi (linia), następny punkt; tylko obraz (poza `SIM_PATHS`), **domyślnie wyłączona**, przełącznik w panelu ćwiczenia; spójna z nakładką P12.
-- Ćwiczenie 9: jedna sesja; linia znika po ukończeniu przelotu 1; w przelocie 2 przełącznik nakładki działa, a jego użycie zapisuje się w ocenie.
-- Test ręczny P17-7.
+- Tor zadany na ziemi i na mapie placu (linia bieżącego przebiegu, strzałki, punkt początkowy, miejsca wymaganych zatrzymań), podpowiedź u góry ekranu; tylko obraz (poza `SIM_PATHS`); spójna z nakładką P12.
+- **„Wskazówki” domyślnie włączone** (decyzja 31.12.2026 – zmienia „domyślnie wyłączoną”), przełącznik: przycisk na panelu dolnym, klawisz N, pole w panelu ćwiczenia; wynik oznaczony, `meta.exercise.ocena.wskazowki`. Blokada przez instruktora – z widokiem instruktora.
+- Ćwiczenie 9: jedna sesja; linia znika po ukończeniu przelotu 1; w przelocie 2 przełącznik nakładki działa, a jego użycie zapisuje się w ocenie (`nakladkaPrzelot2`).
+- Pliki: `src/sim/hints.js` (stan, teksty, geometria; bez DOM), `src/sim/trackOverlay.js`, `scene.js`, `yardMap.js`, `app.js`, `src/training/sesja.js`; test `test/szkolenie-etap6.test.js`.
+- Test ręczny P17-7 – kroki N-1…N-9 w [test-reczny.md](test-reczny.md).
+- **Stan 01.01.2027: zamknięty** – N-1…N-4 i N-6 OK (Wojtek, Chrome); N-5, N-7, N-8 i N-9 (podpowiedź po przyziemieniu przed końcem toru, dodana przy zamknięciu) niesprawdzone ręcznie.
 
 ### Etap 7 – zamknięcie (Sonnet)
 - [architektura-fizyki.md](architektura-fizyki.md) §9 (P17 – stan, commity), §8 (wartości ILUSTRACYJNE), [test-reczny.md](test-reczny.md) (sekcja P17, znane ograniczenia: ćwiczenie 10 bez dryfu, wymiary nieprzemierzone), `CLAUDE.md` (format 4, obszar szkoleniowy, `src/training/` poza `SIM_PATHS`, plik pachołków poza `SIM_PATHS` z SHA w nagłówku), [wiedza/decyzje.md](wiedza/decyzje.md), [wiedza/zrodla.md](wiedza/zrodla.md) (docx jako źródło).

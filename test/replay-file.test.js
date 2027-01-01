@@ -21,6 +21,7 @@ import { areaLabel } from '../src/sim/areaSelect.js';
 import { msgNoAreaFiles } from './helpers/area-files.js';
 import { OCENA_WERSJA, cwiczeniaSha256 } from '../src/training/cwiczenia.js';
 import { odtworzDziennik, rozpoznajObszar } from './helpers/odtworzenie-dziennika.js';
+import { opisWskazowek } from '../src/sim/hints.js';
 
 const path = process.env.DZIENNIK?.replace(/^~(?=\/|$)/, homedir());
 const text = path ? readFileSync(path, 'utf8') : null;
@@ -56,6 +57,7 @@ describe.skipIf(!path)('odtworzenie lotu z pliku dziennika', () => {
       const zapis = meta.exercise.ocena;
       const teraz = ocena.wynik();
       const sha = await cwiczeniaSha256();
+      console.log(`Wskazówki: ${opisWskazowek(zapis)}; ćw. 9, wskazówki w przelocie 2: ${zapis?.nakladkaPrzelot2 ?? '—'}`); // P17 etap 6
       console.log(`Ocena z odtworzenia (wersja miar ${OCENA_WERSJA}, cwiczenia.json ${sha}):\n${JSON.stringify(teraz, null, 2)}`);
       console.log(`Ocena w dzienniku: wersja ${zapis?.wersja ?? '—'}, cwiczenia.json ${zapis?.cwiczeniaSha256 ?? '—'}; ocena instruktora ${JSON.stringify(zapis?.ocenaInstruktora ?? null)}; uwagi: ${JSON.stringify(zapis?.uwagiInstruktora ?? null)}`);
       const zgodne = JSON.stringify(zapis?.miary ?? null) === JSON.stringify(teraz);
