@@ -53,7 +53,7 @@ describe('wskazówka o połączeniu pilota', () => {
     expect(PILOT_HINT).toBe('Podłącz pilota USB: Ustawienia → Połącz');
     expect(read('index.html')).toContain(`data-k="engineHint" hidden>${ENGINE_HINT}<`);
     expect(app).toContain("screen.needsPilot = comboSource && sourceName === 'rc' && !rc.connected;");
-    expect(read('src/sim/hud.js')).toContain('this.el.engineHint.textContent = s.needsPilot ? PILOT_HINT : ENGINE_HINT;');
+    expect(read('src/sim/hud.js')).toContain('this.el.engineHint.textContent = pilotHint(s);');
   });
 });
 

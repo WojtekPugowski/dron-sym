@@ -364,6 +364,8 @@ renderConeLabels();
 rig.mode = rig.modes.includes(settings.camera) ? settings.camera : 'fpv';
 rig.setFov(PROFILES[profileId].fovDeg);
 const hud = new Hud(document.body);
+// Telemetria stoi tuż nad napisem źródła danych: jego wysokość (1 albo 2 linie, zależnie od obszaru i okna) w --source-h.
+new ResizeObserver(() => $('ekran').style.setProperty('--source-h', `${$('area-source').offsetHeight}px`)).observe($('area-source'));
 
 // ---------- mapa placu i małe okno z drugim widokiem (tylko obszar szkoleniowy) ----------
 const stage = $('ekran');
@@ -398,7 +400,7 @@ function placeInset() {
 function coverMap() {
   const open = !document.body.classList.contains('panel-collapsed') && !document.body.classList.contains('panel-closed');
   const side = open ? $('panel').offsetWidth : 0;
-  document.body.classList.toggle('map-covered', mapCoveredByHud({ width: size.w, height: size.h, side }));
+  document.body.classList.toggle('map-covered', mapCoveredByHud({ width: size.w, height: size.h, side, hudWidth: document.querySelector('.hud').offsetWidth }));
   yardMap.resize(); // po ponownym pokazaniu płótno trzeba przerysować
 }
 
@@ -1154,7 +1156,7 @@ function frame(t) {
   rig.setFov(optics.fovDiagDeg); // tylko kamera „Gimbal (z drona)”
   rig.update(m, gimbal.pitch, scale, world.drone.cameraOffset, dt);
   // rozłączenie i podpowiedź rozruchu (hud.js: pad / pilot USB na ziemi, silniki wyłączone) mają pierwszeństwo
-  renderHints(m, t, { rozlaczenie: link.lost, rozruch: comboSource && m.landed && !m.crash && !engines.running });
+  renderHints(m, t, { rozlaczenie: link.lost, rozruch: comboSource && m.landed && !m.crash && (!engines.running || (sourceName === 'rc' && rc.connected && rc.noData)) });
   renderViews();
 
   screen.model = m;
@@ -1171,6 +1173,7 @@ function frame(t) {
   screen.engine = !comboSource ? null : engines.running ? 'on' : engines.progress > 0 ? 'arming' : 'off';
   screen.engineProgress = engines.progress;
   screen.needsPilot = comboSource && sourceName === 'rc' && !rc.connected;
+  screen.needsPort = comboSource && sourceName === 'rc' && rc.connected && rc.noData;
   hud.update(screen);
   if (!$('yard-map').hidden) yardMap.draw(m.pos.x, m.pos.z, m.heading);
   if (t - lastUi > 500) {

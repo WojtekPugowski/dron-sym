@@ -225,9 +225,9 @@ describe('położenie komunikatów i napisu źródła (CSS, ekran lotu P12)', ()
     // ostrzeżenie o wysokości w tej samej kolumnie co komunikaty obszaru (bez nachodzenia)
     expect(screen).toMatch(/id="area-messages">\s*<div class="hud-warn"[^>]*><\/div>\s*<div id="area-loading"/);
   });
-  it('napis źródła: u dołu (0,3 u), telemetria i okna wyżej (2,6 u)', () => {
+  it('napis źródła: u dołu (0,3 u), telemetria tuż nad nim, okna 2,6 u od dołu', () => {
     expect(css).toMatch(/#area-source \{[^}]*bottom: calc\(var\(--u\) \* 0\.3 \+ var\(--dock\)\);/);
-    expect(css).toMatch(/\.hud \{ bottom: calc\(var\(--u\) \* 2\.6 \+ var\(--dock\)\);/);
+    expect(css).toMatch(/\.hud \{ --h: [^;]*; bottom: calc\(var\(--u\) \* 0\.3 \+ var\(--source-h, max\(12px, var\(--u\) \* 1\.4\)\) \+ 2px \+ var\(--dock\)\);/);
     expect(css).toMatch(/\.okno \{ bottom: calc\(var\(--u\) \* 2\.6 \+ var\(--dock\)\);/);
   });
 });

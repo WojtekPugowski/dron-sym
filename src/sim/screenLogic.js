@@ -127,6 +127,10 @@ export function stateMessage({ landed, crashed, exerciseNumber, engine = null })
 /** Podpowiedź nad obrazem na ziemi (pad, pilot USB) – teksty robocze, komunikaty.md. */
 export const ENGINE_HINT = 'Rozruch: oba drążki w dół i do środka, przytrzymaj';
 export const PILOT_HINT = 'Podłącz pilota USB: Ustawienia → Połącz';
+export const PORT_NO_DATA_HINT = 'Brak danych z drążków: Ustawienia → Zmień port';
+
+/** Która podpowiedź: pilot niepołączony → zły port (połączony bez danych z drążków) → rozruch. */
+export const pilotHint = ({ needsPilot, needsPort }) => (needsPilot ? PILOT_HINT : needsPort ? PORT_NO_DATA_HINT : ENGINE_HINT);
 
 /** Polskie nazwy pól limitów prędkości (flightModel.resolveLimits). */
 export const FALLBACK_NAMES = Object.freeze({ horizontal: 'pozioma', ascent: 'wznoszenie', descent: 'opadanie' });
@@ -165,15 +169,16 @@ export const linkLostText = (source) => (source === 'rc'
   : 'Kontroler rozłączony – dron w zawisie. Podłącz kontroler i ustaw drążki na środku');
 
 /**
- * Czy przy otwartym panelu bocznym telemetria zachodziłaby na mapę placu (wtedy mapa jest ukrywana). Liczby jak
- * w sim.css: --u = min(1 % szerokości, 1,6 % wysokości); .hud – szerokość 56 u, margines wewnętrzny 1 u, środek
- * min(50 %, szerokość − panel − 28,5 u); #yard-map – od 1,2 u, szerokość 19 u.
+ * Czy przy otwartym panelu bocznym telemetria zachodziłaby na mapę placu (wtedy mapa jest ukrywana). `hudWidth` –
+ * zmierzona szerokość .hud [px] (skala w sim.css: --hud-k). Pozostałe liczby jak w sim.css: --u = min(1 % szerokości,
+ * 1,6 % wysokości); środek .hud min(50 %, szerokość − panel − (połowa bloku + 0,5 u)); #yard-map – od 1,2 u,
+ * szerokość 19 u.
  */
-export function mapCoveredByHud({ width, height, side }) {
+export function mapCoveredByHud({ width, height, side, hudWidth }) {
   if (!side) return false;
   const u = Math.min(width / 100, height * 0.016);
-  const center = Math.min(width / 2, width - side - 28.5 * u);
-  return center - 27 * u < 20.2 * u;
+  const center = Math.min(width / 2, width - side - hudWidth / 2 - 0.5 * u);
+  return center - hudWidth / 2 < 20.2 * u;
 }
 
 /**

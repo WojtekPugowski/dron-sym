@@ -668,11 +668,23 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 01.01.2027 | „Połącz” działa także w locie (odzyskanie pilota po rozłączeniu; można wtedy wybrać inny port) – **zostaje bez zmian**. „Tylko na ziemi” dotyczy „Zmień port”. | Wojtek |
 | 01.01.2027 | Test ręczny: logowanie instruktora i kursanta OK, RC-N1 pod adresem lokalnego serwera OK na kalibracji domyślnej (S-8). | Wojtek; [../test-reczny.md](../test-reczny.md) |
 
+## 01.01.2027 – mniejsza telemetria, zły port nad obrazem
+
+| Data | Decyzja | Źródło / uwagi |
+|---|---|---|
+| 01.01.2027 | Telemetria za mocno zasłania obraz i utrudnia precyzyjne manewrowanie: zmniejszyć całość, przezroczyste ma być tylko tło. Wartości wstępne – będą kolejne poprawki po lotach próbnych. | Wojtek |
+| 01.01.2027 | Nowy rozmiar telemetrii zastępuje przyjęty ze szkicu [../szkice/ekran-lotu-4t.html](../szkice/ekran-lotu-4t.html). Szkic zostaje bez zmian. | Wojtek |
+| 01.01.2027 | **Realizacja (Claude Code), wartości przyjęte:** skala `--hud-k` = 0,7 (`src/sim/sim.css`, `:root`); liczby SPD i ALT – skala + 0,12 (o 18% mniejsze); dolna granica czcionek 11 px, liczb 24 px; tło tarczy kompasu – krycie 35%; obrys napisów 3 px; opisy ukryte w locie; blok tuż nad napisem źródła danych. | do oceny Wojtka |
+| 01.01.2027 | **Telemetria w skali 0,7 przyjęta** po locie próbnym z RC-N1. | Wojtek |
+| 01.01.2027 | Stała wysokość bloku telemetrii w locie (wyznacza ją kompas) – **zostaje**. | Wojtek |
+| 01.01.2027 | Na tarczy kompasu **tylko litery N, E, S, W**; liczby kursu / 10 usunięte, bo w tej formie nie są oczywiste. Świadoma różnica wobec ekranu producenta (liczby widoczne na zrzucie – [telemetria-4t.md](telemetria-4t.md)). Kreski co 10° i 30° oraz kurs w stopniach nad tarczą bez zmian. | Wojtek |
+| 01.01.2027 | Test ręczny: „Konto”, „Panel instruktora” i „Zmień port → Anuluj” – OK (S-10, S-12, S-17). | Wojtek; [../test-reczny.md](../test-reczny.md) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
 |---|---|---|---|
-| 01.01.2027 | Pilot USB połączony przez zły port (bez drążków): komunikat o złym porcie ma być też nad obrazem (teraz tylko status w „Ustawieniach”, a nad obrazem podpowiedź rozruchu). Decyzja Wojtka – do zrobienia w następnym poleceniu. | `src/sim/app.js`, `src/sim/hud.js` | otwarte |
+| 01.01.2027 | Pilot USB połączony przez zły port (bez drążków): komunikat o złym porcie ma być też nad obrazem (teraz tylko status w „Ustawieniach”, a nad obrazem podpowiedź rozruchu). Decyzja Wojtka – do zrobienia w następnym poleceniu. | `src/sim/app.js`, `src/sim/hud.js` | **zamknięte 01.01.2027** – „Brak danych z drążków: Ustawienia → Zmień port” w miejscu podpowiedzi rozruchu |
 | 08.12.2026 | Początek oceny toru: start miar przy pierwszej prędkości ≥ 0,3 m/s w zawisie, nie przy opuszczeniu punktu startu (ostre korekty drążka) – zostawić zachowanie czy zmienić regułę „wylotu” (próg odległości od punktu startu)? Wymaga decyzji; zmiana = nowa wersja miar. | [../../test/szkolenie-etap4-loty.test.js](../../test/szkolenie-etap4-loty.test.js) | **zamknięte 08.12.2026** – decyzja Wojtka, wariant A (wersja miar 3; wpis „08.12.2026 – P17 etap 4: reguła wylotu z zawisu” wyżej) |
 | 21.11.2026 | Kombinacje drążków (uruchomienie i zatrzymanie silników): opis na podstawie rysunków w instrukcji (s. 22), nie tekstu – do weryfikacji na zestawie 4T. | [start-ladowanie.md](start-ladowanie.md) | otwarte |
 | 21.11.2026 | Polskie treści komunikatów: tłumaczenia robocze (Claude Code) do zatwierdzenia przez właściciela. | [komunikaty.md](komunikaty.md) | otwarte |

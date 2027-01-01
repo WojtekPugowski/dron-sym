@@ -22,7 +22,8 @@ describe('zawartość paczki', () => {
   afterAll(() => rmSync(out, { recursive: true, force: true }));
 
   it('tylko symulator, logowanie i instruktor – bez danych Przybysławic, makiety i strony testu wejścia', () => {
-    expect(pliki.map((p) => p.replace(/^assets\/sim-.*\./, 'assets/sim.'))).toEqual([
+    // sortowanie po usunięciu haszy – inaczej kolejność sim.css / sim.js zależy od haszy
+    expect(pliki.map((p) => p.replace(/^assets\/sim-.*\./, 'assets/sim.')).sort()).toEqual([
       'assets/sim.css', 'assets/sim.js', 'index.html', 'instruktor.html', 'instruktor/strona.js', 'logowanie.html', 'strony/logowanie.js', 'strony/strony.css',
     ]);
     for (const p of pliki) expect(readFileSync(join(out, p), 'utf8'), p).not.toMatch(/input-test|makieta/);

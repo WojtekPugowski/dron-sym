@@ -6,22 +6,31 @@ import { PROFILES, modeDisplay } from '../profiles.js';
 import { LENS_LABELS } from './optics.js';
 import {
   formatNumber, formatDegrees, formatZoom, formatHeading, formatFlightTime, homeMarker, barTop, TILT_BAR_PER_DEG,
-  VSPEED_BAR_PER_MS, stickPercent, stateMessage, zoomCaption, ENGINE_HINT, PILOT_HINT,
+  VSPEED_BAR_PER_MS, stickPercent, stateMessage, zoomCaption, pilotHint,
 } from './screenLogic.js';
 
-/** Pierścień kompasu: podziałka co 10°, co 30° litery stron świata albo kurs / 10. */
+/** Linia kompasu z ciemnym obrysem (ciemna, szersza pod spodem) – widoczna na jasnym tle. */
+const outlined = (attrs, color, width) => `<line ${attrs} stroke="#000" stroke-width="${width + 2}"/><line ${attrs} stroke="${color}" stroke-width="${width}"/>`;
+const TEXT_OUTLINE = 'stroke="#000" stroke-width="2.5" paint-order="stroke"';
+
+/**
+ * Pierścień kompasu: podziałka co 10° (dłuższe kreski co 30°) i same litery N, E, S, W. Bez liczb kursu / 10 – decyzja
+ * Wojtka z 01.01.2027, świadoma różnica wobec ekranu producenta (docs/wiedza/telemetria-4t.md). Tło tarczy
+ * półprzezroczyste (krycie 35 % – wartość przyjęta, do kolejnych prób); podziałka, litery, strzałka i H w pełni kryjące.
+ * Litery i H dobrane tak, by przy oknie 1280×650 miały co najmniej 11 px.
+ */
 function compassSvg() {
   let ring = '';
   for (let i = 0; i < 36; i++) {
     const major = i % 3 === 0;
-    ring += `<line y1="-50" y2="${major ? -43 : -46}" stroke="#fff" transform="rotate(${i * 10})"/>`;
-    if (!major) continue;
-    const letter = i % 9 === 0;
-    ring += `<text transform="rotate(${i * 10}) translate(0 -33)" text-anchor="middle" font-size="${letter ? 11 : 8}" font-weight="700" fill="#fff">${letter ? 'NESW'[i / 9] : i}</text>`;
+    ring += `<g transform="rotate(${i * 10})">${outlined(`y1="-50" y2="${major ? -43 : -46}"`, '#fff', 1.2)}</g>`;
+    if (i % 9 !== 0) continue;
+    ring += `<text transform="rotate(${i * 10}) translate(0 -33)" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" ${TEXT_OUTLINE}>${'NESW'[i / 9]}</text>`;
   }
-  return `<circle r="51" fill="#0b0d0ed9" stroke="#8b9490"/><g data-ring>${ring}</g><circle r="17" fill="none" stroke="#ffffff30"/>`
-    + '<g data-home><circle r="6" fill="#ffd84a"/><text y="3.2" text-anchor="middle" font-size="9" font-weight="700" fill="#1a1206">H</text></g>'
-    + '<path d="M0-10 7 8 0 4-7 8Z" fill="#fff"/><path d="M0-59V-50" stroke="#7ff08c" stroke-width="2.5"/>';
+  return `<circle r="51" fill="#0b0d0e" fill-opacity="0.35" stroke="#000" stroke-width="3"/><circle r="51" fill="none" stroke="#c9d1cc"/><g data-ring>${ring}</g><circle r="17" fill="none" stroke="#ffffff30"/>`
+    + `<g data-home><circle r="8" fill="#ffd84a" stroke="#000" stroke-width="1.5"/><text y="3.9" text-anchor="middle" font-size="11" font-weight="700" fill="#1a1206">H</text></g>`
+    + '<path d="M0-10 7 8 0 4-7 8Z" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke"/>'
+    + outlined('y1="-59" y2="-50"', '#7ff08c', 2.5);
 }
 
 export class Hud {
@@ -56,7 +65,7 @@ export class Hud {
    * @param {object} s – stan z app.js (jeden obiekt używany w każdej klatce): model, gimbalPitch, gimbalError,
    *   zoomFactor, zoomEnabled, lensId, profileId, cameraMode, exerciseNumber, flightTicks,
    *   hz, sticks ({ roll, pitch, yaw, throttle } – prawdziwe położenie drążków), engine ('off' | 'arming' | 'on' |
-   *   null), engineProgress (0…1)
+   *   null), engineProgress (0…1), needsPilot (pilot USB niepołączony), needsPort (połączony bez danych z drążków)
    */
   update(s) {
     const { model: m, sticks } = s;
@@ -92,10 +101,16 @@ export class Hud {
     const crashedChanged = this._changed('crashed', crashed);
     const exerciseChanged = this._changed('exerciseNumber', s.exerciseNumber);
     const engineChanged = this._changed('engine', s.engine);
-    // podpowiedź rozruchu: pad i pilot USB, na ziemi, silniki wyłączone
-    // bez połączonego pilota USB w tym samym miejscu: jak go podłączyć
-    if (this._changed('needsPilot', !!s.needsPilot)) this.el.engineHint.textContent = s.needsPilot ? PILOT_HINT : ENGINE_HINT;
-    if (landedChanged || crashedChanged || engineChanged) this.el.engineHint.hidden = !(m.landed && !crashed && (s.engine === 'off' || s.engine === 'arming'));
+    // małe opisy telemetrii tylko na ziemi (sim.css: .hud.w-locie small)
+    if (landedChanged) this.el.hud.classList.toggle('w-locie', !m.landed);
+    // podpowiedź rozruchu: pad i pilot USB, na ziemi, silniki wyłączone; w tym samym miejscu – pilot USB niepołączony
+    // albo połączony przez zły port (zły port: także przy włączonych silnikach)
+    const hintChanged = this._changed('hint', pilotHint(s));
+    if (hintChanged) this.el.engineHint.textContent = pilotHint(s);
+    const portChanged = this._changed('needsPort', !!s.needsPort);
+    if (landedChanged || crashedChanged || engineChanged || portChanged) {
+      this.el.engineHint.hidden = !(m.landed && !crashed && (s.needsPort || s.engine === 'off' || s.engine === 'arming'));
+    }
     const percent = Math.round((s.engineProgress ?? 0) * 100);
     if (this._changed('engineProgress', percent)) this.el.state.style.setProperty('--p', `${percent}%`);
     if (landedChanged || crashedChanged || exerciseChanged || engineChanged) {

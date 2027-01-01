@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 31.12.2026** (P12 część 2 – bez pola „wejście” i kafelka „kamera”, „Brak danych trybu …” w „Ustawieniach”; P12 część 1 – teksty ekranu lotu, robocze; sekcja „P12 – ekran lotu”). Poprzednio – 05.12.2026 (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 01.01.2027** (komunikat o złym porcie nad obrazem – roboczy; sekcja „Pilot USB – wybór portu i połączenie”). Poprzednio – 31.12.2026 (P12 część 2 – bez pola „wejście” i kafelka „kamera”, „Brak danych trybu …” w „Ustawieniach”; P12 część 1 – teksty ekranu lotu, robocze; sekcja „P12 – ekran lotu”). Poprzednio – 05.12.2026 (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -420,6 +420,7 @@ Zwykły build i paczka kursowa, źródło „Pilot USB”. Status wszystkich: **
 | podpowiedź pod przyciskami, Windows | „Windows: wybierz „USB VCOM For Protocol”, nie „For Debug”. Jeśli portu nie ma na liście, potrzebny jest sterownik producenta.” |
 | system nierozpoznany | obie podpowiedzi, jedna po drugiej |
 | nad obrazem na ziemi, pilot USB niepołączony (zamiast podpowiedzi rozruchu) | „Podłącz pilota USB: Ustawienia → Połącz” |
+| nad obrazem na ziemi, pilot USB niepołączony → połączony bez danych z drążków (zły port) → rozruch – w tej kolejności; przy złym porcie także z włączonymi silnikami | „Brak danych z drążków: Ustawienia → Zmień port” |
 | nad obrazem na ziemi, silniki wyłączone (istniejący) | „Rozruch: oba drążki w dół i do środka, przytrzymaj” |
 
 ## Terminy i skróty do słownika (P17)

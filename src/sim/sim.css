@@ -13,6 +13,12 @@
   --note: #ffc46b;
   --side-w: 300px; /* panel boczny */
   --dock-h: 136px; /* panel dolny */
+  /* Skala telemetrii (.hud) – wartość przyjęta, do kolejnych prób (01.01.2027; 1 = rozmiar ze szkicu). Z niej szerokość
+     bloku, czcionki, kompas i paski; liczby SPD i ALT zmniejszane słabiej (k + 0,12). Najmniejsze czcionki mają dolną
+     granicę 11 px; napisy kompasu są w jednostkach SVG i poniżej ok. 0,7 wymagają sprawdzenia. */
+  --hud-k: 0.7;
+  --hud-w: calc(56 * var(--hud-k)); /* szerokość .hud w jednostkach --u */
+  --hud-mid: calc(var(--hud-w) / 2 + 0.5); /* najmniejszy odstęp środka .hud od prawej krawędzi wolnego pola, w --u */
   color-scheme: dark;
 }
 
@@ -53,20 +59,25 @@ a { color: var(--accent); }
 .side b strong { display: block; font-size: calc(var(--u) * 1.9); }
 .side b strong.long { font-size: calc(var(--u) * 1.4); }
 .cel { left: 50%; top: 45%; width: calc(var(--u) * 10); height: calc(var(--u) * 6); transform: translate(-50%, -50%); opacity: 0.8; --l: linear-gradient(#7ff08c, #7ff08c); --a: calc(var(--u) * 1.6); background: var(--l) 0 0 / var(--a) 2px, var(--l) 0 0 / 2px var(--a), var(--l) 100% 0 / var(--a) 2px, var(--l) 100% 0 / 2px var(--a), var(--l) 0 100% / var(--a) 2px, var(--l) 0 100% / 2px var(--a), var(--l) 100% 100% / var(--a) 2px, var(--l) 100% 100% / 2px var(--a); background-repeat: no-repeat; }
-/* środek okna; w lewo tylko wtedy, gdy panel boczny zasłoniłby telemetrię (szerokość 56 u) */
-.hud { bottom: calc(var(--u) * 2.6 + var(--dock)); left: min(50%, calc(100% - var(--side) - var(--u) * 28.5));transform: translateX(-50%); width: calc(var(--u) * 56); display: grid; grid-template-columns: 1fr calc(var(--u) * 1.6) calc(var(--u) * 15.5) calc(var(--u) * 1.6) 1fr; gap: calc(var(--u)); align-items: center; padding: calc(var(--u) * 0.8) calc(var(--u)); background: radial-gradient(closest-side, #000b, #0008 55%, #0000); text-shadow: 0 0 calc(var(--u) * 0.4) #000; }
-.kol { display: grid; gap: calc(var(--u) * 0.5); font-weight: 700; font-size: calc(var(--u) * 1.8); line-height: 1.05; }
-.kol.l { text-align: right; }
-.kol .duze { color: #7ff08c; font-size: calc(var(--u) * 4.2); line-height: 0.95; white-space: nowrap; }
-.kol .duze em { font-style: normal; font-size: calc(var(--u) * 1.7); }
+/* środek okna; w lewo tylko wtedy, gdy panel boczny zasłoniłby telemetrię. Bez tła pod blokiem (01.01.2027): napisy w
+   pełni kryjące z ciemnym obrysem. Tuż nad napisem źródła danych (--source-h: jego wysokość, ustawia app.js). */
+.hud { --h: calc(var(--u) * var(--hud-k)); bottom: calc(var(--u) * 0.3 + var(--source-h, max(12px, var(--u) * 1.4)) + 2px + var(--dock)); left: min(50%, calc(100% - var(--side) - var(--u) * var(--hud-mid))); transform: translateX(-50%); width: calc(var(--u) * var(--hud-w)); display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--h) * 1.6) calc(var(--h) * 15.5) calc(var(--h) * 1.6) minmax(0, 1fr); gap: var(--h); align-items: end; padding: 0 var(--h); -webkit-text-stroke: 3px rgba(0, 0, 0, 0.85); paint-order: stroke fill; text-shadow: 0 0 2px #000; }
+/* napis szerszy niż kolumna wychodzi na zewnątrz bloku, nie na kompas */
+.kol { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: calc(var(--h) * 0.5); font-weight: 700; font-size: max(11px, calc(var(--h) * 1.8)); line-height: 1.05; white-space: nowrap; }
+.kol.l { justify-items: end; text-align: right; }
+.hud small { font-size: max(11px, calc(var(--h) * 1.25)); color: #e4e9e6; }
+.hud.w-locie small { display: none; }
+.kol .duze { color: #7ff08c; font-size: max(24px, calc(var(--u) * 4.2 * (var(--hud-k) + 0.12))); line-height: 0.95; }
+.kol .duze em { font-style: normal; font-size: max(11px, calc(var(--h) * 1.7)); }
 .kol .duze .over { color: var(--warn); }
-.pas { position: relative; height: calc(var(--u) * 11); width: calc(var(--u) * 0.9); justify-self: center; background: #ffffff38; }
-.pas::after { content: ''; position: absolute; left: calc(var(--u) * -0.3); right: calc(var(--u) * -0.3); top: 50%; height: 2px; background: #fff; }
-.pas i { position: absolute; left: calc(var(--u) * -0.4); width: calc(var(--u) * 1.7); height: calc(var(--u) * 0.7); margin-top: calc(var(--u) * -0.35); top: 50%; background: #58c7ff; }
+.pas { position: relative; height: calc(var(--h) * 11); width: calc(var(--h) * 0.9); justify-self: center; background: #0006; box-shadow: 0 0 0 1px #ffffff80, 0 0 0 2px #000a; }
+.pas::after { content: ''; position: absolute; left: calc(var(--h) * -0.3); right: calc(var(--h) * -0.3); top: 50%; height: 2px; background: #fff; box-shadow: 0 0 0 1px #000c; }
+.pas i { position: absolute; left: calc(var(--h) * -0.4); width: calc(var(--h) * 1.7); height: calc(var(--h) * 0.7); margin-top: calc(var(--h) * -0.35); top: 50%; background: #58c7ff; box-shadow: 0 0 0 1px #000c; }
 .pas.vspeed i { background: #7ff08c; }
-.pas u { position: absolute; bottom: 101%; left: 50%; transform: translateX(-50%); color: #ffd84a; text-decoration: none; font-size: calc(var(--u) * 1.5); font-weight: 700; }
-.komp { text-align: center; color: #7ff08c; font-weight: 700; font-size: calc(var(--u) * 2.1); line-height: 1; }
-.komp svg { display: block; width: 100%; }
+.pas u { position: absolute; bottom: 101%; left: 50%; transform: translateX(-50%); color: #ffd84a; text-decoration: none; font-size: max(11px, calc(var(--h) * 1.5)); font-weight: 700; }
+.komp { text-align: center; color: #7ff08c; font-weight: 700; font-size: max(11px, calc(var(--h) * 2.1)); line-height: 1; }
+/* obrysy w SVG ustawia hud.js (stroke) */
+.komp svg { display: block; width: 100%; -webkit-text-stroke: 0; text-shadow: none; }
 /* mapa placu i małe okno z drugim widokiem: ramka i podpis; obraz małego okna rysuje renderer pod spodem */
 .okno { bottom: calc(var(--u) * 2.6 + var(--dock));width: calc(var(--u) * 19); height: calc(var(--u) * 12.4); outline: 1px solid #ffffff66; }
 #yard-map { left: calc(var(--u) * 1.2); background: #23302a; }
@@ -80,11 +91,11 @@ a { color: var(--accent); }
 
 /* ---------- panel dolny ---------- */
 /* Trzy grupy (P12, część 4). Środek pary drążków = środek telemetrii z kompasem (.hud, ta sama formuła w --mid;
-   28.5 u z --u = min(1vw, 1.6vh), bo --u istnieje tylko w #ekran). Boczne grupy mają co najmniej --group.
+   --hud-mid z --u = min(1vw, 1.6vh), bo --u istnieje tylko w #ekran). Boczne grupy mają co najmniej --group.
    Krycie tła 0,97 – obejście czarnego pasa w wyświetlaniu. */
 #panel-dock {
   --group: 240px; --sticks: 236px; --gap: 16px;
-  --mid: min(50vw, calc(100vw - var(--side) - min(1vw, 1.6vh) * 28.5));
+  --mid: min(50vw, calc(100vw - var(--side) - min(1vw, 1.6vh) * var(--hud-mid)));
   position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; height: var(--dock-h); display: grid;
   grid-template-columns: clamp(var(--group), calc(var(--mid) - var(--sticks) / 2 - var(--gap) * 2), calc(100vw - var(--sticks) - var(--group) - var(--gap) * 4)) var(--sticks) minmax(var(--group), 1fr);
   column-gap: var(--gap); align-items: center; padding: 8px var(--gap); overflow: auto; background: rgba(28, 32, 35, 0.97); border-top: 1px solid var(--border);

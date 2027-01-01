@@ -145,12 +145,14 @@ describe('panel dolny i boczny', () => {
   });
 
   it('mapa placu ukryta tylko, gdy telemetria by na nią zachodziła', () => {
-    const c = (width, height, side = 300) => mapCoveredByHud({ width, height, side });
-    expect(c(1024, 768)).toBe(true);
-    expect(c(1200, 800)).toBe(true);
+    // szerokość bloku jak w sim.css: 56 × 0,7 u
+    const c = (width, height, side = 300) => mapCoveredByHud({ width, height, side, hudWidth: 56 * 0.7 * Math.min(width / 100, height * 0.016) });
+    expect(c(700, 600)).toBe(true);
+    expect(c(720, 700)).toBe(true);
+    expect(c(1024, 768)).toBe(false);
     expect(c(1280, 720)).toBe(false);
     expect(c(1280, 800)).toBe(false);
     expect(c(1920, 1080)).toBe(false);
-    expect(c(1024, 768, 0)).toBe(false); // panel zamknięty
+    expect(c(700, 600, 0)).toBe(false); // panel zamknięty
   });
 });
