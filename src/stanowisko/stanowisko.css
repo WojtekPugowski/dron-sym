@@ -1,0 +1,51 @@
+/* „Sprawdź stanowisko”: jedna kolumna, czytelna także w wąskim oknie. Kolory i elementy – /strony/strony.css. */
+body { place-items: start center; }
+#stanowisko { width: min(1000px, 100%); }
+#stanowisko p { margin: 0 0 8px; }
+#stanowisko > p:last-child { margin: 16px 0 0; }
+#stanowisko p:empty, .przyczyny:empty { display: none; }
+header { flex-wrap: wrap; margin-bottom: 16px; }
+header h1 { flex: 1 1 240px; }
+#stanowisko section { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.tytul { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
+.tytul h2 { margin: 0; font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--panel-text); }
+.pozycja { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; }
+.pozycja[hidden] { display: none; }
+h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.znak { margin-left: 6px; font-size: 13px; font-weight: 400; }
+[data-stan] { color: var(--muted); }
+[data-stan='gotowe'], [data-stan='dobrze'], [data-stan='wystarczajaco'] { color: var(--ok); }
+[data-stan='do-poprawy'], [data-stan='nie-dziala'] { color: var(--warn); }
+[data-stan='niesprawdzona'], [data-stan='teraz'] { color: var(--accent); }
+.przyczyny { margin: 0 0 8px; padding-left: 20px; list-style: disc; }
+.przyczyny li { display: list-item; padding: 2px 0; border: 0; }
+.pozycja ol:not(#kroki) { margin: 0 0 8px; padding-left: 22px; }
+.pozycja ol:not(#kroki) li { display: list-item; padding: 2px 0; border: 0; }
+.przyciski { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+fieldset { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; }
+fieldset:disabled { opacity: 0.5; }
+legend { padding: 0 4px; font-size: 14px; }
+fieldset label { display: flex; align-items: center; gap: 8px; min-height: 32px; color: var(--panel-text); font-size: 15px; }
+fieldset input { width: auto; margin: 0; accent-color: var(--accent); }
+
+#krok { font-size: 18px; font-weight: 600; }
+#uwaga { color: var(--warn); }
+#test { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 12px 0; }
+#podglad { display: flex; flex-wrap: wrap; gap: 20px; }
+.pole { display: grid; justify-items: center; align-content: start; gap: 6px; color: var(--muted); font-size: 13px; }
+/* --x, --y: −1…1, góra dodatnia (ustawia widok.js) */
+.ramka, .pasek { position: relative; height: 170px; border: 2px solid var(--muted); border-radius: 10px; background: #101314; }
+.ramka { width: 170px; background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat, linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat, #101314; }
+.pasek { width: 34px; }
+.ramka i, .pasek i { position: absolute; left: calc(50% + var(--x, 0) * 70px); top: calc(50% - var(--y, 0) * 70px); width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--accent); }
+.pasek i { border-radius: 5px; }
+.bez-danych i { opacity: 0.25; }
+#kroki { flex: 1 1 260px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+#kroki li { padding: 3px 0; }
+
+#pomiar { position: fixed; inset: 0; z-index: 10; background: #000; }
+#pomiar[hidden] { display: none; }
+#pomiar canvas { display: block; width: 100%; height: 100%; }
+#pomiar-pasek { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 8px 14px; border-radius: 8px; background: rgb(18, 22, 28); }
+#pomiar-pasek p { margin: 0; }
+body.w-pomiarze { overflow: hidden; }

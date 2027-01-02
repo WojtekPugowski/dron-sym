@@ -25,7 +25,7 @@ beforeAll(() => {
     mkdirSync(dirname(join(paczka, nazwa)), { recursive: true });
     writeFileSync(join(paczka, nazwa), tresc);
   };
-  for (const s of ['index', 'logowanie', 'instruktor']) zapisz(`${s}.html`, `<!doctype html><title>${s}</title>`);
+  for (const s of ['index', 'stanowisko', 'logowanie', 'instruktor']) zapisz(`${s}.html`, `<!doctype html><title>${s}</title>`);
   zapisz('assets/sim.js', 'symulator');
   zapisz('strony/strony.css', 'css');
   zapisz('strony/logowanie.js', 'logowanie');
@@ -192,11 +192,25 @@ describe('dostęp', () => {
   it('bez sesji: tylko logowanie z plikami i /zdrowie', async () => {
     for (const p of ['/logowanie', '/strony/strony.css', '/strony/logowanie.js', '/zdrowie']) expect((await get(p)).status, p).toBe(200);
     expect((await get('/zdrowie')).t).toBe('{"dziala":true}');
-    for (const p of ['/', '/instruktor']) expect((await get(p)).h.location, p).toBe('/logowanie');
-    for (const p of ['/assets/sim.js', '/index.html', '/instruktor.html', '/instruktor/strona.js', '/instruktor/dane', '/instruktor/slownik.json', '/instruktor/wyniki', '/instruktor/loty', '/instruktor/lot', '/loty', '/konto', '/nieznane']) {
+    for (const p of ['/', '/stanowisko', '/instruktor']) expect((await get(p)).h.location, p).toBe('/logowanie');
+    for (const p of ['/assets/sim.js', '/index.html', '/stanowisko.html', '/instruktor.html', '/instruktor/strona.js', '/instruktor/dane', '/instruktor/slownik.json', '/instruktor/wyniki', '/instruktor/loty', '/instruktor/lot', '/loty', '/konto', '/nieznane']) {
       expect((await get(p)).status, p).toBe(401);
       expect((await get(p, 'sesja=zmyslony')).status, p).toBe(401);
     }
+  });
+  it('/stanowisko dla obu ról, przy zamkniętych i otwartych zajęciach; te same nagłówki co inne strony', async () => {
+    const i = await sesja('instruktor', HASLO);
+    const k = await sesja('kursant-1', k1());
+    expect(baza.zajecia().otwarte).toBe(false);
+    for (const c of [k, i]) {
+      const r = await get('/stanowisko', c);
+      expect([r.status, r.t.includes('<title>stanowisko'), r.h['cache-control']]).toEqual([200, true, 'no-store']);
+      expect(r.h['content-security-policy']).toBe((await get('/', c)).h['content-security-policy']);
+      expect((await get('/stanowisko.html', c)).status).toBe(404);
+    }
+    baza.otworzZajecia(null);
+    expect((await get('/stanowisko', k)).status).toBe(200);
+    expect((await zadanie('POST', '/stanowisko', { ciastko: k, tresc: '{}' })).status).toBe(404); // etap 1a: bez zapisu
   });
   it('kursant na stronie i danych instruktora → 403', async () => {
     const c = await sesja('kursant-1', k1());

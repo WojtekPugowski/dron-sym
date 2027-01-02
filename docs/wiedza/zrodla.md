@@ -38,6 +38,7 @@ Rodzaje: **przepis** – tekst aktu prawnego; **producent** – instrukcja, spec
 
 | Źródło | Rodzaj | Do czego | Licencja | Stan na |
 |---|---|---|---|---|
+| [DJI Assistant 2 (Consumer Drones Series)](https://www.dji.com/downloads/softwares/dji-assistant-2-consumer-drones-series) – strona pobierania | producent | [pilot-rcn1.md](pilot-rcn1.md): sterownik RC-N1 w Windows; odnośnik na stronie `/stanowisko` | tylko odnośnik, program nie jest rozpowszechniany | 02.01.2027 – adres od Wojtka, treść strony nieodczytana |
 | [IvanYaky/DJI_RC-N1_SIMULATOR_FLY_DCL](https://github.com/IvanYaky/DJI_RC-N1_SIMULATOR_FLY_DCL) (`main.py`) – fork [Matsemann/mDjiController](https://github.com/Matsemann/mDjiController) | źródło wtórne | [pilot-rcn1.md](pilot-rcn1.md): pakiety 06/24 i 06/01, bajty nadawcy/odbiorcy/typu, offsety drążków, zakres 364/1024/1684, ziarna CRC | Apache 2.0 (atrybucja wymagana przy redystrybucji) | 20.11.2026 |
 | [o-gs/dji-firmware-tools](https://github.com/o-gs/dji-firmware-tools) (`comm_dat2pcap.py`, `comm_mkdupc.py`) | źródło wtórne | [pilot-rcn1.md](pilot-rcn1.md): parametry CRC, ziarna 0x77/0x3692, układ nagłówka DUML v1 | GPL v3 (copyleft, atrybucja wymagana) | 20.11.2026 |
 | [Chris0571/DJI-RC-Nx-Simulator-Gamepad](https://github.com/Chris0571/DJI-RC-Nx-Simulator-Gamepad) | źródło wtórne, niesprawdzone | [pilot-rcn1.md](pilot-rcn1.md): nazwy portów w Windows, sterownik producenta; kodu nie kopiowano | nie sprawdzono | odczyt 01.01.2027 |

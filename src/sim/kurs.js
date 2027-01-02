@@ -1,5 +1,5 @@
-// Paczka kursowa (npm run build:kurs, decyzje z 01.01.2027): znacznik paczki oraz konto, „Wyloguj” i „Panel instruktora” na
-// panelu dolnym. Przed wylogowaniem – wysyłka wyników lotów (wyniki.js). Rola z /konto służy tylko do pokazania przycisku – o dostępie do /instruktor decyduje serwer.
+// Paczka kursowa (npm run build:kurs, decyzje z 01.01.2027): znacznik paczki oraz konto, „Wyloguj”, „Sprawdź stanowisko” i
+// „Panel instruktora” na panelu dolnym. Przed wylogowaniem – wysyłka wyników lotów (wyniki.js). Rola z /konto służy tylko do pokazania przycisku – o dostępie do /instruktor decyduje serwer.
 // Poza SIM_PATHS. W zwykłym buildzie i w npm run dev znacznik jest fałszem, a ten kod nie działa. W trakcie lotu nie ma
 // żadnych żądań do serwera, więc wygaśnięcie sesji lotu nie przerywa.
 /* global __KURS__ */
@@ -10,14 +10,15 @@ export const MSG_LOGOUT_FAILED = 'Nie udało się wylogować. Spróbuj ponownie.
 export const MSG_RESULTS_LEFT = 'Niewysłane wyniki: {N}. Zostają na tym komputerze.';
 export const TITLE_LOGOUT_LOCKED = 'Wylogowanie tylko na ziemi';
 export const TITLE_INSTRUCTOR_LOCKED = 'Panel instruktora tylko na ziemi';
+export const TITLE_STATION_LOCKED = 'Sprawdzanie stanowiska tylko na ziemi';
 
 export class CourseAccount {
   /**
    * @param {(id: string) => HTMLElement} $
-   * @param {{ canLogout: () => boolean, beforeLogout?: () => Promise<number>, fetchFn?: typeof fetch, goTo?: (url: string) => void, open?: (url: string) => void }} o
-   *   `canLogout` – dron na ziemi (warunek obu przycisków); `beforeLogout` – wysyłka wyników, zwraca liczbę niewysłanych; `goTo` – po wylogowaniu, bez powrotu „Wstecz”; `open` – ta sama karta
+   * @param {{ canLogout: () => boolean, beforeLogout?: () => Promise<number>, beforeStation?: () => Promise<void>, fetchFn?: typeof fetch, goTo?: (url: string) => void, open?: (url: string) => void }} o
+   *   `canLogout` – dron na ziemi (warunek wszystkich przycisków); `beforeLogout` – wysyłka wyników, zwraca liczbę niewysłanych; `beforeStation` – zwolnienie portu pilota USB; `goTo` – po wylogowaniu, bez powrotu „Wstecz”; `open` – ta sama karta
    */
-  constructor($, { canLogout, beforeLogout = async () => 0, fetchFn = (...a) => fetch(...a), goTo = (url) => location.replace(url), open = (url) => location.assign(url) }) {
+  constructor($, { canLogout, beforeLogout = async () => 0, beforeStation = async () => {}, fetchFn = (...a) => fetch(...a), goTo = (url) => location.replace(url), open = (url) => location.assign(url) }) {
     this.canLogout = canLogout;
     this.fetchFn = fetchFn;
     this.goTo = goTo;
@@ -31,6 +32,9 @@ export class CourseAccount {
     this.instructor = $('btn-instructor');
     this.open = open;
     this.instructor.addEventListener('click', () => this.openInstructor());
+    this.beforeStation = beforeStation;
+    this.station = $('btn-station'); // dla obu ról, także przy zamkniętych zajęciach
+    this.station.addEventListener('click', () => this.openStation());
     this.name = $('account-name');
     this.ready = this.refresh();
   }
@@ -54,10 +58,19 @@ export class CourseAccount {
     this.anyway.disabled = locked;
     this.instructor.disabled = locked;
     this.instructor.title = locked ? TITLE_INSTRUCTOR_LOCKED : '';
+    this.station.disabled = locked;
+    this.station.title = locked ? TITLE_STATION_LOCKED : '';
   }
 
   openInstructor() {
     if (this.canLogout()) this.open('/instruktor');
+  }
+
+  /** Port zwolniony przed przejściem – strona stanowiska otwiera go od nowa. Start w tym czasie – zostajemy w locie. */
+  async openStation() {
+    if (!this.canLogout()) return;
+    await this.beforeStation();
+    if (this.canLogout()) this.open('/stanowisko');
   }
 
   #message(text, canForce = false) {

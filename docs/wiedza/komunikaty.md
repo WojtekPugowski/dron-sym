@@ -2,7 +2,7 @@
 
 **Cel pliku:** katalog komunikatów, które symulator ma odtwarzać: brzmienie oryginalne, tłumaczenie, warunek wyzwolenia. **Jedyne źródło polskich treści komunikatów w interfejsie** (zasada w `CLAUDE.md`).
 
-**Stan na 01.01.2027** (komunikat o złym porcie nad obrazem – roboczy; sekcja „Pilot USB – wybór portu i połączenie”). Poprzednio – 31.12.2026 (P12 część 2 – bez pola „wejście” i kafelka „kamera”, „Brak danych trybu …” w „Ustawieniach”; P12 część 1 – teksty ekranu lotu, robocze; sekcja „P12 – ekran lotu”). Poprzednio – 05.12.2026 (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
+**Stan na 02.01.2027** (strona „Sprawdź stanowisko” – robocze). Poprzednio – 01.01.2027 (komunikat o złym porcie nad obrazem – roboczy; sekcja „Pilot USB – wybór portu i połączenie”). Poprzednio – 31.12.2026 (P12 część 2 – bez pola „wejście” i kafelka „kamera”, „Brak danych trybu …” w „Ustawieniach”; P12 część 1 – teksty ekranu lotu, robocze; sekcja „P12 – ekran lotu”). Poprzednio – 05.12.2026 (P17 etap 4 – teksty wyniku oceny i oceny instruktora, robocze; P17 etap 3 zamknięty – przyjęte: odmiana terminów, „Instrukcja”, zdanie o blokadzie; teksty interfejsu P17, zatwierdzenie komunikatu o braku pliku; P17 etap 1 – poprawione instrukcje ćwiczeń 1–9, „brak” w komunikacie o sumie pliku obiektów). Poprzednio – 28.11.2026 (napis „Scenariusz: …” – scenariusze lotu z konsoli). Poprzednio – 27.11.2026 (P5 etap 4B: komunikat o rozbiciu; komunikaty „w przygotowaniu” nieużywane – sekcja „Komunikaty własne symulatora”). Poprzednio – 23.11.2026. Model „4T” – według instrukcji producenta (DJI Matrice 4 Series User Manual v1.0 2025.01; „s.” = strona instrukcji).
 
 Zasady katalogu:
 - **Oryginał (EN)** – tekst angielski dosłownie z instrukcji, ze stroną. Gdy instrukcja opisuje komunikat bez podania brzmienia: „do uzupełnienia”.
@@ -464,6 +464,74 @@ Zwykły build i paczka kursowa, źródło „Pilot USB”. Status wszystkich: **
 | nad obrazem na ziemi, pilot USB niepołączony (zamiast podpowiedzi rozruchu) | „Podłącz pilota USB: Ustawienia → Połącz” |
 | nad obrazem na ziemi, pilot USB niepołączony → połączony bez danych z drążków (zły port) → rozruch – w tej kolejności; przy złym porcie także z włączonymi silnikami | „Brak danych z drążków: Ustawienia → Zmień port” |
 | nad obrazem na ziemi, silniki wyłączone (istniejący) | „Rozruch: oba drążki w dół i do środka, przytrzymaj” |
+
+## Sprawdź stanowisko (02.01.2027)
+
+Strona `/stanowisko` i przycisk w grupie „Konto”; tylko w paczce kursowej. Status wszystkich: **tekst roboczy (Claude Code; treść instrukcji sterownika i znaczenie komunikatów z polecenia Wojtka z 02.01.2027), do oceny Wojtka**. Kod: `stanowisko.html` (teksty stałe), `src/stanowisko/teksty.js`, `src/sim/kurs.js`. Nazwa programu producenta („DJI Assistant 2”) – dozwolony wyjątek od zasady interfejsu, tylko na tej stronie ([decyzje.md](decyzje.md), 02.01.2027). „{N}”, „{LISTA}” itp. – wartości wstawiane.
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| symulator – panel dolny, grupa „Konto”; w locie dymek | „Sprawdź stanowisko”; „Sprawdzanie stanowiska tylko na ziemi” |
+| nagłówek | „Sprawdź stanowisko”, „Konto:”, „Wróć do symulatora” |
+| wstęp | „Sprawdź przed zajęciami, czy komputer nadaje się do symulatora. Część A zrobisz bez kontrolera, część B – z kontrolerem RC-N1.” |
+| wstęp | „Wynik tylko podpowiada, co poprawić – nie blokuje latania. Zniknie po zamknięciu albo odświeżeniu strony.” |
+| na końcu strony | „W symulatorze trzeba ponownie kliknąć „Połącz” – połączenie z tej strony nie przechodzi dalej.” |
+| tytuły i stan części | „Część A – komputer”, „Część B – kontroler RC-N1”, „Stan:” |
+| stany części | „gotowe”, „do poprawy”, „nie sprawdzono” |
+| stany pozycji i kroków | „dobrze”, „wystarczająco”, „do poprawy”, „niesprawdzona”, „nie sprawdzono”, „nie działa”, „teraz” |
+| czego brakuje do „gotowe” | „Zostało do sprawdzenia: {LISTA}.”, „Zostało: dokończ test drążków i kółka.”, „Zostało: odpowiedz na pytanie o ruch punktu.” |
+| nazwy pozycji na liście | „przeglądarka”, „szerokość okna”, „dźwięk”, „płynność obrazu”, „sterownik” |
+
+### Część A
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| przeglądarka | „Przeglądarka”, „{SYSTEM}, {PRZEGLADARKA}”; systemy: „Windows”, „macOS”, „Linux”, „ChromeOS”, „Android”, „iPhone albo iPad”, „inny system”; „inna przeglądarka” |
+| telefon albo tablet | „Symulator nie działa na telefonie ani tablecie. Otwórz tę stronę na komputerze.” |
+| brak bezpiecznego kontekstu | „Połączenie ze stroną nie jest bezpieczne. Otwórz adres zaczynający się od https://.” |
+| brak Web Serial | „Ta przeglądarka nie połączy się z kontrolerem. Użyj aktualnej wersji Chrome albo Edge.” |
+| inna przeglądarka z Web Serial | „Ta przeglądarka jest niesprawdzona. Użyj Chrome albo Edge.” |
+| szerokość okna | „Szerokość okna”, „Szerokość okna: {N} px. Potrzeba co najmniej {MIN} px.”; za wąskie: „Okno jest za wąskie. Powiększ okno przeglądarki.” |
+| dźwięk | „Dźwięk”, „Usłyszysz przez chwilę dźwięk drona.”, „Odtwórz dźwięk”, „Słyszę”, „Nie słyszę” |
+| dźwięk – przebieg | „Odtwarzam dźwięk drona…”, „Czy było słychać dźwięk?”, „Dźwięk słychać.” |
+| „Nie słyszę” | „Nie słychać dźwięku. Sprawdź głośność komputera, głośniki albo słuchawki i czy karta nie jest wyciszona.” |
+| przeglądarka bez dźwięku | „Przeglądarka nie uruchomiła dźwięku. Odśwież stronę i spróbuj ponownie.” |
+| płynność | „Płynność obrazu”, „Przez 10 sekund zobaczysz na całym oknie plac z pachołkami. Podłącz zasilacz i zamknij inne programy.”, „Zmierz płynność” |
+| płynność – przebieg | „Wczytuję scenę…”, „Pomiar trwa 10 sekund. Nie zmieniaj karty ani okna.”, „Przerwij” |
+| płynność – wynik | „Średnio {KLS} kl./s. 95% klatek trwa najwyżej {MS} ms.” |
+| płynność poniżej progu | „Obraz nie jest płynny. Podłącz zasilacz, zamknij inne programy i powtórz pomiar.” |
+| pomiar nieważny albo nieudany | „Pomiar nieważny – karta była w tle. Powtórz pomiar i nie zmieniaj karty.”, „Pomiar przerwany.”, „Nie udało się wczytać sceny. Odśwież stronę i spróbuj ponownie.” |
+| brak WebGL | „Przeglądarka nie uruchomiła grafiki 3D. Zaktualizuj przeglądarkę, uruchom ponownie komputer i powtórz pomiar.” |
+| sterownik (tylko Windows) | „Sterownik kontrolera”, „Windows potrzebuje sterownika, żeby zobaczyć kontroler. Jest w programie DJI Assistant 2 (Consumer Drones Series).” |
+| sterownik – instalacja | „Pobierz program”, „ze strony producenta (nowa karta)”, „i zainstaluj go. Może być potrzebne hasło administratora.”, „Nie aktualizuj oprogramowania kontrolera.”, „Po instalacji zamknij program.” |
+| sterownik – brak portu | „Gdy portu nie ma na liście, zrób po kolei:”, „Sprawdź, czy kabel jest w dolnym gnieździe kontrolera i czy przesyła dane (nie tylko ładuje).”, „Wyłącz i włącz kontroler.”, „Na końcu uruchom ponownie komputer.” |
+| sterownik – pytanie | „Czy sterownik jest zainstalowany?”, „Zainstalowany”, „Jeszcze nie”; po „Jeszcze nie”: „Zainstaluj sterownik kontrolera według instrukcji.” |
+| sterownik po zaliczonej części B | „Sterownik działa – test kontrolera jest zaliczony.” |
+
+### Część B
+
+| Miejsce / warunek | Polski (PL) |
+|---|---|
+| połączenie | „Połączenie”, „Podłącz kabel do dolnego gniazda kontrolera, włącz kontroler i kliknij „Połącz”. Wybierz port z listy.”, „Połącz”, „Inny kontroler”; podpowiedź portu – sekcja „Pilot USB – wybór portu i połączenie” |
+| stan połączenia | „Kontroler niepołączony.”, „Łączę…”, „Kontroler połączony.” |
+| anulowany wybór portu | „Nie wybrano portu. Kliknij „Połącz” i wybierz port z listy.” |
+| zajęty port (nieudane otwarcie) | „Nie udało się otworzyć portu. Zwykle używa go inny program: zamknij DJI Assistant 2 i inne karty z symulatorem, potem kliknij „Połącz”.” |
+| zły port albo brak danych | „Brak danych z drążków. Sprawdź, czy kontroler jest włączony. Jeśli jest, to zły port: kliknij „Połącz” i wybierz drugi port.” |
+| odłączony kabel | „Kontroler odłączony. Podłącz kabel, a potem wyłącz i włącz kontroler. Jeśli strona nie połączy się sama, kliknij „Połącz”.” |
+| inny błąd połączenia | „Nie udało się połączyć. Odłącz i podłącz kabel, wyłącz i włącz kontroler, potem kliknij „Połącz”.” |
+| po „Inny kontroler” | „Wynik części B wyczyszczony. Podłącz drugi kontroler, włącz go i kliknij „Połącz”.” |
+| test – tytuł i przyciski | „Drążki i kółko kamery”, „Nie działa”, „Dokończ test”, „Zacznij od nowa” |
+| podgląd | „Lewy drążek”, „Prawy drążek”, „Kółko kamery”; dla czytników: „Położenie lewego drążka”, „Położenie prawego drążka”, „Położenie kółka kamery” |
+| instrukcja kroku | „Puść oba drążki i kółko kamery. Poczekaj chwilę.”, „Wychyl do końca: {KROK}.”, „Obróć kółko kamery do końca w jedną stronę, potem w drugą.”, „Jeden koniec zaliczony. Teraz obróć kółko do końca w drugą stronę.” |
+| między krokami | „Puść drążki i kółko – mają wrócić do środka.” |
+| test nie trwa | „Test ruszy po połączeniu kontrolera.”, „Test wstrzymany. Możesz go dokończyć albo zacząć od nowa.”, „Test drążków i kółka skończony.” |
+| nazwy kroków | „środek”, „lewy drążek w górę”, „lewy drążek w dół”, „lewy drążek w lewo”, „lewy drążek w prawo”, „prawy drążek w górę”, „prawy drążek w dół”, „prawy drążek w lewo”, „prawy drążek w prawo”, „kółko kamery” |
+| oś poza środkiem | „Poza środkiem: {LISTA}. Puść drążki i kółko. Jeśli to nie pomaga, kliknij „Nie działa”.”; osie: „lewy drążek góra–dół”, „lewy drążek lewo–prawo”, „prawy drążek góra–dół”, „prawy drążek lewo–prawo”, „kółko kamery” |
+| zła oś albo zły kierunek | „Wykryto: {WYKRYTO}. Jeśli ruszasz właściwym drążkiem albo kółkiem, kliknij „Nie działa”.” |
+| pytanie przy podglądzie | „Czy punkt na ekranie rusza się razem z drążkiem?”, „Od razu”, „Z lekkim opóźnieniem”, „Z wyraźnym opóźnieniem” |
+| przyczyny „do poprawy” – połączenie | „Nie udało się otworzyć portu kontrolera.”, „Kontroler nie wysyła danych z drążków.”, „Kontroler jest odłączony, a test nie jest skończony.” |
+| przyczyny „do poprawy” – środek i kółko | „Puszczone drążki albo kółko nie wracają do środka.”, „Kółko kamery nie dochodzi do obu końców.” |
+| przyczyny „do poprawy” – kierunki | „Lewy drążek nie działa w górę.”, „Lewy drążek nie działa w dół.”, „Lewy drążek nie działa w lewo.”, „Lewy drążek nie działa w prawo.”, „Prawy drążek nie działa w górę.”, „Prawy drążek nie działa w dół.”, „Prawy drążek nie działa w lewo.”, „Prawy drążek nie działa w prawo.” |
 
 ## Terminy i skróty do słownika (P17)
 

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Sprawdź stanowisko – dron-sym</title>
+    <link rel="stylesheet" href="/strony/strony.css" />
+    <link rel="stylesheet" href="/src/stanowisko/stanowisko.css" />
+  </head>
+  <body>
+    <main id="stanowisko">
+      <header>
+        <h1>Sprawdź stanowisko</h1>
+        <span>Konto: <strong id="konto">—</strong></span>
+        <a id="powrot" href="/">Wróć do symulatora</a>
+      </header>
+      <p>Sprawdź przed zajęciami, czy komputer nadaje się do symulatora. Część A zrobisz bez kontrolera, część B – z kontrolerem RC-N1.</p>
+      <p class="muted">Wynik tylko podpowiada, co poprawić – nie blokuje latania. Zniknie po zamknięciu albo odświeżeniu strony.</p>
+
+      <section id="a" aria-labelledby="a-tytul">
+        <div class="tytul">
+          <h2 id="a-tytul">Część A – komputer</h2>
+          <p role="status">Stan: <strong id="a-stan"></strong></p>
+        </div>
+        <p id="a-zostalo" class="muted"></p>
+        <ul id="a-przyczyny" class="przyczyny"></ul>
+
+        <div class="pozycja">
+          <h3>Przeglądarka <span id="stan-przegladarka" class="znak"></span></h3>
+          <p id="przegladarka-opis"></p>
+        </div>
+
+        <div class="pozycja">
+          <h3>Szerokość okna <span id="stan-okno" class="znak"></span></h3>
+          <p id="okno-opis"></p>
+        </div>
+
+        <div class="pozycja">
+          <h3>Dźwięk <span id="stan-dzwiek" class="znak"></span></h3>
+          <p>Usłyszysz przez chwilę dźwięk drona.</p>
+          <div class="przyciski">
+            <button id="dzwiek-start">Odtwórz dźwięk</button>
+            <button id="dzwiek-tak" hidden>Słyszę</button>
+            <button id="dzwiek-nie" hidden>Nie słyszę</button>
+          </div>
+          <p id="dzwiek-info" role="status"></p>
+        </div>
+
+        <div class="pozycja">
+          <h3>Płynność obrazu <span id="stan-plynnosc" class="znak"></span></h3>
+          <p>Przez 10 sekund zobaczysz na całym oknie plac z pachołkami. Podłącz zasilacz i zamknij inne programy.</p>
+          <div class="przyciski"><button id="pomiar-start">Zmierz płynność</button></div>
+          <p id="pomiar-info" role="status"></p>
+        </div>
+
+        <div class="pozycja" id="sterownik" hidden>
+          <h3>Sterownik kontrolera <span id="stan-sterownik" class="znak"></span></h3>
+          <p>Windows potrzebuje sterownika, żeby zobaczyć kontroler. Jest w programie DJI Assistant 2 (Consumer Drones Series).</p>
+          <ol>
+            <li>Pobierz program <a href="https://www.dji.com/downloads/softwares/dji-assistant-2-consumer-drones-series" target="_blank" rel="noopener noreferrer">ze strony producenta (nowa karta)</a> i zainstaluj go. Może być potrzebne hasło administratora.</li>
+            <li>Nie aktualizuj oprogramowania kontrolera.</li>
+            <li>Po instalacji zamknij program.</li>
+          </ol>
+          <p>Gdy portu nie ma na liście, zrób po kolei:</p>
+          <ol>
+            <li>Sprawdź, czy kabel jest w dolnym gnieździe kontrolera i czy przesyła dane (nie tylko ładuje).</li>
+            <li>Wyłącz i włącz kontroler.</li>
+            <li>Na końcu uruchom ponownie komputer.</li>
+          </ol>
+          <fieldset>
+            <legend>Czy sterownik jest zainstalowany?</legend>
+            <label><input type="radio" name="sterownik" value="zainstalowany" /> Zainstalowany</label>
+            <label><input type="radio" name="sterownik" value="jeszcze-nie" /> Jeszcze nie</label>
+          </fieldset>
+          <p id="sterownik-info" role="status"></p>
+        </div>
+      </section>
+
+      <section id="b" aria-labelledby="b-tytul">
+        <div class="tytul">
+          <h2 id="b-tytul">Część B – kontroler RC-N1</h2>
+          <p role="status">Stan: <strong id="b-stan"></strong></p>
+        </div>
+        <p id="b-zostalo" class="muted"></p>
+        <ul id="b-przyczyny" class="przyczyny"></ul>
+
+        <div class="pozycja">
+          <h3>Połączenie</h3>
+          <p>Podłącz kabel do dolnego gniazda kontrolera, włącz kontroler i kliknij „Połącz”. Wybierz port z listy.</p>
+          <p id="port" class="muted"></p>
+          <div class="przyciski">
+            <button id="polacz" class="primary">Połącz</button>
+            <button id="inny">Inny kontroler</button>
+          </div>
+          <p id="polaczenie-info" role="status"></p>
+        </div>
+
+        <div class="pozycja">
+          <h3>Drążki i kółko kamery</h3>
+          <p id="krok" role="status"></p>
+          <p id="uwaga" role="alert"></p>
+          <div class="przyciski">
+            <button id="nie-dziala" hidden>Nie działa</button>
+            <button id="dokoncz" hidden>Dokończ test</button>
+            <button id="od-nowa" hidden>Zacznij od nowa</button>
+          </div>
+          <div id="test">
+            <div id="podglad">
+              <div class="pole"><div class="ramka" role="img" aria-label="Położenie lewego drążka"><i id="punkt-lewy"></i></div><span>Lewy drążek</span></div>
+              <div class="pole"><div class="ramka" role="img" aria-label="Położenie prawego drążka"><i id="punkt-prawy"></i></div><span>Prawy drążek</span></div>
+              <div class="pole"><div class="pasek" role="img" aria-label="Położenie kółka kamery"><i id="punkt-kolko"></i></div><span>Kółko kamery</span></div>
+            </div>
+            <ol id="kroki"></ol>
+          </div>
+          <fieldset id="opoznienie" disabled>
+            <legend>Czy punkt na ekranie rusza się razem z drążkiem?</legend>
+            <label><input type="radio" name="opoznienie" value="od-razu" /> Od razu</label>
+            <label><input type="radio" name="opoznienie" value="lekkie" /> Z lekkim opóźnieniem</label>
+            <label><input type="radio" name="opoznienie" value="wyrazne" /> Z wyraźnym opóźnieniem</label>
+          </fieldset>
+        </div>
+      </section>
+
+      <p class="muted">W symulatorze trzeba ponownie kliknąć „Połącz” – połączenie z tej strony nie przechodzi dalej.</p>
+    </main>
+
+    <div id="pomiar" role="dialog" aria-modal="true" aria-labelledby="pomiar-tekst" hidden>
+      <div id="pomiar-pasek">
+        <p id="pomiar-tekst"></p>
+        <button id="pomiar-przerwij">Przerwij</button>
+      </div>
+    </div>
+    <script type="module" src="/src/stanowisko/main.js"></script>
+  </body>
+</html>

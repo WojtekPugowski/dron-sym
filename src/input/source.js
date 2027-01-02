@@ -17,3 +17,6 @@ export function portHint(platform = '') {
   if (/^win/i.test(platform)) return PORT_HINTS.windows;
   return `${PORT_HINTS.macos} ${PORT_HINTS.windows}`;
 }
+
+/** Zwolnienie portu pilota USB przed przejściem na inną stronę; kończy się najpóźniej po `limitMs` (wartość przyjęta). */
+export const releasePort = (rc, limitMs = 1000) => Promise.race([rc.disconnect().catch(() => {}), new Promise((r) => setTimeout(r, limitMs))]);

@@ -8,7 +8,7 @@ import { AREAS } from '../src/areas/loader.js';
 import { HIDDEN_AREAS, areaOptions, defaultAreaId, hiddenAreaIds, resolveInitialArea, selectArea } from '../src/sim/areaSelect.js';
 import { slownikWynikow } from '../src/sim/slownikWynikow.js';
 import { CWICZENIA } from '../src/training/cwiczenia.js';
-import { KURS, CourseAccount, MSG_LOGOUT_FAILED, MSG_RESULTS_LEFT, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED } from '../src/sim/kurs.js';
+import { KURS, CourseAccount, MSG_LOGOUT_FAILED, MSG_RESULTS_LEFT, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED, TITLE_STATION_LOCKED } from '../src/sim/kurs.js';
 import { wczytajPaczke } from '../server/serwer.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -23,17 +23,25 @@ describe('zawartość paczki', () => {
   }, 60_000);
   afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-  it('tylko symulator, logowanie i instruktor – bez danych Przybysławic, makiety i strony testu wejścia', () => {
-    // sortowanie po usunięciu haszy – inaczej kolejność sim.css / sim.js zależy od haszy
-    expect(pliki.map((p) => p.replace(/^assets\/sim-.*\./, 'assets/sim.')).sort()).toEqual([
-      'assets/sim.css', 'assets/sim.js', 'index.html', 'instruktor.html', 'instruktor/panel.css', 'instruktor/slownik.json', 'instruktor/strona.js', 'instruktor/wynik-tabela.js', 'logowanie.html', 'strony/logowanie.js', 'strony/strony.css',
+  it('tylko symulator, sprawdzanie stanowiska, logowanie i instruktor – bez danych Przybysławic, makiety i strony testu wejścia', () => {
+    // pliki wejściowe stron po nazwie; wspólne części (three.js i moduły obu stron) – tylko skrypty, podział wybiera Vite
+    const zasoby = pliki.filter((p) => p.startsWith('assets/')).map((p) => p.replace(/-[\w-]{8}\./, '.'));
+    for (const p of ['sim.css', 'sim.js', 'stanowisko.css', 'stanowisko.js']) expect(zasoby, p).toContain(`assets/${p}`);
+    expect(zasoby.filter((p) => !p.endsWith('.js')).sort()).toEqual(['assets/sim.css', 'assets/stanowisko.css']);
+    expect(pliki.filter((p) => !p.startsWith('assets/'))).toEqual([
+      'index.html', 'instruktor.html', 'instruktor/panel.css', 'instruktor/slownik.json', 'instruktor/strona.js', 'instruktor/wynik-tabela.js', 'logowanie.html', 'stanowisko.html', 'strony/logowanie.js', 'strony/strony.css',
     ]);
     for (const p of pliki) expect(readFileSync(join(out, p), 'utf8'), p).not.toMatch(/input-test|makieta/);
     expect(() => wczytajPaczke(out)).not.toThrow();
   });
   it('zgodna z CSP: bez skryptów i stylów w treści HTML oraz zasobów z innych serwerów', () => {
     for (const p of pliki.filter((x) => x.endsWith('.html'))) {
-      const html = readFileSync(join(out, p), 'utf8');
+      // odnośnik <a> niczego nie wczytuje – jedyny zewnętrzny to program ze sterownikiem na stronie stanowiska
+      const pelny = readFileSync(join(out, p), 'utf8');
+      const zewnetrzne = pelny.match(/<a [^>]*href="(https?:)?\/\/[^>]*>/g) ?? [];
+      expect(zewnetrzne.length, p).toBe(p === 'stanowisko.html' ? 1 : 0);
+      for (const a of zewnetrzne) expect(a).toMatch(/href="https:\/\/www\.dji\.com\/[^"]+" target="_blank" rel="noopener noreferrer"/);
+      const html = pelny.replace(/<a [^>]*>/g, '');
       expect(html, p).not.toMatch(/<style|\sstyle=|\son\w+=|(src|href)="(https?:)?\/\//);
       for (const s of html.match(/<script[^>]*>[^]*?<\/script>/g)) expect(s).toMatch(/src="\/[^"]+"[^>]*><\/script>$/);
     }
@@ -42,13 +50,24 @@ describe('zawartość paczki', () => {
     const html = readFileSync(join(out, 'index.html'), 'utf8');
     const grupa = html.slice(html.indexOf('id="dock-account"'), html.indexOf('id="dock-view"'));
     expect(html.indexOf('id="dock-account"')).toBeGreaterThan(html.indexOf('id="panel-dock"'));
-    for (const id of ['dock-account', 'account-name', 'btn-logout', 'btn-instructor', 'account-error', 'btn-logout-anyway', 'lesson-mode', 'results-queue']) {
+    for (const id of ['dock-account', 'account-name', 'btn-logout', 'btn-station', 'btn-instructor', 'account-error', 'btn-logout-anyway', 'lesson-mode', 'results-queue']) {
       if (id !== 'dock-account') expect(grupa, id).toContain(`id="${id}"`);
       expect(html.split(`id="${id}"`), id).toHaveLength(2);
       expect(read('index.html')).not.toContain(`id="${id}"`);
     }
     expect(grupa).toMatch(/id="btn-instructor" hidden>Panel instruktora</);
     expect(KURS).toBe(false);
+  });
+  it('zamiany tylko w index.html: strona stanowiska taka jak w źródle, poza plikami z buildu', () => {
+    const tresc = (html) => html.slice(html.indexOf('<body>')).replace(/\s*<script[^>]*><\/script>/g, '');
+    expect(tresc(readFileSync(join(out, 'stanowisko.html'), 'utf8'))).toBe(tresc(read('stanowisko.html')));
+    expect(readFileSync(join(out, 'stanowisko.html'), 'utf8')).not.toMatch(/dock-account|lesson-msg/);
+  });
+  it('scena i three.js na stronie stanowiska dopiero po kliknięciu', () => {
+    const html = readFileSync(join(out, 'stanowisko.html'), 'utf8');
+    const wczytane = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => readFileSync(join(out, m[1]), 'utf8'));
+    expect(wczytane.length).toBeGreaterThan(0);
+    for (const js of wczytane) expect(js).not.toContain('WebGLRenderer');
   });
   it('tabela wyniku i słownik panelu – z tych samych źródeł co symulator', () => {
     expect(readFileSync(join(out, 'instruktor/wynik-tabela.js'), 'utf8')).toBe(read('src/sim/wynikTabela.js'));
@@ -109,6 +128,7 @@ describe('konto na panelu dolnym', () => {
     const otwarte = [];
     const k = new CourseAccount($, {
       canLogout: () => o.naZiemi,
+      beforeStation: async () => { wywolania.push('port'); o.poZwolnieniu?.(); },
       beforeLogout: async () => { wywolania.push('wyniki'); o.poWysylce?.(); return o.zostalo ?? 0; },
       fetchFn: async (url, i) => {
         wywolania.push(`${i?.method ?? 'GET'} ${url}`);
@@ -176,6 +196,25 @@ describe('konto na panelu dolnym', () => {
     k.openInstructor();
     expect(otwarte).toEqual(['/instruktor']);
   });
+  it('„Sprawdź stanowisko”: dla obu ról, tylko na ziemi, najpierw zwolniony port', async () => {
+    for (const rola of ['kursant', 'instruktor']) {
+      const o = { naZiemi: false, rola };
+      const { k, el, otwarte, wywolania } = ui(o);
+      await k.ready;
+      k.setLocked(true);
+      expect(el['btn-station']).toMatchObject({ disabled: true, title: TITLE_STATION_LOCKED });
+      await k.openStation();
+      expect(otwarte).toEqual([]);
+      o.naZiemi = true;
+      k.setLocked(false);
+      expect(el['btn-station']).toMatchObject({ disabled: false, title: '' });
+      await k.openStation();
+      expect([wywolania.at(-1), otwarte]).toEqual(['port', ['/stanowisko']]);
+      o.poZwolnieniu = () => { o.naZiemi = false; }; // start w czasie zwalniania portu
+      await k.openStation();
+      expect(otwarte).toHaveLength(1);
+    }
+  });
   it('błąd serwera – komunikat, bez opuszczania strony', async () => {
     const { k, el, cele } = ui({ naZiemi: true, ok: false });
     await k.logout();
@@ -197,6 +236,6 @@ describe('wygląd i teksty stron', () => {
     const js = read('kurs-strony/strony/logowanie.js') + read('kurs-strony/instruktor/strona.js');
     const teksty = [...js.matchAll(/'([A-ZŁŚŻ][^'\n]* [^'\n]*\.)'/g)].map((m) => m[1]);
     expect(teksty.length).toBeGreaterThanOrEqual(4);
-    for (const t of [...teksty, MSG_LOGOUT_FAILED, MSG_RESULTS_LEFT, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED]) expect(katalog, t).toContain(t);
+    for (const t of [...teksty, MSG_LOGOUT_FAILED, MSG_RESULTS_LEFT, TITLE_LOGOUT_LOCKED, TITLE_INSTRUCTOR_LOCKED, TITLE_STATION_LOCKED, 'Sprawdź stanowisko']) expect(katalog, t).toContain(t);
   });
 });

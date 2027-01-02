@@ -715,6 +715,26 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 01.01.2027 | Konta służą kolejnym kursom. Po kursie instruktor pobiera kopię, usuwa wyniki i generuje nowe kody. Rozróżnienie po dacie zajęć wystarczy. | Wojtek; pobieranie i usuwanie wyników jeszcze niezrobione |
 | 01.01.2027 | Test ręczny trybów zajęć i wyników (Chrome, RC-N1, instruktor i kursant w dwóch oknach na jednym Macu): oba tryby OK; W-4 zaliczony, W-6, W-11 i W-12 częściowo. | Wojtek; [../test-reczny.md](../test-reczny.md) |
 
+## 02.01.2027 – „Sprawdź stanowisko” (etap 1a)
+
+| Data | Decyzja | Źródło / uwagi |
+|---|---|---|
+| 02.01.2027 | Kursant przed zajęciami sprawdza komputer na osobnej stronie paczki kursowej (`/stanowisko`): po zalogowaniu, także przy zamkniętych zajęciach, bez latania i ćwiczeń. Zapis wyniku i widok instruktora – etap 1b. | Wojtek |
+| 02.01.2027 | Dwie części: A bez kontrolera (każdy, w domu), B z RC-N1 (w domu po pożyczeniu albo na sali). Każda ma własny stan: „gotowe”, „do poprawy” (z listą przyczyn) albo „nie sprawdzono”. | Wojtek |
+| 02.01.2027 | **Bez kalibracji dla kursantów:** w paczce kursowej zawsze wartości domyślne (`Calibration` ze `storage: null`, zapis w przeglądarce bez wpływu), na stronie tylko test zakresu. Zwykły build i strona testu wejścia bez zmian. | Wojtek; zamyka otwarty punkt z 01.01.2027 |
+| 02.01.2027 | Zły wynik ostrzega, nie blokuje latania. | Wojtek |
+| 02.01.2027 | Przeglądarka: Chrome albo Edge na komputerze. | Wojtek |
+| 02.01.2027 | Dane w wyniku: tylko rodzina systemu, przeglądarka z wersją główną, wyniki testów i czas. Bez pełnego user agent, numerów seryjnych i nazw portów. | Wojtek |
+| 02.01.2027 | **Wyjątek od zasady „interfejs bez nazw producenta”:** na stronie `/stanowisko` wolno podać nazwę programu „DJI Assistant 2 (Consumer Drones Series)” i odnośnik do jego strony – w instrukcji sterownika (Windows) i w komunikacie o zajętym porcie. Nigdzie indziej. | Wojtek; bez nazwy kursant nie znajdzie programu |
+| 02.01.2027 | Progi z polecenia, **ILUSTRACYJNE** (`src/stanowisko/progi.js`): płynność od 50 kl./s dobrze, 30–50 wystarczająco (dopuszczone), poniżej 30 do poprawy; pomiar 10 s bez pierwszych 2 s; środek 3% połowy zakresu przed strefą martwą; pełne wychylenie 95%. Szerokość okna od 1100 px – [../test-reczny.md](../test-reczny.md). | Wojtek |
+| 02.01.2027 | **Realizacja, wartości przyjęte, ILUSTRACYJNE:** środek oceniany w oknie 1 s (co najmniej 10 ramek); powrót do środka między krokami – 10% (szerzej niż 3%, żeby test się nie zacinał); brak ramek przez 1,5 s = brak danych; zwolnienie portu przed wyjściem ze strony – najwyżej 1 s. | Claude Code; do oceny Wojtka |
+| 02.01.2027 | **Realizacja:** niesprawdzona przeglądarka z Web Serial daje stan części A „nie sprawdzono” – ani „gotowe”, ani „do poprawy”. Nieudane połączenie (zajęty port, brak danych, odłączony kabel) daje „do poprawy”, dopóki test nie jest skończony. Potwierdzenie sterownika przez część B zostaje po „Inny kontroler”, bo dotyczy komputera. | Claude Code; do oceny Wojtka |
+| 02.01.2027 | **Realizacja:** „Inny kontroler” czyści część B i zwalnia port, ale okna wyboru nie otwiera – najpierw trzeba przełożyć kabel, potem „Połącz”. | Claude Code; do oceny Wojtka |
+| 02.01.2027 | **Niesprawdzona przeglądarka z Web Serial ma dawać części A „do poprawy”** zamiast „nie sprawdzono”. W kodzie etapu 1a jest jeszcze „nie sprawdzono” – do zmiany w etapie 1b. | Wojtek; zmienia realizację wyżej |
+| 02.01.2027 | Nieudane połączenie = „do poprawy”, dopóki test nie jest skończony – **przyjęte**. | Wojtek |
+| 02.01.2027 | „Inny kontroler” bez otwierania okna wyboru – **przyjęte**. | Wojtek |
+| 02.01.2027 | Etap 1a sprawdzony i przyjęty (Chrome na Macu, prawdziwy RC-N1, jedna sztuka). | Wojtek; [../test-reczny.md](../test-reczny.md) |
+
 ## Otwarte kwestie
 
 | Data | Kwestia | Gdzie | Stan |
@@ -755,7 +775,9 @@ Zmieniają decyzję f z „P17 etap 2” (bez podpisów w scenie, podpisy w nak�
 | 05.12.2026 | STS-01: dosłowne brzmienie UAS.STS-01.010(1) i UAS.STS-01.020(1) – do potwierdzenia w EUR-Lex. | [przepisy.md](przepisy.md) | **zamknięte 05.12.2026** – sprawdzone w tekście przepisu (EUR-Lex, wersja skonsolidowana 01.05.2025, polska; odczyt w czacie projektu) |
 | 31.12.2026 | P12 część 3: w oknach węższych niż ok. 1200 px (z rachunku) przy otwartym panelu bocznym telemetria może zachodzić na mapę placu. | `src/sim/sim.css` (`.hud`) | **zamknięte 31.12.2026** – P12 część 4: mapa placu ukrywana przy otwartym panelu bocznym |
 | 31.12.2026 | Po odłączeniu pilota USB **w locie** symulator nadal widzi ostatnie położenie drążków (z kodu, zachowanie sprzed P12 części 3) – czy naprawić. | `src/input/rcn1-webserial.js` | **zamknięte 31.12.2026** – P12 część 4: zawis do ponownego połączenia z drążkami na środku |
-| 01.01.2027 | Paczka kursowa nie ma strony testu wejścia, więc na stanowisku nie da się skalibrować pilota USB ani odwrócić osi (działają wartości domyślne). Do rozstrzygnięcia przy „Sprawdź stanowisko”. | `vite.kurs.config.js` | otwarte |
+| 01.01.2027 | Paczka kursowa nie ma strony testu wejścia, więc na stanowisku nie da się skalibrować pilota USB ani odwrócić osi (działają wartości domyślne). Do rozstrzygnięcia przy „Sprawdź stanowisko”. | `vite.kurs.config.js` | **zamknięte 02.01.2027** – bez kalibracji dla kursantów, zawsze wartości domyślne; na `/stanowisko` tylko test zakresu |
+| 02.01.2027 | Niesprawdzona przeglądarka z Web Serial → część A „do poprawy” (decyzja Wojtka z 02.01.2027). | `src/stanowisko/stanowisko.js` | otwarte – etap 1b |
+| 02.01.2027 | RC-N1 w Windows: czy instalacja DJI Assistant 2 wymaga administratora i czy porty pojawiają się bez tego programu. | [pilot-rcn1.md](pilot-rcn1.md) | otwarte |
 
 ## Źródła
 

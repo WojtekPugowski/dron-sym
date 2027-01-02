@@ -29,7 +29,7 @@ const NAGLOWKI = Object.freeze({
 });
 
 /** Strony HTML: adres → plik paczki. */
-const STRONY = { '/': 'index.html', '/instruktor': 'instruktor.html', '/logowanie': 'logowanie.html' };
+const STRONY = { '/': 'index.html', '/stanowisko': 'stanowisko.html', '/instruktor': 'instruktor.html', '/logowanie': 'logowanie.html' };
 /** Dozwolone wartości wpisów i nazwy dla panelu instruktora – powstaje w buildzie (src/sim/slownikWynikow.js). */
 const SLOWNIK = '/instruktor/slownik.json';
 const ADRESY_POST = new Set(['/logowanie', '/wyloguj', '/loty', '/instruktor/zajecia']);

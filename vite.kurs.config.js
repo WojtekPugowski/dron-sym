@@ -1,4 +1,5 @@
-// Paczka kursowa: npm run build:kurs → dist-kurs/ (tylko symulator z obszarem szkoleniowym, logowanie i strona instruktora).
+// Paczka kursowa: npm run build:kurs → dist-kurs/ (symulator tylko z obszarem szkoleniowym, „Sprawdź stanowisko”, logowanie i
+// strona instruktora).
 // Strony logowania i instruktora to gotowe pliki z kurs-strony/ – bez wspólnych modułów z symulatorem, więc serwer może
 // udostępnić logowanie bez sesji, a resztę tylko po zalogowaniu. Katalog public/ (dane obszarów) nie jest kopiowany.
 // Panel instruktora dostaje dwa pliki ze źródeł symulatora (oba pod /instruktor/, czyli tylko dla instruktora):
@@ -21,6 +22,7 @@ const KONTO = `<div class="dock-group" id="dock-account">
         <p class="muted" id="lesson-mode"></p>
         <p class="muted" id="results-queue" role="status"></p>
         <button id="btn-logout">Wyloguj</button>
+        <button id="btn-station">Sprawdź stanowisko</button>
         <button id="btn-instructor" hidden>Panel instruktora</button>
         <p class="status bad" id="account-error" role="alert" hidden></p>
         <button id="btn-logout-anyway" hidden>Wyloguj mimo to</button>
@@ -44,7 +46,7 @@ const ZAMIANY = [
   [UWAGA_WYNIKU, UWAGA_WYNIKU.replace('<p', '<p id="exercise-result-note"')],
 ];
 
-/** Zamiana dokładnie jednego miejsca w index.html; inaczej błąd buildu zamiast cichego braku. */
+/** Zamiany dotyczą wyłącznie index.html (transformIndexHtml działa na każdą stronę wejściową). Zamiana dokładnie jednego miejsca w index.html; inaczej błąd buildu zamiast cichego braku. */
 function zamien(html, z, na) {
   if (html.split(z).length !== 2) throw new Error(`build:kurs – w index.html oczekiwano jednego miejsca: ${z}`);
   return html.replace(z, () => na);
@@ -55,7 +57,7 @@ export default defineConfig({
   publicDir: 'kurs-strony',
   plugins: [{
     name: 'paczka-kursowa',
-    transformIndexHtml: { order: 'pre', handler: (html) => ZAMIANY.reduce((h, [z, na]) => zamien(h, z, na), html) },
+    transformIndexHtml: { order: 'pre', handler: (html, { path }) => (path === '/index.html' ? ZAMIANY.reduce((h, [z, na]) => zamien(h, z, na), html) : html) },
     generateBundle() {
       const czytaj = (p) => readFileSync(resolve(import.meta.dirname, p), 'utf8');
       const plik = (fileName, source) => this.emitFile({ type: 'asset', fileName, source });
@@ -66,6 +68,6 @@ export default defineConfig({
   build: {
     outDir: 'dist-kurs',
     emptyOutDir: true,
-    rollupOptions: { input: { sim: resolve(import.meta.dirname, 'index.html') } },
+    rollupOptions: { input: { sim: resolve(import.meta.dirname, 'index.html'), stanowisko: resolve(import.meta.dirname, 'stanowisko.html') } },
   },
 });

@@ -2,7 +2,7 @@
 
 **Cel pliku:** wiedza o komunikacji z pilotem RC-N1 przez USB (protokół DUML v1), ramkach, kalibracji i mapowaniu osi – podstawa dla `src/input/` i `tools/rcn1_probe.py`.
 
-**Stan na 01.01.2027.** Informacje z README, `tools/rcn1_probe.py` i testów (stan na 20.11.2026) oraz testu ponownego podłączenia kabla (31.12.2026).
+**Stan na 02.01.2027.** Informacje z README, `tools/rcn1_probe.py` i testów (stan na 20.11.2026), testu ponownego podłączenia kabla (31.12.2026) oraz testów z 02.01.2027 (Windows 11; kierunki drążków – Mac).
 
 ## Połączenie
 
@@ -17,8 +17,25 @@
 ## Wybór portu (01.01.2027)
 
 - **Wniosek, do potwierdzenia na dwóch nowych sztukach:** końcówka „D1” w nazwie `…D13` jest prawdopodobnie częścią numeru seryjnego, a o porcie mówi ostatnia cyfra. Na macOS wybierać port `usbmodem…` kończący się cyfrą **3**, nie **5**. Podstawa: sztuka z testu 20.11.2026 (`…D13` odpowiada); podpowiedź w symulatorze według polecenia Wojtka z 01.01.2027.
-- **Windows – źródło wtórne, niesprawdzone:** port „USB VCOM For Protocol”, nie „For Debug”; gdy portu nie ma na liście, potrzebny jest sterownik producenta. Źródła (odczyt 01.01.2027): <https://github.com/Chris0571/DJI-RC-Nx-Simulator-Gamepad>, <https://steamcommunity.com/app/410340/discussions/1/565912032658026093/>.
+- **Windows – potwierdzone na jednej sztuce 02.01.2027 (niżej);** wcześniej tylko ze źródeł wtórnych: port „USB VCOM For Protocol”, nie „For Debug”; gdy portu nie ma na liście, potrzebny jest sterownik producenta. Źródła (odczyt 01.01.2027): <https://github.com/Chris0571/DJI-RC-Nx-Simulator-Gamepad>, <https://steamcommunity.com/app/410340/discussions/1/565912032658026093/>.
 - „Zmień port” dotyczy kontrolerów z tym samym protokołem co RC-N1; innych protokołów symulator nie obsługuje.
+
+## Test na sprzęcie – Windows (02.01.2027)
+
+Wojtek, Windows 11 Pro, Chrome, jedna sztuka RC-N1, oprogramowanie kontrolera V04.11.0500.
+
+| Co | Wynik |
+|---|---|
+| Porty po instalacji DJI Assistant 2 (Consumer Drones Series) | „DEVICE USB VCOM For Protocol” (**właściwy**) i „DEVICE USB VCOM For Debug” |
+| Częstotliwość ramek drążków | 19 Hz |
+| Błędy CRC | 0 na 12 342 ramki |
+| Środek | 1024 |
+| Zakres drążków | 364–1684 |
+| Kółko kamery – największa wartość | 1676 (domyślne maksimum w kodzie 1660, więc pełne wychylenie = 100%) |
+
+**Nieustalone:** czy instalacja programu wymaga administratora; czy porty pojawiają się bez tego programu.
+
+Wartości zgadzają się z kalibracją domyślną, dlatego w paczce kursowej działa tylko ona (decyzja z 02.01.2027, [decyzje.md](decyzje.md)). Zakres każdej sztuki sprawdza strona `/stanowisko`.
 
 ## Ramka DUML v1
 
@@ -114,7 +131,7 @@ W symulatorze normalizacja jest liczona osobno dla połówek osi (środek → mi
 | Roll (bok) | prawy drążek lewo/prawo | ← / → |
 | Gimbal | kółko kamery | R / F |
 
-Źródło: README. **Kierunki osi pilota nie zostały sprawdzone na sprzęcie** – do uzupełnienia (opcja „Odwróć” na stronie `/input-test.html`).
+Źródło: README. **Kierunki drążków (lewy i prawy: góra, dół, lewo, prawo) potwierdzone na sprzęcie 02.01.2027** – Wojtek, strona `/stanowisko`, Chrome na Macu, jedna sztuka. **Kierunek kółka kamery nadal niepotwierdzony** – strona `/stanowisko` sprawdza tylko oba końce, bez oceny kierunku. Odwracanie osi: opcja „Odwróć” na stronie `/input-test.html`.
 
 ## Źródła
 

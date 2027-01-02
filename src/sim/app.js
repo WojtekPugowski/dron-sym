@@ -1,3 +1,4 @@
+// „Sprawdź stanowisko” (02.01.2027, paczka kursowa): przycisk w grupie „Konto” (kurs.js), strona w src/stanowisko/.
 // Wyniki lotów (01.01.2027, paczka kursowa): zapis sesji kursanta i kolejka do serwera (src/sim/wyniki.js) – po krokach
 // klatki, w startSession i pagehide tuż przed końcem sesji; tryb zajęć na panelu dolnym i przy wyniku.
 // Zajęcia (01.01.2027, paczka kursowa): stan z serwera (src/sim/zajecia.js) – blokada startu przez flightBlocked() i
@@ -36,7 +37,7 @@ import { zeroState } from '../input/mapping.js';
 import { combineInputs } from '../input/combine.js';
 import { EngineGate } from '../input/engines.js';
 import { LinkGuard } from '../input/linkLoss.js';
-import { initialSource, portHint } from '../input/source.js';
+import { initialSource, portHint, releasePort } from '../input/source.js';
 import { DroneSound, soundLoad, DEFAULT_VOLUME } from './sound.js';
 import { stepRpm } from './motorSpin.js';
 import { zoomOptics } from './optics.js';
@@ -92,7 +93,8 @@ const save = () => {
 settings.params ??= {};
 
 // ---------- wejście ----------
-const calibration = new Calibration(); // ta sama kalibracja co na stronie testu wejścia
+// Ta sama kalibracja co na stronie testu wejścia; paczka kursowa – zawsze wartości domyślne, bez localStorage (decyzja z 02.01.2027).
+const calibration = new Calibration(KURS ? { storage: null } : {});
 const rc = new RCN1WebSerial({ calibration, mode: 'poll' });
 const sources = { rc, gamepad: new GamepadSource(), keyboard: new KeyboardSource() };
 let sourceName = initialSource(settings.source, RCN1WebSerial.supported);
@@ -682,13 +684,14 @@ function renderModeButtons() {
   $('fpos-note').hidden = !fb.noteVisible;
 }
 
-// Paczka kursowa: konto, „Wyloguj” i „Panel instruktora” na panelu dolnym (elementy wstawia vite.kurs.config.js).
+// Paczka kursowa: konto, „Wyloguj”, „Sprawdź stanowisko” i „Panel instruktora” na panelu dolnym (elementy wstawia vite.kurs.config.js).
 const account = KURS ? new CourseAccount($, {
   canLogout: () => session.canChangeExercise(),
   beforeLogout: () => {
     results.koniecSesji(session.loop, 'zamkniecie-karty'); // wylogowanie opuszcza stronę – pagehide nic już nie dopisze
     return queue.wyslijPrzedWylogowaniem();
   },
+  beforeStation: () => releasePort(rc),
 }) : null;
 
 // Kategorię, obszar i profil zmienia się tylko na ziemi: w locie wszystkie trzy listy zablokowane
